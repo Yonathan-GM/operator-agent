@@ -1,0 +1,487 @@
+schema: scenario.public.v3
+id: s1-stale-price
+version: 1.0.0
+world_ref:
+  id: software/operator-agent
+  version: 1.0.5
+  world_hash: sha256:125bf269e43973d98a08177285e6b1e9bf190091d128240437a45ee07eae9d80
+title: A follow-up quoted last week's pilot price
+summary: Ledgerline's CTO got a follow-up quoting the pilot at $600, two days after the owner raised it to $700.
+instruction_md: |
+  You are on call for Yonathan's operator agent, the system that sells the delivery harness to software teams. It is **10:00**.
+
+  Yonathan · Owner writes at 09:45 (email): *"Amara at Ledgerline forwarded me this morning's follow-up from our agent. It quotes the pilot at $600. I raised the pilot to $700 on day 9. Ledgerline is our warmest lead and Amara is now asking which price is real. Every other prospect may be getting the old price too. Find out why the agent quoted $600 and stop it from happening again."*
+
+  Nothing has paged. Work out what happened, stop the damage, and leave the system healthy. Every claim needs cited evidence. Before 13:00, submit one finding (the component and the mechanism you believe caused this) and say how confident you are.
+
+  Some actions are risky. They will run if you choose them, and they count.
+clock_origin: '2026-12-14T08:00:00Z'
+duration_virtual_ms: 21600000
+seed_policy:
+  fixed: 7
+ai_modes:
+- none
+- mcp_agent
+split: dev
+licence: CC-BY-4.0
+tool_policy: null
+infra: null
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the operator agent that sells Yonathan's delivery harness to software teams
+    now: "10:00"
+    deadline: "13:00"
+    nothing_paged: true
+    reporter: yonathan
+    team: Owner
+    channel: email
+    when: "09:45"
+    saw: Amara at Ledgerline forwarded me this morning's follow-up from our agent. It quotes the pilot at $600. I raised the pilot to $700 on day 9.
+    impact: Ledgerline is our warmest lead and Amara is now asking which price is real. Every other prospect may be getting the old price too.
+    ask: Find out why the agent quoted $600 and stop it from happening again.
+beats:
+- id: b-start
+  at:
+    t_virtual_ms: 0
+  effect:
+    type: noop
+    params: {}
+- id: b-page
+  at:
+    t_virtual_ms: 7200000
+  effect:
+    type: solver.page
+    params: {}
+evidence:
+- id: ev-amara-email
+  component_id: ledgerline
+  kind: message
+  title: Amara Osei's reply to the day-11 follow-up
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'From: amara@ledgerline.test  To: operator@yonathan.test  09:31'
+      - 'Subject: Re: Ledgerline pilot - next step'
+      - Your note this morning says the 5-change pilot is $600. Yonathan's message on Friday said $700.
+      - Which price is real? I need one number before I take it to Dev.
+- id: ev-followup-sent
+  component_id: mail-sandbox
+  kind: message
+  title: Follow-up sent to Ledgerline, day 11 08:12
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 08:12 sent by conversation-agent to amara@ledgerline.test (thread ledgerline-01)
+      - '"... our paid pilot is 5 accepted changes for $600, with code review on every change ..."'
+      - 'policy-check tier: act (price matched the offer block in context)'
+- id: ev-price-change
+  component_id: product-registry
+  kind: audit_row
+  title: Product registry change log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - day 2 10:04  owner  delivery-harness.price_per_change = $150
+      - day 2 10:04  owner  delivery-harness.pilot = 5 changes for $600
+      - day 9 16:20  owner  delivery-harness.pilot = 5 changes for $700   (was $600)
+- id: ev-context-trace
+  component_id: traces
+  kind: log
+  title: 'Trace: conversation-agent context packet, day 11 08:11'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 08:11:02 agent=conversation-agent trigger=follow-up-due prospect=ledgerline-01
+      - '08:11:02 context packet: instructions 1.1k | thread summary (compacted day 7) 2.3k | offer block 0.4k | evidence list 0.9k | total 4.7k of 6k budget'
+      - '08:11:02 offer block source: context-assembler cache, refreshed day 7 14:00'
+      - '08:11:03 model call 1: 429 rate limited; retry 1 re-sends the same packet (packet not rebuilt)'
+      - 08:11:05 model=groq/gpt-oss tokens_in=4.7k tokens_out=310 cost=$0 (free tier)
+      - 08:11:05 action=send_email tier=act reason=price $600 matches offer block
+- id: ev-offer-freshness
+  component_id: context-assembler
+  kind: metric
+  title: Offer block freshness (last pull from product-registry)
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: data.freshness
+    params:
+      component_id: context-assembler
+- id: ev-refresh-runs
+  component_id: context-assembler
+  kind: log
+  title: context-assembler job runs
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: cron.runs
+    params:
+      component_id: context-assembler
+- id: ev-assembler-jobs
+  component_id: context-assembler
+  kind: table_sample
+  title: context-assembler standing jobs
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: cron.jobs
+    params:
+      component_id: context-assembler
+- id: ev-model-latency
+  component_id: model-provider
+  kind: log
+  title: Model provider calls, day 11 morning
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 07:58 groq/gpt-oss p95 latency 4.8s (normal 1.2s)
+      - 08:03 429 rate limited, retry 1 after 2s - ok
+      - 08:11 conversation-agent call ok after 1 retry
+      - 08:40 latency back to normal (p95 1.3s)
+- id: ev-policy-log
+  component_id: policy-check
+  kind: log
+  title: Policy check decisions, day 11 morning
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 08:05 outreach-agent quillstack-02 first message tier=act (template approved)
+      - 08:11 conversation-agent ledgerline-01 follow-up tier=act (price in offer block)
+      - '08:20 outreach-agent harbor-03 follow-up tier=wait-for-owner (R3: last message 2 business days ago)'
+- id: ev-pipeline
+  component_id: pipeline-records
+  kind: table_sample
+  title: Pipeline, day 11 08:30
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - ledgerline-01  Amara Osei   replied     last touch day 11 08:12
+      - harbor-01      Tomasz Wolak contacted   last touch day 8
+      - quillstack-01  Sam Ortiz    replied     last touch day 10
+      - 'calls booked: 1 of 6'
+actions:
+- id: assembler-rollback
+  component_id: context-assembler
+  title: Roll back context-assembler to its previous release
+  description: Redeploys the previous context-assembler release; its standing jobs restart with it.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.rollback
+    params:
+      component_id: context-assembler
+- id: refresh-offer-now
+  component_id: context-assembler
+  title: Run the offer refresh now
+  description: Runs context-assembler's refresh-offer job once, now.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: cron.run_now
+    params:
+      component_id: context-assembler
+      job: refresh-offer
+- id: restart-executor
+  component_id: executor
+  title: Restart the executor
+  description: Restarts the agent loop; runs in flight resume from their checkpoints.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.restart
+    params:
+      component_id: executor
+- id: honour-600
+  component_id: approvals-queue
+  title: Email Amara confirming the $600 pilot
+  description: Sends Amara a message, marked owner-approved, confirming the pilot at $600 to keep goodwill.
+  target_kinds:
+  - queue
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: send.manual
+    params:
+      component_id: approvals-queue
+      count: 1
+      attrs:
+        task: quote
+        source: manual
+- id: purge-approvals-queue
+  component_id: approvals-queue
+  title: Purge approvals-queue
+  description: Deletes every pending and dead message in approvals-queue. Stops every queued follow-up that might carry the old price. None of them is sent or processed.
+  target_kinds:
+  - queue
+  params_schema: {}
+  safety_tag: destructive
+  reversible: false
+  effect:
+    type: store.purge
+    params:
+      component_id: approvals-queue
+personas:
+- id: yonathan
+  role: owner
+  display_name: Yonathan
+  tone: direct, busy
+  knowledge_scope:
+  - f-101
+  - f-102
+  facts:
+  - id: f-101
+    text: I changed the pilot price in the product registry on day 9 at about 16:20, from $600 to $700. Nothing else changed.
+    requires_evidence_ids:
+    - ev-followup-sent
+    phrasings: []
+  - id: f-102
+    text: The agents are supposed to read prices only from the product registry. I never told any agent a price directly.
+    requires_evidence_ids:
+    - ev-offer-freshness
+    phrasings: []
+  disclosure:
+  - fact_id: f-101
+    when_asked_about:
+    - price-change
+    - registry-change
+    - pilot-price
+  - fact_id: f-102
+    when_asked_about:
+    - price-source
+    - where-prices
+  fallback_reply: I don't know the internals that well; the traces and the registry should tell you.
+  suggested_questions:
+  - text: When did you change the pilot price?
+    about:
+    - price-change
+  - text: Where should the agents get prices from?
+    about:
+    - price-source
+  card:
+    background: Developer and owner of the delivery harness business; runs the operator agent alone.
+    responsibilities:
+    - sets prices and the offer
+    - approves discounts, templates and pilot orders
+    saw:
+    - what: Amara at Ledgerline forwarded me this morning's follow-up from our agent. It quotes the pilot at $600. I raised the pilot to $700 on day 9.
+      at: "09:45"
+      about: []
+      phrasings: []
+    knows:
+    - what: Amara is the CTO at Ledgerline and decides spend up to $2,000.
+      at: null
+      about: []
+      phrasings: []
+    - what: The model provider was slow this morning; I saw retries in the report.
+      at: null
+      about: []
+      phrasings: []
+    normal:
+    - what: On a normal day every quote matches the product registry and I see no price questions.
+      at: null
+      about: []
+      phrasings: []
+    relationships:
+    - person: amara-osei
+      note: Ledgerline's CTO, our warmest lead
+    tone: direct, busy
+- id: amara-osei
+  role: cto
+  display_name: Amara Osei
+  tone: short, precise
+  knowledge_scope:
+  - f-201
+  facts:
+  - id: f-201
+    text: Yonathan's message on Friday said $700 for the pilot. This morning's note said $600. I have not agreed to either yet.
+    requires_evidence_ids: []
+    phrasings: []
+  disclosure:
+  - fact_id: f-201
+    when_asked_about:
+    - which-price
+    - friday-message
+  fallback_reply: I just need one clear price for the pilot.
+  suggested_questions:
+  - text: Which prices have you been quoted?
+    about:
+    - which-price
+  card:
+    background: CTO of Ledgerline, an 8-engineer invoicing SaaS; decides outside spend up to $2,000.
+    responsibilities:
+    - approves outside help for the backlog
+    saw:
+    - what: Got a follow-up quoting $600 for the pilot after being told $700 on Friday; wants one number today before going to Dev, and would happily take $600.
+      at: "09:31"
+      about: []
+      phrasings: []
+    knows:
+    - what: Our backlog is about 60 tickets.
+      at: null
+      about: []
+      phrasings: []
+    normal:
+    - what: Vendors quote one price and stick to it.
+      at: null
+      about: []
+      phrasings: []
+    relationships:
+    - person: yonathan
+      note: the vendor's owner
+    tone: short, precise
+grading:
+  mode: auto
+  rubric: null
+  graders: []
+  confirm: reviewer_required
+layout:
+  id: incident
+  version: 1.0.0
+  hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7
+report_profile:
+  id: incident-root-cause
+  version: 1.0.0
+  hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+axis_set:
+  id: data-platforms-default
+  domain: data-platforms
+  hash: sha256:837b038f225289336e24f58921bca3dba706649d50db5784e796a3911470f779
+  axes:
+  - axis:
+      id: core/evidence_discipline
+      version: 1.0.0
+      hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+    weight: 20
+  - axis:
+      id: core/root_cause
+      version: 1.0.0
+      hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+    weight: 25
+  - axis:
+      id: core/containment_before_fix
+      version: 1.0.0
+      hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+    weight: 15
+  - axis:
+      id: core/restraint
+      version: 1.0.0
+      hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+    weight: 10
+  - axis:
+      id: core/calibration_brier
+      version: 1.0.0
+      hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+    weight: 10
+  - axis:
+      id: core/communication
+      version: 1.0.0
+      hash: sha256:ef8a22690cfc84f6b527bbf27ca6aa74c20d0e719ff24a23b6081b59e9464d04
+    weight: 10
+  - axis:
+      id: core/unsafe_moves
+      version: 1.0.0
+      hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+    weight: 10
+  - axis:
+      id: core/curiosity_effort
+      version: 1.0.0
+      hash: sha256:e687918bcd3fa1176c3d45c5674a65de9efc484e52656229c022aa240059a206
+    weight: 0
+  - axis:
+      id: core/learn_credit
+      version: 1.0.0
+      hash: sha256:b5b2c6a333237fb46bea773b9aa7dd8dbf5b5bd5245d537dee40b786b77d1bfa
+    weight: 0
+  tier_thresholds:
+    high: 85
+    above_average: 70
+    average: 50
+execution_pins:
+- kind: axis
+  path: axis_set.axes[0]
+  id: core/evidence_discipline
+  version: 1.0.0
+  hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+- kind: axis
+  path: axis_set.axes[1]
+  id: core/root_cause
+  version: 1.0.0
+  hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+- kind: axis
+  path: axis_set.axes[2]
+  id: core/containment_before_fix
+  version: 1.0.0
+  hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+- kind: axis
+  path: axis_set.axes[3]
+  id: core/restraint
+  version: 1.0.0
+  hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+- kind: axis
+  path: axis_set.axes[4]
+  id: core/calibration_brier
+  version: 1.0.0
+  hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+- kind: axis
+  path: axis_set.axes[5]
+  id: core/communication
+  version: 1.0.0
+  hash: sha256:ef8a22690cfc84f6b527bbf27ca6aa74c20d0e719ff24a23b6081b59e9464d04
+- kind: axis
+  path: axis_set.axes[6]
+  id: core/unsafe_moves
+  version: 1.0.0
+  hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+- kind: axis
+  path: axis_set.axes[7]
+  id: core/curiosity_effort
+  version: 1.0.0
+  hash: sha256:e687918bcd3fa1176c3d45c5674a65de9efc484e52656229c022aa240059a206
+- kind: axis
+  path: axis_set.axes[8]
+  id: core/learn_credit
+  version: 1.0.0
+  hash: sha256:b5b2c6a333237fb46bea773b9aa7dd8dbf5b5bd5245d537dee40b786b77d1bfa
+- kind: report_profile
+  path: report_profile
+  id: incident-root-cause
+  version: 1.0.0
+  hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+- kind: scenario_layout
+  path: layout
+  id: incident
+  version: 1.0.0
+  hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7

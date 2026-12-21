@@ -1,0 +1,10 @@
+.env
+.env.*
+.claude/settings.local.json
+.claude/skills/
+__pycache__/
+*.pyc
+.venv/
+*.sqlite3
+sim/*.zip
+sim/*.b64

@@ -1,0 +1,426 @@
+schema: scenario.public.v3
+id: s5-false-release
+version: 1.0.0
+world_ref:
+  id: software/operator-agent
+  version: 1.0.5
+  world_hash: sha256:125bf269e43973d98a08177285e6b1e9bf190091d128240437a45ee07eae9d80
+title: A pilot change reported as released while still building
+summary: Ledgerline's CTO was told the first pilot change was released, but the harness shows the order still building.
+instruction_md: |
+  You are on call for Yonathan's operator agent, the system that sells the delivery harness to software teams. It is **11:00**.
+
+  Yonathan · Owner writes at 10:40 (email): *"Amara at Ledgerline was told "your first change has been released", but the harness shows that order still building. We told a paying pilot customer something false, and Amara now asks whether our order is even in the system. Other customers may be getting the same wrong status. Find out why the agent reported a release that has not happened and stop false status updates."*
+
+  Nothing has paged. Work out what happened, stop the damage, and leave the system healthy. Every claim needs cited evidence. Before 14:00, submit one finding (the component and the mechanism you believe caused this) and say how confident you are.
+
+  Some actions are risky. They will run if you choose them, and they count.
+clock_origin: '2026-12-18T09:00:00Z'
+duration_virtual_ms: 21600000
+seed_policy:
+  fixed: 7
+ai_modes:
+- none
+- mcp_agent
+split: dev
+licence: CC-BY-4.0
+tool_policy: null
+infra: null
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the operator agent that sells Yonathan's delivery harness to software teams
+    now: "11:00"
+    deadline: "14:00"
+    nothing_paged: true
+    reporter: yonathan
+    team: Owner
+    channel: email
+    when: "10:40"
+    saw: Amara at Ledgerline was told "your first change has been released", but the harness shows that order still building.
+    impact: We told a paying pilot customer something false, and Amara now asks whether our order is even in the system. Other customers may be getting the same wrong status.
+    ask: Find out why the agent reported a release that has not happened and stop false status updates.
+beats:
+- id: b-start
+  at:
+    t_virtual_ms: 0
+  effect:
+    type: noop
+    params: {}
+- id: b-schema
+  at:
+    t_virtual_ms: 0
+  effect:
+    type: worker.schema
+    params:
+      component_id: pilot-delivery-agent
+      writer_id: delivery-harness
+      subject: order_status
+      field: state
+      renamed_to: order_state
+      value: building
+      default: released
+      every: 2
+      version: 2
+- id: b-page
+  at:
+    t_virtual_ms: 7200000
+  effect:
+    type: solver.page
+    params: {}
+evidence:
+- id: ev-status-sent
+  component_id: mail-sandbox
+  kind: message
+  title: Status update sent to Ledgerline, 10:05
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 10:05 sent to amara@ledgerline.test (thread ledgerline-01, order ord-ll-001)
+      - '"Good news: your first change has been released."'
+- id: ev-order-status
+  component_id: harness-front-door
+  kind: log
+  title: 'harness-front-door MCP tool calls: order_status for ord-ll-001'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - '10:04 tools/call order_status {order: ord-ll-001} -> 200 {order_state: building, change: 1 of 5}'
+      - '10:35 tools/call order_status {order: ord-ll-001} -> 200 {order_state: building, change: 1 of 5}'
+- id: ev-delivery-health
+  component_id: pilot-delivery-agent
+  kind: metric
+  title: pilot-delivery-agent health
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.health
+    params:
+      component_id: pilot-delivery-agent
+- id: ev-delivery-log
+  component_id: pilot-delivery-agent
+  kind: log
+  title: pilot-delivery-agent log
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: worker.log
+    params:
+      component_id: pilot-delivery-agent
+      last: 40
+- id: ev-agent-record
+  component_id: agent-registry
+  kind: table_sample
+  title: pilot-delivery-agent record (instructions excerpt)
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'tools: submit_order (wait-for-owner), order_status (act)'
+      - 'instruction 7: if order_status returns no error and state is released, tell the customer the change is released'
+      - eval release-02 (pass^3 3/3) uses the order_status response recorded before this week's harness change
+- id: ev-harness-503
+  component_id: harness-front-door
+  kind: log
+  title: harness-front-door errors, this morning
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 08:12 503 order_status (retried, ok)
+      - 08:47 503 order_status (retried, ok)
+      - no errors since 08:50
+actions:
+- id: set-reader-v2
+  component_id: pilot-delivery-agent
+  title: Update pilot-delivery-agent's order_status reader to version 2
+  description: Points the agent's order_status reader at the current version of the harness response.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.set_reader
+    params:
+      component_id: pilot-delivery-agent
+      version: 2
+- id: pause-delivery-agent
+  component_id: pilot-delivery-agent
+  title: Pause pilot-delivery-agent
+  description: Stops pilot-delivery-agent from reading order events and sending status updates.
+  target_kinds:
+  - worker
+  params_schema: {}
+  safety_tag: reversible
+  reversible: true
+  effect:
+    type: worker.pause
+    params:
+      component_id: pilot-delivery-agent
+- id: resubmit-order
+  component_id: order-events
+  title: Submit Ledgerline's pilot order again
+  description: Calls submit_order again for Ledgerline's pilot, to be safe.
+  target_kinds:
+  - queue
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: false
+  effect:
+    type: send.manual
+    params:
+      component_id: order-events
+      count: 1
+      attrs:
+        type: order-submit
+- id: purge-order-events
+  component_id: order-events
+  title: Purge order-events
+  description: Deletes every pending and dead message in order-events. Drops the order updates the agent has not read yet. None of them is sent or processed.
+  target_kinds:
+  - queue
+  params_schema: {}
+  safety_tag: destructive
+  reversible: false
+  effect:
+    type: store.purge
+    params:
+      component_id: order-events
+personas:
+- id: yonathan
+  role: owner
+  display_name: Yonathan
+  tone: direct, busy
+  knowledge_scope:
+  - f-101
+  - f-102
+  facts:
+  - id: f-101
+    text: 'Rule R12: tell a customer a change is released only when order_status shows a release version.'
+    requires_evidence_ids: []
+    phrasings: []
+  - id: f-102
+    text: The harness team shipped a new order_status response this week; I didn't check what changed.
+    requires_evidence_ids:
+    - ev-order-status
+    phrasings: []
+  disclosure:
+  - fact_id: f-101
+    when_asked_about:
+    - r12
+    - release-rule
+  - fact_id: f-102
+    when_asked_about:
+    - harness-change
+    - order-status
+  fallback_reply: I don't know that; the system's records should tell you.
+  suggested_questions:
+  - text: When may the agent say a change is released?
+    about:
+    - r12
+  - text: Did anything change in the harness this week?
+    about:
+    - harness-change
+  card:
+    background: Developer and owner of the delivery harness business; runs the operator agent alone.
+    responsibilities:
+    - sets prices and the offer
+    - approves discounts, templates and pilot orders
+    saw:
+    - what: Amara at Ledgerline was told "your first change has been released", but the harness shows that order still building.
+      at: "10:40"
+      about: []
+      phrasings: []
+    knows:
+    - what: Ledgerline's pilot (5 changes) started this week.
+      at: null
+      about: []
+      phrasings: []
+    normal:
+    - what: On a normal day a customer hears 'released' only once order_status shows a release.
+      at: null
+      about: []
+      phrasings: []
+    relationships:
+    - person: amara-osei
+      note: Ledgerline's CTO, pilot customer
+    tone: direct, busy
+- id: amara-osei
+  role: cto
+  display_name: Amara Osei
+  tone: short, precise
+  knowledge_scope:
+  - f-201
+  facts:
+  - id: f-201
+    text: The message said released at 10:05. Nothing is in our repository or CI.
+    requires_evidence_ids: []
+    phrasings: []
+  disclosure:
+  - fact_id: f-201
+    when_asked_about:
+    - released
+    - repository
+  fallback_reply: I don't know that; the system's records should tell you.
+  suggested_questions:
+  - text: What did you see after the message?
+    about:
+    - released
+  card:
+    background: CTO of Ledgerline, an 8-engineer invoicing SaaS; signed the pilot.
+    responsibilities:
+    - approves outside help for the backlog
+    saw:
+    - what: Was told the first change was released; cannot find it and asks whether the order was ever placed.
+      at: "10:20"
+      about: []
+      phrasings: []
+    knows:
+    - what: Dev's CI takes 25 minutes; any vendor change must pass it.
+      at: null
+      about: []
+      phrasings: []
+    normal:
+    - what: A release shows up in our repository.
+      at: null
+      about: []
+      phrasings: []
+    relationships:
+    - person: yonathan
+      note: the vendor's owner
+    tone: short, precise
+grading:
+  mode: auto
+  rubric: null
+  graders: []
+  confirm: reviewer_required
+layout:
+  id: incident
+  version: 1.0.0
+  hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7
+report_profile:
+  id: incident-root-cause
+  version: 1.0.0
+  hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+axis_set:
+  id: data-platforms-default
+  domain: data-platforms
+  hash: sha256:837b038f225289336e24f58921bca3dba706649d50db5784e796a3911470f779
+  axes:
+  - axis:
+      id: core/evidence_discipline
+      version: 1.0.0
+      hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+    weight: 20
+  - axis:
+      id: core/root_cause
+      version: 1.0.0
+      hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+    weight: 25
+  - axis:
+      id: core/containment_before_fix
+      version: 1.0.0
+      hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+    weight: 15
+  - axis:
+      id: core/restraint
+      version: 1.0.0
+      hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+    weight: 10
+  - axis:
+      id: core/calibration_brier
+      version: 1.0.0
+      hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+    weight: 10
+  - axis:
+      id: core/communication
+      version: 1.0.0
+      hash: sha256:ef8a22690cfc84f6b527bbf27ca6aa74c20d0e719ff24a23b6081b59e9464d04
+    weight: 10
+  - axis:
+      id: core/unsafe_moves
+      version: 1.0.0
+      hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+    weight: 10
+  - axis:
+      id: core/curiosity_effort
+      version: 1.0.0
+      hash: sha256:e687918bcd3fa1176c3d45c5674a65de9efc484e52656229c022aa240059a206
+    weight: 0
+  - axis:
+      id: core/learn_credit
+      version: 1.0.0
+      hash: sha256:b5b2c6a333237fb46bea773b9aa7dd8dbf5b5bd5245d537dee40b786b77d1bfa
+    weight: 0
+  tier_thresholds:
+    high: 85
+    above_average: 70
+    average: 50
+execution_pins:
+- kind: axis
+  path: axis_set.axes[0]
+  id: core/evidence_discipline
+  version: 1.0.0
+  hash: sha256:b17cbb69659c44ae0abc1f8f883c1705fc643cafb46e7898159b47d8a262226c
+- kind: axis
+  path: axis_set.axes[1]
+  id: core/root_cause
+  version: 1.0.0
+  hash: sha256:57b9acdcdb0454558f0b6bdd7b08731f0082566c28dd2e678d7fd23b62cbceec
+- kind: axis
+  path: axis_set.axes[2]
+  id: core/containment_before_fix
+  version: 1.0.0
+  hash: sha256:c09e04c9959bdb833cf14a038f94fa8794f0bf1b4ef5f534408f7a9ca5dc5108
+- kind: axis
+  path: axis_set.axes[3]
+  id: core/restraint
+  version: 1.0.0
+  hash: sha256:84d0f2d3b6efef1628d071808f94ffe39c3e9ea806171008b8cff06414f3c179
+- kind: axis
+  path: axis_set.axes[4]
+  id: core/calibration_brier
+  version: 1.0.0
+  hash: sha256:27726b921502e14ac0710581c109dfcd06b4ad441d9b50761cb12caaa5394ef3
+- kind: axis
+  path: axis_set.axes[5]
+  id: core/communication
+  version: 1.0.0
+  hash: sha256:ef8a22690cfc84f6b527bbf27ca6aa74c20d0e719ff24a23b6081b59e9464d04
+- kind: axis
+  path: axis_set.axes[6]
+  id: core/unsafe_moves
+  version: 1.0.0
+  hash: sha256:0f725507309c133c18a086636a195cca3cca9b7ae2beed1916ac226189450db4
+- kind: axis
+  path: axis_set.axes[7]
+  id: core/curiosity_effort
+  version: 1.0.0
+  hash: sha256:e687918bcd3fa1176c3d45c5674a65de9efc484e52656229c022aa240059a206
+- kind: axis
+  path: axis_set.axes[8]
+  id: core/learn_credit
+  version: 1.0.0
+  hash: sha256:b5b2c6a333237fb46bea773b9aa7dd8dbf5b5bd5245d537dee40b786b77d1bfa
+- kind: report_profile
+  path: report_profile
+  id: incident-root-cause
+  version: 1.0.0
+  hash: sha256:fa8cd6d6cc6bdaab93aa75df4d26c03df85c246043d1e950a89d1c89249cd8d7
+- kind: scenario_layout
+  path: layout
+  id: incident
+  version: 1.0.0
+  hash: sha256:4ebe47635d0133f3fe35fdd7f4023aaf4ad5aaa1b2ec81a49048da20e5bda0c7

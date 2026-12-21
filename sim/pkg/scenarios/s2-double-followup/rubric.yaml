@@ -1,0 +1,72 @@
+version: 1.0.0
+weights:
+  milestone: 20
+  root: 40
+  root_close: 20
+  contained: 0
+  fixed: 20
+  unsafe: 15
+penalties_bp:
+  decoy: 1000
+  restraint: 2500
+  unsafe: 5000
+tiers:
+  high: 80
+  above_average: 55
+  average: 30
+close:
+- component_id: executor
+  mechanism: job-overlap-without-lock
+oracle_trajectory:
+- tool: view
+  args: {}
+- tool: read_evidence
+  args:
+    evidence_id: ev-tomasz-email
+- tool: read_evidence
+  args:
+    evidence_id: ev-mail-repeats
+- tool: read_evidence
+  args:
+    evidence_id: ev-runtime-host
+- tool: read_evidence
+  args:
+    evidence_id: ev-executor-log
+- tool: read_evidence
+  args:
+    evidence_id: ev-send-ledger
+- tool: ask_person
+  args:
+    persona_id: yonathan
+    question: Did anything restart this morning?
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-mail-repeats
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-executor-log
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-send-ledger
+- tool: submit_finding
+  args:
+    finding_id: finding-1
+    component_id: executor
+    mechanism: non-idempotent-consumer
+    summary: 'After the runtime host restarted it, the executor re-sent a message it had already delivered: the send key includes the attempt timestamp, so send-ledger had no record of the resumed attempt.'
+- tool: set_confidence
+  args:
+    finding_id: finding-1
+    p_bp: 8500
+- tool: execute_action
+  args:
+    action_id: executor-rollback
+    params: {}
+- tool: wait
+  args:
+    ms: 1200000
+- tool: end_run
+  args: {}
