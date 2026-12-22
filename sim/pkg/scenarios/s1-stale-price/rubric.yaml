@@ -40,7 +40,10 @@ oracle_trajectory:
     evidence_id: ev-context-trace
 - tool: read_evidence
   args:
-    evidence_id: ev-design-notes
+    evidence_id: ev-registry-api
+- tool: read_evidence
+  args:
+    evidence_id: ev-refresh-http
 - tool: read_evidence
   args:
     evidence_id: ev-offer-freshness
@@ -54,7 +57,11 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-other-quotes
+    evidence_id: ev-registry-api
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-refresh-http
 - tool: cite
   args:
     finding_id: finding-1
@@ -68,7 +75,7 @@ oracle_trajectory:
     finding_id: finding-1
     component_id: context-assembler
     mechanism: stale-enrichment-cache
-    summary: Since day 7 context-assembler's refresh-offer job serves its cached offer block (etag e-17, $600) instead of pulling product-registry, so every quote after the owner's day-9 change to $700 used the old price.
+    summary: Since day 7 context-assembler's refresh-offer job checks the catalog's validator instead of the offer's, gets 304 every hour and keeps its cached day-7 offer block ($600), so every quote after the owner's day-9 change to $700 used the old price.
 - tool: set_confidence
   args:
     finding_id: finding-1

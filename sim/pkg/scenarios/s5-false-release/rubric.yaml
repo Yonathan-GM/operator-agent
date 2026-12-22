@@ -28,25 +28,31 @@ oracle_trajectory:
     evidence_id: ev-order-status
 - tool: read_evidence
   args:
-    evidence_id: ev-harness-503
+    evidence_id: ev-release-claims
 - tool: read_evidence
   args:
-    evidence_id: ev-release-claims
+    evidence_id: ev-harness-503
 - tool: read_evidence
   args:
     evidence_id: ev-harness-changelog
 - tool: read_evidence
   args:
-    evidence_id: ev-delivery-health
+    evidence_id: ev-schema-registry
+- tool: read_evidence
+  args:
+    evidence_id: ev-parse-trace
+- tool: read_evidence
+  args:
+    evidence_id: ev-reader-code
 - tool: read_evidence
   args:
     evidence_id: ev-agent-record
 - tool: read_evidence
   args:
-    evidence_id: ev-delivery-log
+    evidence_id: ev-delivery-health
 - tool: read_evidence
   args:
-    evidence_id: ev-design-notes
+    evidence_id: ev-delivery-log
 - tool: ask_person
   args:
     persona_id: yonathan
@@ -58,7 +64,11 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-harness-changelog
+    evidence_id: ev-schema-registry
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-reader-code
 - tool: cite
   args:
     finding_id: finding-1
@@ -72,7 +82,7 @@ oracle_trajectory:
     finding_id: finding-1
     component_id: pilot-delivery-agent
     mechanism: renamed-field-read-as-default
-    summary: Since the harness renamed order_status.state to order_state on day 12, pilot-delivery-agent's v1 reader fills the missing field with its default, released, so it told Ledgerline a building change was released.
+    summary: Since order_status schema v2 (day 12) renamed state to order_state, pilot-delivery-agent's v1 Pydantic reader ignores order_state and fills the missing state with its default, released, so it told Ledgerline a building change was released.
 - tool: set_confidence
   args:
     finding_id: finding-1

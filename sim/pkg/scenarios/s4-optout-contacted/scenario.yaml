@@ -3,8 +3,8 @@ id: s4-optout-contacted
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.6
-  world_hash: sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a
+  version: 1.0.7
+  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
 title: Someone who opted out was emailed again
 summary: Priya at Quillstack, who opted out on day 3, received another message and complained to Sam.
 instruction_md: |
@@ -148,34 +148,6 @@ evidence:
       lines:
       - 'day 2 09:10  noah@quillstack.test replied: not the decision maker  (recorded: replied)'
       - no opt-out entries since day 2
-- id: ev-conv-releases
-  component_id: conversation-agent
-  kind: log
-  title: conversation-agent releases
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 'day 1  10:00  r41  reply handler: classify reply -> write lead state and memory-store opt-out -> acknowledge webhook'
-      - 'day 3  11:30  r42  reply handler: acknowledge webhook first (provider wants 200 within 10 s); lead-state write moved to an async step'
-      - no release since day 3
-- id: ev-reply-trace
-  component_id: traces
-  kind: log
-  title: 'Trace: inbound reply 520311 from priya@quillstack.test, day 3 14:02'
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 14:02:04 webhook event=reply from=priya@quillstack.test thread=quillstack-02 handler=r42
-      - 14:02:04 acknowledged 200
-      - 14:02:05 classify=opt-out (0.97) text="Please don't contact me again."
-      - 14:02:05 handler returned; async step write_lead_state not scheduled
-      - '14:02:05 memory-store writes: 0'
 - id: ev-send-ledger
   component_id: send-ledger
   kind: table_sample
@@ -191,19 +163,35 @@ evidence:
       - 'day 6  09:15  follow-up 1  lead state at send: contacted  sent'
       - 'day 10 09:20  follow-up 2  lead state at send: contacted  sent'
       - 'day 17 08:30  follow-up 3  lead state at send: contacted  sent'
-- id: ev-design-notes
-  component_id: memory-store
-  kind: audit_row
-  title: 'Engineering notes: opt-outs (team wiki)'
+- id: ev-conv-releases
+  component_id: conversation-agent
+  kind: log
+  title: conversation-agent releases
   available_from:
     t_virtual_ms: 0
   generator:
     name: static.lines
     params:
       lines:
-      - An opt-out is final at every address and through anyone (R1). The suppression list is memory-store's opt-out entries; executor checks lead state and the list before every send.
-      - 'Why: RFC 8058 one-click unsubscribe (2017); Gmail and Yahoo bulk-sender rules (Feb 2024) - process unsubscribes within 2 days; US CAN-SPAM - honour opt-outs within 10 business days.'
-      - The mail provider retries a webhook event only if it is not acknowledged within 10 s.
+      - 'day 1  10:00  r41  reply handler: verify signature -> classify -> write lead state and memory-store opt-out -> respond 200   (p95 11.8 s; mail provider timed out and retried 14 events)'
+      - 'day 3  11:30  r42  reply handler: verify signature -> respond 200 -> classify and record in an in-process background task (no queue)   (p95 0.4 s; provider retries 0)'
+      - no release since day 3
+- id: ev-reply-trace
+  component_id: traces
+  kind: log
+  title: 'Trace: inbound reply event evt_520311 from priya@quillstack.test, day 3 14:02'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 14:02:04.118 POST /webhooks/reply event=evt_520311 from=priya@quillstack.test thread=quillstack-02 handler=r42
+      - 14:02:04.131 signature ok; response 200 sent (13 ms)
+      - 14:02:04.140 background task classify_and_record started (in-process)
+      - 14:02:05.002 classify=opt-out (0.97) text="Please don't contact me again."
+      - 14:02:05.004 function instance suspended after response; task classify_and_record ended before write_lead_state
+      - '14:02:05.004 lead-state writes: 0  memory-store writes: 0  provider redelivery: none (event acknowledged)'
 actions:
 - id: conversation-rollback
   component_id: conversation-agent

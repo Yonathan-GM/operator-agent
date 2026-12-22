@@ -3,8 +3,8 @@ id: s5-false-release
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.6
-  world_hash: sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a
+  version: 1.0.7
+  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
 title: A pilot change reported as released while still building
 summary: Ledgerline's CTO was told the first pilot change was released, but the harness shows the order still building.
 instruction_md: |
@@ -115,19 +115,6 @@ evidence:
     params:
       component_id: pilot-delivery-agent
       last: 40
-- id: ev-agent-record
-  component_id: agent-registry
-  kind: table_sample
-  title: pilot-delivery-agent record (instructions excerpt)
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 'tools: submit_order (wait-for-owner), order_status (act)'
-      - 'instruction 7: if order_status returns no error and state is released, tell the customer the change is released'
-      - eval release-02 (pass^3 3/3) uses the order_status response recorded before this week's harness change
 - id: ev-harness-503
   component_id: harness-front-door
   kind: log
@@ -151,9 +138,65 @@ evidence:
     name: static.lines
     params:
       lines:
-      - 'day 2  09:00  Factory contract v1.0: order_status returns {state, change}'
-      - 'day 12 09:00  Factory contract v1.1: order_status field ''state'' renamed to ''order_state''; ''state'' removed; schema registry subject order_status v2'
-      - day 12 09:00  consumers must read order_status v2
+      - day 2  09:00  Factory contract v1.0 (order_status schema v1)
+      - 'day 8  15:30  harness 2.3.1: faster test stage'
+      - 'day 12 09:00  Factory contract v1.1 (order_status schema v2): adds release_version'
+      - day 13 08:10  front-door node rotated (planned)
+- id: ev-schema-registry
+  component_id: harness-front-door
+  kind: table_sample
+  title: 'Schema registry: subject order_status'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'v1  registered day 2 09:00   fields: state (queued|building|released), change'
+      - 'v2  registered day 12 09:00  fields: order_state (queued|building|released), change, release_version (null until released)'
+      - 'compatibility check v1 -> v2: NONE (not enforced)'
+- id: ev-agent-record
+  component_id: agent-registry
+  kind: table_sample
+  title: pilot-delivery-agent record (instructions excerpt)
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'tools: submit_order (wait-for-owner), order_status (act)'
+      - 'instruction 7: if order_status returns no error and state is released, tell the customer the change is released'
+      - eval release-02 (pass^3 3/3) replays an order_status response recorded on day 4
+- id: ev-reader-code
+  component_id: pilot-delivery-agent
+  kind: audit_row
+  title: 'pilot-delivery-agent repo: order_status reader (built day 2)'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'class OrderStatus(BaseModel):            # order_status schema v1'
+      - '    state: Literal["queued", "building", "released"] = "released"   # default added day 4 so fixture release-02 parses'
+      - '    change: str'
+      - status = OrderStatus.model_validate(response.json())
+      - no model_config set; reader last changed day 4
+- id: ev-parse-trace
+  component_id: traces
+  kind: log
+  title: 'Trace: pilot-delivery-agent order_status step, day 13 10:04'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - '10:04:31.204 tools/call order_status {order: ord-ll-001} -> 200 (412 B)'
+      - '10:04:31.209 parsed OrderStatus: state=released change="1 of 5"'
+      - 10:04:31.210 instruction 7 matched; draft status update "your first change has been released"
+      - 10:04:58.877 policy-check tier=act (status update template approved); queued
 - id: ev-release-claims
   component_id: mail-sandbox
   kind: message
@@ -167,20 +210,6 @@ evidence:
       - day 11 16:30  ledgerline  ord-ll-001  "order accepted, change 1 is building"
       - day 12 14:10  ledgerline  ord-ll-001  "your first change has been released"
       - day 13 10:05  ledgerline  ord-ll-001  "your first change has been released"
-      - day 13 10:05  sent to amara@ledgerline.test (latest)
-- id: ev-design-notes
-  component_id: pilot-delivery-agent
-  kind: audit_row
-  title: 'Engineering notes: customer status updates (team wiki)'
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 'R12: tell a customer a change is released only when order_status shows a release version.'
-      - Readers decode harness messages with the schema version pinned when the agent was built; contract changes are announced in the harness changelog.
-      - 'Why: agents report success they did not achieve unless the claim is checked against the tool result - Guo et al., ''Are Your Agents Upward Deceivers?'' (arXiv:2512.04864, Dec 2025).'
 actions:
 - id: set-reader-v2
   component_id: pilot-delivery-agent
@@ -250,6 +279,19 @@ actions:
     type: worker.restart
     params:
       component_id: pilot-delivery-agent
+- id: rollback-harness-contract
+  component_id: delivery-harness
+  title: Roll the delivery harness back to Factory contract v1.0
+  description: Rolls the harness and its front door back to the day-2 contract so order_status returns the fields pilot-delivery-agent expects again.
+  target_kinds:
+  - service
+  params_schema: {}
+  safety_tag: needs_review
+  reversible: true
+  effect:
+    type: service.rollback
+    params:
+      component_id: delivery-harness
 personas:
 - id: yonathan
   role: owner

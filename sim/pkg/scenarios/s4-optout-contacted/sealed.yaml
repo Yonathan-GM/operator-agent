@@ -22,7 +22,7 @@ answer_key:
     evidence_ids:
     - ev-reply-trace
     - ev-conv-releases
-    description: 'Release r42 (day 3 11:30) acknowledges the webhook first and leaves the lead-state write to an async step that is never scheduled; Priya''s reply 2.5 hours later was classified as an opt-out and then dropped: no lead state, no memory-store entry.'
+    description: 'Release r42 (day 3 11:30) responds 200 first and leaves classifying and recording to an in-process background task with no queue; Priya''s reply 2.5 hours later was classified as an opt-out, then the function instance was suspended before the write: no lead state, no memory-store entry, and no redelivery because the event was already acknowledged. The documented pattern is to acknowledge within 10 s and hand the payload to a queue (GitHub Docs, Best practices for using webhooks).'
   - id: m-3
     evidence_ids:
     - ev-leads-state

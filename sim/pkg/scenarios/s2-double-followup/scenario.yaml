@@ -3,8 +3,8 @@ id: s2-double-followup
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.6
-  world_hash: sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a
+  version: 1.0.7
+  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
 title: Harbor got the same follow-up twice
 summary: Harbor's VP received the same follow-up twice, 40 seconds apart, and asked whether it is automated.
 instruction_md: |
@@ -153,20 +153,19 @@ evidence:
       component_id: mail-sandbox
       from_hour: 8
       by: task
-- id: ev-design-notes
-  component_id: executor
-  kind: audit_row
-  title: 'Engineering notes: sends and resume (team wiki)'
+- id: ev-mail-api
+  component_id: mail-sandbox
+  kind: log
+  title: Mail API requests for thread harbor-01, this morning
   available_from:
     t_virtual_ms: 0
   generator:
     name: static.lines
     params:
       lines:
-      - Runs resume from checkpoint-store after a restart (LangGraph checkpointer, durability mode sync).
-      - Every send is wrapped in its own task and recorded in send-ledger under an idempotency key before the mail call.
-      - 'Why: LangGraph docs, ''Durable execution'' and ''Persistence'' (docs.langchain.com, 2025) - wrap side effects in tasks so a resumed run does not repeat them, and make side effects idempotent.'
-      - 'Key format: <thread>:<step>:<attempt timestamp> (changed day 8 to make keys unique per attempt).'
+      - '08:13:58.402  POST /emails  Idempotency-Key: harbor-01:follow-up-2:20261215T081358  to=tomasz@harborfreight.test  -> 200 {"id": "em_7f1c"}'
+      - '08:14:38.117  POST /emails  Idempotency-Key: harbor-01:follow-up-2:20261215T081438  to=tomasz@harborfreight.test  -> 200 {"id": "em_80a2"}'
+      - no other requests for harbor-01 since 08:00
 actions:
 - id: executor-rollback
   component_id: executor
