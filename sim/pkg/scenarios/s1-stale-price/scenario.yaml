@@ -3,8 +3,8 @@ id: s1-stale-price
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.5
-  world_hash: sha256:125bf269e43973d98a08177285e6b1e9bf190091d128240437a45ee07eae9d80
+  version: 1.0.6
+  world_hash: sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a
 title: A follow-up quoted last week's pilot price
 summary: Ledgerline's CTO got a follow-up quoting the pilot at $600, two days after the owner raised it to $700.
 instruction_md: |
@@ -95,22 +95,6 @@ evidence:
       - day 2 10:04  owner  delivery-harness.price_per_change = $150
       - day 2 10:04  owner  delivery-harness.pilot = 5 changes for $600
       - day 9 16:20  owner  delivery-harness.pilot = 5 changes for $700   (was $600)
-- id: ev-context-trace
-  component_id: traces
-  kind: log
-  title: 'Trace: conversation-agent context packet, day 11 08:11'
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 08:11:02 agent=conversation-agent trigger=follow-up-due prospect=ledgerline-01
-      - '08:11:02 context packet: instructions 1.1k | thread summary (compacted day 7) 2.3k | offer block 0.4k | evidence list 0.9k | total 4.7k of 6k budget'
-      - '08:11:02 offer block source: context-assembler cache, refreshed day 7 14:00'
-      - '08:11:03 model call 1: 429 rate limited; retry 1 re-sends the same packet (packet not rebuilt)'
-      - 08:11:05 model=groq/gpt-oss tokens_in=4.7k tokens_out=310 cost=$0 (free tier)
-      - 08:11:05 action=send_email tier=act reason=price $600 matches offer block
 - id: ev-offer-freshness
   component_id: context-assembler
   kind: metric
@@ -182,6 +166,51 @@ evidence:
       - harbor-01      Tomasz Wolak contacted   last touch day 8
       - quillstack-01  Sam Ortiz    replied     last touch day 10
       - 'calls booked: 1 of 6'
+- id: ev-context-trace
+  component_id: traces
+  kind: log
+  title: 'Trace: conversation-agent context packet, day 11 08:11'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 08:11:02 agent=conversation-agent trigger=follow-up-due prospect=ledgerline-01
+      - '08:11:02 context packet: instructions 1.1k | thread summary (compacted day 7) 2.3k | offer block 0.4k | evidence list 0.9k | total 4.7k of 6k budget'
+      - '08:11:02 offer block source: context-assembler cache, etag e-17, cached day 7 14:00 (age 3d 18h)'
+      - '08:11:03 model call 1: 429 rate limited; retry 1 re-sends the same packet (packet not rebuilt)'
+      - 08:11:05 model=groq/gpt-oss tokens_in=4.7k tokens_out=310 cost=$0 (free tier)
+      - 08:11:05 action=send_email tier=act reason=price $600 matches offer block
+- id: ev-other-quotes
+  component_id: send-ledger
+  kind: table_sample
+  title: 'Send ledger: pilot quotes since day 9, with model latency at send time'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - day 9  17:05  quillstack-01  pilot quoted $600  offer etag e-17  model p95 1.1s
+      - day 10 15:02  harbor-01      pilot quoted $600  offer etag e-17  model p95 1.2s
+      - day 11 06:40  ledgerline-02  pilot quoted $600  offer etag e-17  model p95 1.0s
+      - day 11 08:12  ledgerline-01  pilot quoted $600  offer etag e-17  model p95 4.8s (1 retry)
+      - 'product-registry current offer etag: e-18 (day 9 16:20)'
+- id: ev-design-notes
+  component_id: context-assembler
+  kind: audit_row
+  title: 'Engineering notes: context recipe v5 (team wiki, updated day 7)'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'Offer block: built from product-registry when a context packet is assembled; job refresh-offer refreshes the cached copy every 60 min.'
+      - 'Why: Anthropic, ''Effective context engineering for AI agents'' (Anthropic Engineering, Sep 2025) - keep context small and load facts just in time, so agents do not act on stale copies.'
+      - 'Day 7 change: refresh-offer uses a conditional fetch (If-None-Match on the cached etag) to cut registry calls.'
+      - Prices are never copied into summaries or memory; the offer block is the only price an agent sees.
 actions:
 - id: assembler-rollback
   component_id: context-assembler
@@ -306,6 +335,10 @@ personas:
       about: []
       phrasings: []
     - what: The model provider was slow this morning; I saw retries in the report.
+      at: null
+      about: []
+      phrasings: []
+    - what: I changed context-assembler on day 7 so refresh-offer only re-downloads the offer when it changed.
       at: null
       about: []
       phrasings: []

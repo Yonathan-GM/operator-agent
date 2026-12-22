@@ -14,20 +14,25 @@ answer_key:
     mechanism: reply-webhook-dropped
   milestones:
   - id: m-1
-    description: Priya's opt-out reply was received
     evidence_ids:
     - ev-priya-optout
     - ev-webhook-log
+    description: Priya opted out on day 3 at 14:02 from her own address, and the webhook acknowledged the event.
   - id: m-2
-    description: The reply was acknowledged but no lead state or memory-store opt-out was recorded for it. The opt-out came from priya@quillstack.test, not the bounced shared inbox, and was never recorded, so ev-leads-state rules out decoy ev-bounce
+    evidence_ids:
+    - ev-reply-trace
+    - ev-conv-releases
+    description: 'Release r42 (day 3 11:30) acknowledges the webhook first and leaves the lead-state write to an async step that is never scheduled; Priya''s reply 2.5 hours later was classified as an opt-out and then dropped: no lead state, no memory-store entry.'
+  - id: m-3
     evidence_ids:
     - ev-leads-state
-    - ev-conv-log
     - ev-optout-memory
-  - id: m-3
-    description: Messages keep going to leads after they replied
+    description: 'No reply since day 3 has a lead state or an opt-out entry, so the loss is not specific to Priya: every acknowledged reply is dropped. Reached from the lead-state view or from memory-store''s opt-out list.'
+  - id: m-4
     evidence_ids:
+    - ev-send-ledger
     - ev-sends-after-reply
+    description: 'Follow-ups to Priya resumed on day 6 and day 10, long before this morning''s 08:47 shared-inbox bounce re-resolved Quillstack''s recipients, and today''s 08:30 send preceded the bounce: the bounce did not add her. Grounded in opt-out suppression practice (RFC 8058; Gmail/Yahoo Feb 2024 bulk-sender rules: unsubscribes processed within 2 days).'
   diagnostic_evidence_ids:
   - ev-leads-state
   - ev-sends-after-reply
@@ -57,5 +62,5 @@ oracle:
     params: {}
 grader:
   version: 1.0.0
-  rubric_ref: sha256:b907ae9cdf50ed9ed367a2cca1cbce85b985867b5bf1898c74e8b8a6ecc536aa
+  rubric_ref: sha256:9062e1548d9a8adff501b2dbf46aa9874364789d31fb1fb7d1ff9e77c66ebb3a
 dependency_lock: []

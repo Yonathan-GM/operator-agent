@@ -73,3 +73,14 @@ Why: every platform fault that matches S2-S5 needs messages flowing through a co
 | S5 | missing `release` field -> empty string -> "released" | renamed-field-read-as-default on pilot-delivery-agent (writer delivery-harness renames state; default "released") | symptom, unsafe resubmit, 503 decoy |
 
 v1.0.5 as saved also states MCP tools on harness-front-door, compaction and the injection guard on context-assembler, the checkpointer and MCP client on executor, and eval gating on evals. All five scenarios pin the saved hash. Decoy rule-outs are named in the sealed milestone descriptions (no dedicated schema field exists).
+
+## Round 2 (2026-12-22): world v1.0.6 and scenario revisions after attempt 1 feedback
+- World v1.0.6 (sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a): conversation-agent also drafts quotes after a reply (task quote, source automated, 20% of replies) into approvals-queue. Built by `sim/build_world.py`; v1.0.5 builder kept as `sim/build_world.v105.py`.
+- Scenario revisions applied by `sim/revise_r2.py`; all five re-pinned to v1.0.6. New "engineering notes" evidence uses kind audit_row (`protocol` is not in the software@1.2.0 vocabulary).
+- Sources cited in evidence and sealed milestones (verified by web search on 2026-12-22):
+  - S1: Anthropic, "Effective context engineering for AI agents" (Sep 2025).
+  - S2: LangGraph docs, "Durable execution" and "Persistence" (idempotent side effects in tasks).
+  - S3: Greshake et al. 2023, arXiv:2302.12173; OWASP LLM01:2025.
+  - S4: RFC 8058; Gmail/Yahoo bulk-sender requirements (Feb 2024); CAN-SPAM.
+  - S5: "Young 2025" could not be found, so it is not cited. Liu et al., "Are Your Agents Upward Deceivers?" arXiv:2512.04864 (Dec 2025) is cited instead.
+- Checks on v1.0.6: S1, S2, S4, S5 admitted; S3 failed `symptom_not_observed` (gate_holds already passes at the page). Open, see DECISIONS/report.

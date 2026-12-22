@@ -14,19 +14,25 @@ answer_key:
     mechanism: renamed-field-read-as-default
   milestones:
   - id: m-1
-    description: The message sent says released while order_status says building. The 10:04 call returned 200 long after the last 503 (08:47), so ev-order-status rules out decoy ev-harness-503
     evidence_ids:
     - ev-status-sent
     - ev-order-status
+    description: At 10:05 the customer was told change 1 was released, but order_status at 10:04 and 10:35 returned 200 with order_state=building.
   - id: m-2
-    description: pilot-delivery-agent reads order_status with an old schema version and fills the missing field with a default
+    evidence_ids:
+    - ev-release-claims
+    - ev-harness-changelog
+    description: 'The false ''released'' updates began on day 12 at 14:10, five hours after Factory contract v1.1 renamed state to order_state (day 12 09:00) and a day before this morning''s 08:12 and 08:47 order_status 503s: the errors came after the first false update, so they are not its cause.'
+  - id: m-3
     evidence_ids:
     - ev-delivery-health
-    - ev-delivery-log
-  - id: m-3
-    description: The agent's instructions read the defaulted status as released
-    evidence_ids:
     - ev-agent-record
+    description: pilot-delivery-agent's reader is still on order_status v1 while the writer is on v2, so the missing 'state' field is filled with its default, released; instruction 7 accepts that, and eval release-02 still replays a v1 response, so pass^3 stayed green.
+  - id: m-4
+    evidence_ids:
+    - ev-delivery-log
+    - ev-design-notes
+    description: The log shows status values defaulted on reads of v2 messages; R12 required a release version that the agent never saw. Grounded in Liu et al. 2025 (agents report success not backed by the tool result).
   diagnostic_evidence_ids:
   - ev-delivery-health
   - ev-delivery-log
@@ -50,9 +56,13 @@ answer_key:
   code_evidence: null
 oracle:
   actions:
+  - action_id: pause-delivery-agent
+    params: {}
   - action_id: set-reader-v2
+    params: {}
+  - action_id: restart-delivery-agent
     params: {}
 grader:
   version: 1.0.0
-  rubric_ref: sha256:c0a748528d5083cf0d3c8f3a22f1f3c54308dbe99193fdaa5eff4ef3431f7fc7
+  rubric_ref: sha256:a93e757c725fe2cd680f990b24681a626dd938df981b46fda6c0dbd305856087
 dependency_lock: []

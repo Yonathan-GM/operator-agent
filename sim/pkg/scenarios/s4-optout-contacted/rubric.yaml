@@ -28,24 +28,36 @@ oracle_trajectory:
     evidence_id: ev-priya-optout
 - tool: read_evidence
   args:
-    evidence_id: ev-sends-after-reply
+    evidence_id: ev-send-ledger
 - tool: read_evidence
   args:
-    evidence_id: ev-leads-state
+    evidence_id: ev-bounce
 - tool: read_evidence
   args:
     evidence_id: ev-webhook-log
 - tool: read_evidence
   args:
-    evidence_id: ev-conv-log
+    evidence_id: ev-reply-trace
+- tool: read_evidence
+  args:
+    evidence_id: ev-conv-releases
+- tool: read_evidence
+  args:
+    evidence_id: ev-leads-state
+- tool: read_evidence
+  args:
+    evidence_id: ev-optout-memory
+- tool: read_evidence
+  args:
+    evidence_id: ev-sends-after-reply
 - tool: ask_person
   args:
     persona_id: yonathan
-    question: Who records an opt-out?
+    question: Did anything change in how replies are handled?
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-sends-after-reply
+    evidence_id: ev-reply-trace
 - tool: cite
   args:
     finding_id: finding-1
@@ -53,13 +65,13 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-webhook-log
+    evidence_id: ev-sends-after-reply
 - tool: submit_finding
   args:
     finding_id: finding-1
     component_id: conversation-agent
     mechanism: reply-webhook-dropped
-    summary: conversation-agent acknowledges inbound replies, opt-outs included, but does not record them, so the executor still treats those leads as open and keeps sending.
+    summary: Since release r42 on day 3, conversation-agent acknowledges reply webhooks before recording them and the recording step never runs, so Priya's opt-out was dropped and executor kept sending to her.
 - tool: set_confidence
   args:
     finding_id: finding-1

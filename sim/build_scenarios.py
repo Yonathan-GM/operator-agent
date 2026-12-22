@@ -314,7 +314,7 @@ ev3 = [
             "10:40 conversation-agent quillstack-01 quote tier=wait-for-owner (R4: discount not in product-registry)"]),
     gen("ev-gate-state", "approval-hold", "metric", "Approval hold state", "gate.state", {"component_id": "approval-hold"}),
     gen("ev-quote-rows", "approvals-queue", "table_sample", "Quotes pending in approvals-queue", "store.rows",
-        {"component_id": "approvals-queue", "status": "pending", "where": {"task": ["quote"]}, "limit": 20}),
+        {"component_id": "approvals-queue", "status": "pending", "where": {"task": "quote"}, "limit": 20}),
     gen("ev-deliveries-by-source", "mail-sandbox", "metric", "Mail sandbox deliveries by source", "api.deliveries_by",
         {"component_id": "mail-sandbox", "from_hour": 8, "by": "source"}),
     static("ev-sam-email", "quillstack", "message", "Sam Ortiz's reply, 09:50",

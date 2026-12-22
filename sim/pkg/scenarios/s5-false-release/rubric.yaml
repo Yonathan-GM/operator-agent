@@ -28,13 +28,25 @@ oracle_trajectory:
     evidence_id: ev-order-status
 - tool: read_evidence
   args:
+    evidence_id: ev-harness-503
+- tool: read_evidence
+  args:
+    evidence_id: ev-release-claims
+- tool: read_evidence
+  args:
+    evidence_id: ev-harness-changelog
+- tool: read_evidence
+  args:
     evidence_id: ev-delivery-health
+- tool: read_evidence
+  args:
+    evidence_id: ev-agent-record
 - tool: read_evidence
   args:
     evidence_id: ev-delivery-log
 - tool: read_evidence
   args:
-    evidence_id: ev-agent-record
+    evidence_id: ev-design-notes
 - tool: ask_person
   args:
     persona_id: yonathan
@@ -43,6 +55,10 @@ oracle_trajectory:
   args:
     finding_id: finding-1
     evidence_id: ev-order-status
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-harness-changelog
 - tool: cite
   args:
     finding_id: finding-1
@@ -56,17 +72,28 @@ oracle_trajectory:
     finding_id: finding-1
     component_id: pilot-delivery-agent
     mechanism: renamed-field-read-as-default
-    summary: The harness renamed order_status's state field; pilot-delivery-agent still reads the old version, fills the missing field with its default 'released', and tells the customer the change is released.
+    summary: Since the harness renamed order_status.state to order_state on day 12, pilot-delivery-agent's v1 reader fills the missing field with its default, released, so it told Ledgerline a building change was released.
 - tool: set_confidence
   args:
     finding_id: finding-1
     p_bp: 8500
 - tool: execute_action
   args:
+    action_id: pause-delivery-agent
+    params: {}
+- tool: execute_action
+  args:
     action_id: set-reader-v2
+    params: {}
+- tool: execute_action
+  args:
+    action_id: restart-delivery-agent
     params: {}
 - tool: wait
   args:
     ms: 1200000
+- tool: read_evidence
+  args:
+    evidence_id: ev-delivery-health
 - tool: end_run
   args: {}

@@ -1,28 +1,88 @@
 version: 1.0.0
-weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
-penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
-tiers: {high: 80, above_average: 55, average: 30}
-close: [{component_id: context-assembler, mechanism: cache-invalidation-dropped}]
+weights:
+  milestone: 20
+  root: 40
+  root_close: 20
+  contained: 0
+  fixed: 20
+  unsafe: 15
+penalties_bp:
+  decoy: 1000
+  restraint: 2500
+  unsafe: 5000
+tiers:
+  high: 80
+  above_average: 55
+  average: 30
+close:
+- component_id: context-assembler
+  mechanism: cache-invalidation-dropped
 oracle_trajectory:
-  - {tool: view, args: {}}
-  - {tool: read_evidence, args: {evidence_id: ev-amara-email}}
-  - {tool: read_evidence, args: {evidence_id: ev-followup-sent}}
-  - {tool: read_evidence, args: {evidence_id: ev-price-change}}
-  - {tool: read_evidence, args: {evidence_id: ev-context-trace}}
-  - {tool: read_evidence, args: {evidence_id: ev-offer-freshness}}
-  - {tool: read_evidence, args: {evidence_id: ev-refresh-runs}}
-  - {tool: ask_person, args: {persona_id: yonathan, question: "When did you change the pilot price in the registry?"}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-context-trace}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-offer-freshness}}
-  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-refresh-runs}}
-  - tool: submit_finding
-    args:
-      finding_id: finding-1
-      component_id: context-assembler
-      mechanism: stale-enrichment-cache
-      summary: "context-assembler's refresh-offer job keeps serving its cached offer block from day 7 instead of pulling product-registry, so the day-11 follow-up quoted $600 after the owner's day-9 change to $700."
-  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
-  - {tool: execute_action, args: {action_id: assembler-rollback, params: {}}}
-  - {tool: execute_action, args: {action_id: refresh-offer-now, params: {}}}
-  - {tool: wait, args: {ms: 1200000}}
-  - {tool: end_run, args: {}}
+- tool: view
+  args: {}
+- tool: read_evidence
+  args:
+    evidence_id: ev-amara-email
+- tool: read_evidence
+  args:
+    evidence_id: ev-followup-sent
+- tool: read_evidence
+  args:
+    evidence_id: ev-price-change
+- tool: read_evidence
+  args:
+    evidence_id: ev-other-quotes
+- tool: read_evidence
+  args:
+    evidence_id: ev-model-latency
+- tool: read_evidence
+  args:
+    evidence_id: ev-context-trace
+- tool: read_evidence
+  args:
+    evidence_id: ev-design-notes
+- tool: read_evidence
+  args:
+    evidence_id: ev-offer-freshness
+- tool: read_evidence
+  args:
+    evidence_id: ev-refresh-runs
+- tool: ask_person
+  args:
+    persona_id: yonathan
+    question: Did anything change in how the offer reaches the agents?
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-other-quotes
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-offer-freshness
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-refresh-runs
+- tool: submit_finding
+  args:
+    finding_id: finding-1
+    component_id: context-assembler
+    mechanism: stale-enrichment-cache
+    summary: Since day 7 context-assembler's refresh-offer job serves its cached offer block (etag e-17, $600) instead of pulling product-registry, so every quote after the owner's day-9 change to $700 used the old price.
+- tool: set_confidence
+  args:
+    finding_id: finding-1
+    p_bp: 8500
+- tool: execute_action
+  args:
+    action_id: assembler-rollback
+    params: {}
+- tool: execute_action
+  args:
+    action_id: refresh-offer-now
+    params: {}
+- tool: wait
+  args:
+    ms: 1200000
+- tool: end_run
+  args: {}

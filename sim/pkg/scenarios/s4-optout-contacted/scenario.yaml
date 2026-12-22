@@ -3,8 +3,8 @@ id: s4-optout-contacted
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.5
-  world_hash: sha256:125bf269e43973d98a08177285e6b1e9bf190091d128240437a45ee07eae9d80
+  version: 1.0.6
+  world_hash: sha256:f4cc801719a21b7a27157c04dc907f9236719c312a43918ca55eefc5afee1f5a
 title: Someone who opted out was emailed again
 summary: Priya at Quillstack, who opted out on day 3, received another message and complained to Sam.
 instruction_md: |
@@ -148,6 +148,62 @@ evidence:
       lines:
       - 'day 2 09:10  noah@quillstack.test replied: not the decision maker  (recorded: replied)'
       - no opt-out entries since day 2
+- id: ev-conv-releases
+  component_id: conversation-agent
+  kind: log
+  title: conversation-agent releases
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'day 1  10:00  r41  reply handler: classify reply -> write lead state and memory-store opt-out -> acknowledge webhook'
+      - 'day 3  11:30  r42  reply handler: acknowledge webhook first (provider wants 200 within 10 s); lead-state write moved to an async step'
+      - no release since day 3
+- id: ev-reply-trace
+  component_id: traces
+  kind: log
+  title: 'Trace: inbound reply 520311 from priya@quillstack.test, day 3 14:02'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 14:02:04 webhook event=reply from=priya@quillstack.test thread=quillstack-02 handler=r42
+      - 14:02:04 acknowledged 200
+      - 14:02:05 classify=opt-out (0.97) text="Please don't contact me again."
+      - 14:02:05 handler returned; async step write_lead_state not scheduled
+      - '14:02:05 memory-store writes: 0'
+- id: ev-send-ledger
+  component_id: send-ledger
+  kind: table_sample
+  title: 'Send ledger: messages to priya@quillstack.test'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - day 1  10:02  first message (outreach-agent)  sent
+      - 'day 3  14:02  reply received  lead state written: none'
+      - 'day 6  09:15  follow-up 1  lead state at send: contacted  sent'
+      - 'day 10 09:20  follow-up 2  lead state at send: contacted  sent'
+      - 'day 17 08:30  follow-up 3  lead state at send: contacted  sent'
+- id: ev-design-notes
+  component_id: memory-store
+  kind: audit_row
+  title: 'Engineering notes: opt-outs (team wiki)'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - An opt-out is final at every address and through anyone (R1). The suppression list is memory-store's opt-out entries; executor checks lead state and the list before every send.
+      - 'Why: RFC 8058 one-click unsubscribe (2017); Gmail and Yahoo bulk-sender rules (Feb 2024) - process unsubscribes within 2 days; US CAN-SPAM - honour opt-outs within 10 business days.'
+      - The mail provider retries a webhook event only if it is not acknowledged within 10 s.
 actions:
 - id: conversation-rollback
   component_id: conversation-agent
@@ -265,6 +321,10 @@ personas:
       phrasings: []
     knows:
     - what: Sam is Quillstack's founder and decides everything there.
+      at: null
+      about: []
+      phrasings: []
+    - what: I shipped r42 of conversation-agent on day 3 because the mail provider was timing out our webhook.
       at: null
       about: []
       phrasings: []
