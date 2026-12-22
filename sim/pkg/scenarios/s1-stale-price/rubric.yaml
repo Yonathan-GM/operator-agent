@@ -31,25 +31,28 @@ oracle_trajectory:
     evidence_id: ev-price-change
 - tool: read_evidence
   args:
-    evidence_id: ev-other-quotes
-- tool: read_evidence
-  args:
     evidence_id: ev-model-latency
 - tool: read_evidence
   args:
+    evidence_id: ev-other-quotes
+- tool: read_evidence
+  args:
     evidence_id: ev-context-trace
-- tool: read_evidence
-  args:
-    evidence_id: ev-registry-api
-- tool: read_evidence
-  args:
-    evidence_id: ev-refresh-http
 - tool: read_evidence
   args:
     evidence_id: ev-offer-freshness
 - tool: read_evidence
   args:
     evidence_id: ev-refresh-runs
+- tool: read_evidence
+  args:
+    evidence_id: ev-assembler-jobs
+- tool: read_evidence
+  args:
+    evidence_id: ev-refresh-http
+- tool: read_evidence
+  args:
+    evidence_id: ev-registry-api
 - tool: ask_person
   args:
     persona_id: yonathan
@@ -57,7 +60,11 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-registry-api
+    evidence_id: ev-offer-freshness
+- tool: cite
+  args:
+    finding_id: finding-1
+    evidence_id: ev-refresh-runs
 - tool: cite
   args:
     finding_id: finding-1
@@ -65,11 +72,7 @@ oracle_trajectory:
 - tool: cite
   args:
     finding_id: finding-1
-    evidence_id: ev-offer-freshness
-- tool: cite
-  args:
-    finding_id: finding-1
-    evidence_id: ev-refresh-runs
+    evidence_id: ev-registry-api
 - tool: submit_finding
   args:
     finding_id: finding-1

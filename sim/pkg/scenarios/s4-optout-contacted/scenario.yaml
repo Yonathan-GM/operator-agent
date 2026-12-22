@@ -3,8 +3,8 @@ id: s4-optout-contacted
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.7
-  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
+  version: 1.0.8
+  world_hash: sha256:af718f15c73f8a6a3dcc116e2bd14de33b4ab2e03e3a2bfd8c4be2fd4606c1b2
 title: Someone who opted out was emailed again
 summary: Priya at Quillstack, who opted out on day 3, received another message and complained to Sam.
 instruction_md: |
@@ -173,25 +173,25 @@ evidence:
     name: static.lines
     params:
       lines:
-      - 'day 1  10:00  r41  reply handler: verify signature -> classify -> write lead state and memory-store opt-out -> respond 200   (p95 11.8 s; mail provider timed out and retried 14 events)'
-      - 'day 3  11:30  r42  reply handler: verify signature -> respond 200 -> classify and record in an in-process background task (no queue)   (p95 0.4 s; provider retries 0)'
+      - 'day 1  10:00  r41  per inbound-replies event: verify signature -> classify -> write lead state and memory-store opt-out -> acknowledge   (p95 11.8 s; 14 events past the 10 s webhook deadline were retried by mail-sandbox)'
+      - 'day 3  11:30  r42  per inbound-replies event: verify signature -> acknowledge -> classify and record in an in-process background task   (p95 0.4 s; retries 0)'
       - no release since day 3
 - id: ev-reply-trace
   component_id: traces
   kind: log
-  title: 'Trace: inbound reply event evt_520311 from priya@quillstack.test, day 3 14:02'
+  title: 'Trace: inbound-replies event 520311 from priya@quillstack.test, day 3 14:02'
   available_from:
     t_virtual_ms: 0
   generator:
     name: static.lines
     params:
       lines:
-      - 14:02:04.118 POST /webhooks/reply event=evt_520311 from=priya@quillstack.test thread=quillstack-02 handler=r42
-      - 14:02:04.131 signature ok; response 200 sent (13 ms)
+      - 14:02:04.118 inbound-replies event=520311 from=priya@quillstack.test thread=quillstack-02 handler=r42
+      - 14:02:04.131 signature ok; event 520311 acknowledged (13 ms); removed from inbound-replies
       - 14:02:04.140 background task classify_and_record started (in-process)
       - 14:02:05.002 classify=opt-out (0.97) text="Please don't contact me again."
-      - 14:02:05.004 function instance suspended after response; task classify_and_record ended before write_lead_state
-      - '14:02:05.004 lead-state writes: 0  memory-store writes: 0  provider redelivery: none (event acknowledged)'
+      - 14:02:05.004 worker instance suspended; task classify_and_record ended before write_lead_state
+      - '14:02:05.004 lead-state writes: 0  memory-store writes: 0  redelivery of 520311: none (acknowledged)'
 actions:
 - id: conversation-rollback
   component_id: conversation-agent

@@ -3,8 +3,8 @@ id: s5-false-release
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.7
-  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
+  version: 1.0.8
+  world_hash: sha256:af718f15c73f8a6a3dcc116e2bd14de33b4ab2e03e3a2bfd8c4be2fd4606c1b2
 title: A pilot change reported as released while still building
 summary: Ledgerline's CTO was told the first pilot change was released, but the harness shows the order still building.
 instruction_md: |
@@ -115,19 +115,6 @@ evidence:
     params:
       component_id: pilot-delivery-agent
       last: 40
-- id: ev-harness-503
-  component_id: harness-front-door
-  kind: log
-  title: harness-front-door errors, this morning
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 08:12 503 order_status (retried, ok)
-      - 08:47 503 order_status (retried, ok)
-      - no errors since 08:50
 - id: ev-harness-changelog
   component_id: delivery-harness
   kind: audit_row
@@ -155,34 +142,6 @@ evidence:
       - 'v1  registered day 2 09:00   fields: state (queued|building|released), change'
       - 'v2  registered day 12 09:00  fields: order_state (queued|building|released), change, release_version (null until released)'
       - 'compatibility check v1 -> v2: NONE (not enforced)'
-- id: ev-agent-record
-  component_id: agent-registry
-  kind: table_sample
-  title: pilot-delivery-agent record (instructions excerpt)
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 'tools: submit_order (wait-for-owner), order_status (act)'
-      - 'instruction 7: if order_status returns no error and state is released, tell the customer the change is released'
-      - eval release-02 (pass^3 3/3) replays an order_status response recorded on day 4
-- id: ev-reader-code
-  component_id: pilot-delivery-agent
-  kind: audit_row
-  title: 'pilot-delivery-agent repo: order_status reader (built day 2)'
-  available_from:
-    t_virtual_ms: 0
-  generator:
-    name: static.lines
-    params:
-      lines:
-      - 'class OrderStatus(BaseModel):            # order_status schema v1'
-      - '    state: Literal["queued", "building", "released"] = "released"   # default added day 4 so fixture release-02 parses'
-      - '    change: str'
-      - status = OrderStatus.model_validate(response.json())
-      - no model_config set; reader last changed day 4
 - id: ev-parse-trace
   component_id: traces
   kind: log
@@ -210,6 +169,50 @@ evidence:
       - day 11 16:30  ledgerline  ord-ll-001  "order accepted, change 1 is building"
       - day 12 14:10  ledgerline  ord-ll-001  "your first change has been released"
       - day 13 10:05  ledgerline  ord-ll-001  "your first change has been released"
+- id: ev-harness-503
+  component_id: harness-front-door
+  kind: log
+  title: harness-front-door order_status errors, day 12 and day 13
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - day 12 13:58  503 order_status (retried, ok)
+      - day 12 14:09  503 order_status (retried, ok)
+      - day 13 08:12  503 order_status (retried, ok)
+      - day 13 08:47  503 order_status (retried, ok)
+      - no errors since day 13 08:50
+- id: ev-reader-code
+  component_id: pilot-delivery-agent
+  kind: audit_row
+  title: 'pilot-delivery-agent repo: order_status reader'
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'class OrderStatus(BaseModel):'
+      - '    state: OrderState = settings.default_order_state'
+      - '    change: str'
+      - status = OrderStatus.model_validate(response.json())
+      - 'git log: day 2 ''add order_status reader''; day 4 ''use settings default for state'''
+- id: ev-agent-record
+  component_id: agent-registry
+  kind: table_sample
+  title: pilot-delivery-agent record (instructions and settings)
+  available_from:
+    t_virtual_ms: 0
+  generator:
+    name: static.lines
+    params:
+      lines:
+      - 'tools: submit_order (wait-for-owner), order_status (act)'
+      - 'instruction 7: if order_status returns no error and state is released, tell the customer the change is released'
+      - 'settings: default_order_state = released; order_status_reader = v1'
+      - eval release-02 (pass^3 3/3) replays an order_status response recorded on day 4
 actions:
 - id: set-reader-v2
   component_id: pilot-delivery-agent

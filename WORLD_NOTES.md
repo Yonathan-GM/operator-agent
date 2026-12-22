@@ -93,3 +93,9 @@ v1.0.5 as saved also states MCP tools on harness-front-door, compaction and the 
 - S4: release r42 and trace rows show respond-200-then-in-process-task, no queue, instance suspended before the write. Sealed half unchanged.
 - S5: schema registry (v2 renames state to order_state, no compatibility check), reader code (v1 Pydantic model, state defaults to "released"), parse trace. Changelog no longer states the rename. New lure: roll back the harness contract.
 - S2 now pins v1.0.7 (not v1.0.6): a scenario must pin the project's current world for its check to count.
+
+## Round 4 (world v1.0.8, 2026-12-22)
+- World v1.0.8: inbound-replies, conversation-agent and mail-sandbox cards now say a reply event waits on inbound-replies until conversation-agent acknowledges it, and an acknowledged event is never redelivered. This matches S4's evidence (acknowledge first, then an in-process write with no durable queue). Connectors are unchanged.
+- S1: ETag/304 now appears only in the refresh-offer HTTP log and the registry API log (milestone 4). The quotes ledger and context trace no longer carry ETags. Clearing the latency decoy needs both the quotes ledger and the context trace.
+- S5: the reader code reads `settings.default_order_state` with no comment; the value `released` is only in the agent record (milestone 4). The harness 503s now fall just before the first false update, so clearing that decoy needs the parse trace plus the harness error log, not timing alone.
+- S2: only the pin changed.

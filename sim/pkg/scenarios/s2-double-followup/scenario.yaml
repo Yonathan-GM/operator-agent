@@ -3,8 +3,8 @@ id: s2-double-followup
 version: 1.0.0
 world_ref:
   id: software/operator-agent
-  version: 1.0.7
-  world_hash: sha256:2ef6fa342c7af290ab5969f5ecf612fe6ab82aaa96775059422e4983d95f75c6
+  version: 1.0.8
+  world_hash: sha256:af718f15c73f8a6a3dcc116e2bd14de33b4ab2e03e3a2bfd8c4be2fd4606c1b2
 title: Harbor got the same follow-up twice
 summary: Harbor's VP received the same follow-up twice, 40 seconds apart, and asked whether it is automated.
 instruction_md: |

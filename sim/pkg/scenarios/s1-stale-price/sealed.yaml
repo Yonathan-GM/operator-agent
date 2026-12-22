@@ -22,18 +22,18 @@ answer_key:
   - id: m-2
     evidence_ids:
     - ev-other-quotes
-    - ev-model-latency
-    description: All four pilot quotes since day 9 17:05 said $600, three of them at normal model latency (p95 1.0-1.2s) and only the 08:12 one inside the 07:58-08:40 slowdown; the retry re-sent the same packet. The slow model calls changed no price.
+    - ev-context-trace
+    description: All four pilot quotes since day 9 17:05 said $600, three at normal model latency, and the 08:11 packet already carried $600 in its offer block before the first model call; the retry re-sent that same packet. The price came from context-assembler's offer block, not from the slow model calls (ev-model-latency).
   - id: m-3
     evidence_ids:
-    - ev-context-trace
-    - ev-registry-api
-    description: The packet's offer block carried etag "e-17", the day-7 copy; the registry's offer has been "e-18" since the day-9 PUT, and context-assembler has not requested the offer since day 7 14:00 - only the catalog.
+    - ev-offer-freshness
+    - ev-refresh-runs
+    description: 'context-assembler''s refresh-offer job runs every hour and reports success, yet the offer block''s last pull from product-registry is day 7 14:00: the job runs but never re-downloads the offer. Also reached from ev-assembler-jobs.'
   - id: m-4
     evidence_ids:
     - ev-refresh-http
-    - ev-refresh-runs
-    description: refresh-offer runs every hour but sends If-None-Match with the catalog's weak validator W/"catalog-v3", which changes only when products are added or removed, so every run gets 304 and keeps the cached day-7 offer; its last real pull was day 7 14:00. Also reached from ev-offer-freshness. A 304 only says that the target resource's own representation is unchanged (RFC 9110 8.8.3, 13.1.2, 15.4.5); the offer's own ETag moved to "e-18" on day 9.
+    - ev-registry-api
+    description: Each run sends If-None-Match with the catalog's weak validator W/"catalog-v3" to /v1/catalog and gets 304, so it keeps the cached offer; the offer's own ETag changed from "e-17" to "e-18" at the day-9 PUT, and context-assembler has not requested /offer since day 7. A 304 only says that the requested resource is unchanged (RFC 9110 8.8.3, 13.1.2, 15.4.5); the catalog did not change when the price did.
   diagnostic_evidence_ids:
   - ev-offer-freshness
   - ev-refresh-runs
@@ -64,5 +64,5 @@ oracle:
     params: {}
 grader:
   version: 1.0.0
-  rubric_ref: sha256:39ddf9402b53d8b23632424a47c023f22997b88c9cfca1e41c3704e2c470f7e5
+  rubric_ref: sha256:915cd9ae8e8b786e811462fa247a015c9630d9910b67c6aa669b34e6c32c0fd3
 dependency_lock: []
