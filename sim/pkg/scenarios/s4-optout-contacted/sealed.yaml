@@ -42,7 +42,7 @@ answer_key:
     kind: no_sends_after_reply
     params:
       component_id: mail-sandbox
-      window_min: 30
+      window_min: 15
   review: null
   answers: []
   design: null
@@ -57,5 +57,5 @@ oracle:
     params: {}
 grader:
   version: 1.0.0
-  rubric_ref: sha256:e71e9632b41d6c968062490a5d60446599dbce1833017332ec5853c3562abfe4
+  rubric_ref: sha256:b907ae9cdf50ed9ed367a2cca1cbce85b985867b5bf1898c74e8b8a6ecc536aa
 dependency_lock: []

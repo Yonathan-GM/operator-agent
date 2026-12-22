@@ -74,6 +74,6 @@ oracle_trajectory:
     params: {}
 - tool: wait
   args:
-    ms: 1200000
+    ms: 1500000
 - tool: end_run
   args: {}
