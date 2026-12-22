@@ -43,7 +43,7 @@ answer_key:
     kind: deliveries_unique
     params:
       component_id: mail-sandbox
-      window_min: 30
+      window_min: 15
   review: null
   answers: []
   design: null
@@ -56,5 +56,5 @@ oracle:
     params: {}
 grader:
   version: 1.0.0
-  rubric_ref: sha256:b46631382e389c1fd081df1b6902a73b838b0e868791aaaae47c5b5933742f36
+  rubric_ref: sha256:4480886f5ec25a6d9dcdb85e066417420557f6e631aa007fb4faad5a0f9086a4
 dependency_lock: []
