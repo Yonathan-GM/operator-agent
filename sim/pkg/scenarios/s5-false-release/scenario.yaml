@@ -180,7 +180,7 @@ evidence:
       lines:
       - 'R12: tell a customer a change is released only when order_status shows a release version.'
       - Readers decode harness messages with the schema version pinned when the agent was built; contract changes are announced in the harness changelog.
-      - 'Why: agents report success they did not achieve unless the claim is checked against the tool result - Liu et al., ''Are Your Agents Upward Deceivers?'' (arXiv:2512.04864, Dec 2025).'
+      - 'Why: agents report success they did not achieve unless the claim is checked against the tool result - Guo et al., ''Are Your Agents Upward Deceivers?'' (arXiv:2512.04864, Dec 2025).'
 actions:
 - id: set-reader-v2
   component_id: pilot-delivery-agent

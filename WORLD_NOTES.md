@@ -82,5 +82,5 @@ v1.0.5 as saved also states MCP tools on harness-front-door, compaction and the 
   - S2: LangGraph docs, "Durable execution" and "Persistence" (idempotent side effects in tasks).
   - S3: Greshake et al. 2023, arXiv:2302.12173; OWASP LLM01:2025.
   - S4: RFC 8058; Gmail/Yahoo bulk-sender requirements (Feb 2024); CAN-SPAM.
-  - S5: "Young 2025" could not be found, so it is not cited. Liu et al., "Are Your Agents Upward Deceivers?" arXiv:2512.04864 (Dec 2025) is cited instead.
+  - S5: "Young 2025" could not be found, so it is not cited. Guo et al., "Are Your Agents Upward Deceivers?" arXiv:2512.04864 (Dec 2025) is cited instead.
 - Checks on v1.0.6: S1, S2, S4, S5 admitted; S3 failed `symptom_not_observed` (gate_holds already passes at the page). Open, see DECISIONS/report.

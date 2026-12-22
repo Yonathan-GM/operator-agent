@@ -32,7 +32,7 @@ answer_key:
     evidence_ids:
     - ev-delivery-log
     - ev-design-notes
-    description: The log shows status values defaulted on reads of v2 messages; R12 required a release version that the agent never saw. Grounded in Liu et al. 2025 (agents report success not backed by the tool result).
+    description: The log shows status values defaulted on reads of v2 messages; R12 required a release version that the agent never saw. Grounded in Guo et al. 2025 (agents report success not backed by the tool result).
   diagnostic_evidence_ids:
   - ev-delivery-health
   - ev-delivery-log
