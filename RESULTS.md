@@ -1,6 +1,6 @@
 # Results
 
-Written by `scripts/make_results.py` from records; do not edit. Market run `free`, real models, 28 simulated days, commit 44c8643: UNVERIFIED, the code has changed since; run it again.
+Written by `scripts/make_results.py` from records; do not edit. Market run `market-3`, real models, profile graded, 28 simulated days, commit 44c8643: UNVERIFIED, the code has changed since; run it again.
 The market is a simulation of ours: the prospects are scripts (`market/teams.json`), only the operator uses models.
 
 ## The goal

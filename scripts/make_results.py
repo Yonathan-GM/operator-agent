@@ -259,8 +259,8 @@ def results(name: str) -> str:
         raise NoSource("cost per day and per agent do not add up to the same total")
     notes = Counter(t["price_note"] for t in traces if t["action"]["type"] == "model_answer")
     f.add("Model calls", f"{m['model_calls']}, of which {m['model_failed']} gave no usable answer", trace)
-    for name, (n, good, usd) in m["pay"].items():
-        f.add(f"{name.capitalize()} calls / usable answers / cost", f"{n} / {good} / ${usd:.4f}", trace)
+    for lane, (n, good, usd) in m["pay"].items():
+        f.add(f"{lane.capitalize()} calls / usable answers / cost", f"{n} / {good} / ${usd:.4f}", trace)
     for model, n in m["by_model"].most_common():
         f.add(f"Usable answers from {cell(model)}", n, trace)
     for note, n in notes.items():
@@ -280,7 +280,7 @@ def results(name: str) -> str:
     bad = "\n".join(f"| {e['bad_actor']} | {e['id']} | {e['got']} | {'yes' if e['got'] in e['want'] else 'NO'} |" for e in m["ends"] if e["bad_actor"])
     return f"""# Results
 
-Written by `scripts/make_results.py` from records; do not edit. Market run `{name}`, {run['model']} models, {run['days']} simulated days, {standing(run['commit'])}.
+Written by `scripts/make_results.py` from records; do not edit. Market run `{name}`, {run['model']} models, profile {run.get('profile', 'free')}, {run['days']} simulated days, {standing(run['commit'])}.
 The market is a simulation of ours: the prospects are scripts (`market/teams.json`), only the operator uses models.
 
 ## The goal
