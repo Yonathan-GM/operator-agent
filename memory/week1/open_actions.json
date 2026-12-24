@@ -1,0 +1,23 @@
+[
+ {
+  "key": "message:owen-blake:follow-up:1",
+  "type": "send_message",
+  "person_id": "owen-blake",
+  "state": "waiting",
+  "approval_id": null
+ },
+ {
+  "key": "template:follow-up@1.0.0",
+  "type": "approve_template",
+  "person_id": null,
+  "state": "waiting",
+  "approval_id": "ap-3"
+ },
+ {
+  "key": "order:yara-haddad:delivery-harness",
+  "type": "submit_order",
+  "person_id": "yara-haddad",
+  "state": "retry",
+  "approval_id": null
+ }
+]

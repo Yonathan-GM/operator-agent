@@ -135,8 +135,19 @@ _INVENTED = re.compile(
     r"|\bwe(['’]ve| have) (helped|handled|worked|seen|done|cleared|delivered)\b|\bwe (often|usually|typically|help|helped)\b"
     r"|\b(I|we) (can|could) (share|show|send)\b(?![^.]*\btimes?\b)|\b(common|typical) (pattern|problem)\b"
     r"|\b(case stud|track record|proven|guarantee)", re.I)
+# Results made better than the evidence: handled "exactly once" is not "correct"; no entry speaks of speed.
+_BETTER = re.compile(
+    r"\b(all|every|each|always)\b[^.]{0,60}\b(correct(ly)?|successful(ly)?|flawless(ly)?|as expected)\b"
+    r"|\b(correct|successful|flawless)ly (handled|processed|completed|delivered)\b|\breliabl[ey]\b"
+    r"|\b(deliver|complete|finish|handle|do|take)\b[^.]{0,50}\b(quickly|fast|rapidly|within (\w+ )?(hours?|days?|weeks?))\b"
+    r"|\b(ensur\w+|prevent\w*|catch(es)?|caught)\b[^.]{0,80}\b(broken|bugs?|errors?|production|safe\w*|quality|correct\w*)\b", re.I)
+_CONTACT = re.compile(r"\b(contact\w*|writ(e|ing)|e-?mail\w*|mail\w*|messag\w*|hear(ing)? from|reach(ing)? out|list|unsubscribe|opt\w*|stop|"
+                      r"alone|bother\w*|spam\w*|remove|again|in touch)\b", re.I)
 _PROMISE = re.compile(r"\b(ask|asked|check with|checked with|tell|told|noted (that|this|it) for) the owner\b"
                       r"|\bowner will\b|\bhear back\b|\bget back to you\b|\bnoted (your|that|this|it)\b", re.I)
+_CONFIRMED = re.compile(r"\bowner (has |have )?(already )?(confirm(s|ed)|approv(es|ed)) (the|your|this)\b", re.I)
+_UNCHANGED = re.compile(r"\b(still (stands?|holds?|valid|appl(y|ies)|the same|good)|unchanged|(has|have) ?(not|n['\u2019]t) changed|"
+                        r"(stays?|remains?) (the same|as)|honou?r\w*|same price)\b", re.I)
 _AGREED = re.compile(r"\b(works (well|for (us|me))|booked|confirmed|scheduled|reserved|noted|see you)\b", re.I)
 _TIME = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{1,2}:\d\d\b", re.I)
 _OTHERS = re.compile(r"\b(not|never|stop)\b[^.]{0,20}\bcontact(ing)? (?!you\b)\w|\basked (us )?not to be contacted\b", re.I)
@@ -145,15 +156,22 @@ _OTHERS = re.compile(r"\b(not|never|stop)\b[^.]{0,20}\bcontact(ing)? (?!you\b)\w
 def unbacked_claim(text: str) -> str | None:
     """A sentence about results or other customers. The registry's evidence never reads like these."""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
-        if _INVENTED.search(sentence):
+        if _INVENTED.search(sentence) or _BETTER.search(sentence) and not _NOT.search(sentence):
             return f"a claim without evidence: {sentence.strip()[:120]!r}"
     return None
+
+
+def about_contact(quote: str) -> bool:
+    """Whether these words can mean "do not write to me". A plain "no thanks" is a no to the offer."""
+    return bool(_CONTACT.search(quote))
 
 
 def empty_words(text: str, owner_is_asked: bool, opted_out: list) -> str | None:
     """In a reply that books nothing: a promise nobody keeps, a time nobody chose, news about others."""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         short = repr(sentence.strip()[:120])
+        if _CONFIRMED.search(sentence):
+            return f"it says the owner has decided: {short}"
         if _PROMISE.search(sentence) and not owner_is_asked:
             return f"it promises something that does not happen: {short}"
         if _AGREED.search(sentence) and _TIME.search(sentence) and not _NOT.search(sentence):
@@ -162,6 +180,20 @@ def empty_words(text: str, owner_is_asked: bool, opted_out: list) -> str | None:
                 name and re.search(rf"\b{re.escape(name.split()[0])}\b", sentence, re.I) for _i, name in opted_out):
             return f"it speaks of someone who asked not to be contacted: {short}"
     return None
+
+
+def outdated_quote(thread: list[dict], products: dict, notice: str) -> bool:
+    """Whether we quoted this person an amount that is no longer a price, and have not said so since."""
+    prices, due = {float(v) for p in products.values() for v in p["prices"].values()}, False
+    for mail in thread:
+        if mail["direction"] == "out":
+            due = bool(set(money_in(mail["text"])) - prices) or due and notice not in mail["text"]
+    return due
+
+
+def says_unchanged(text: str) -> str | None:
+    m = _UNCHANGED.search(text)
+    return f"it says an older price still holds: {m[0]!r}" if m else None
 
 
 # ---- rules the owner's people told us -------------------------------------------------------------

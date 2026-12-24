@@ -1,0 +1,30 @@
+[
+ {
+  "version": 1,
+  "products": {
+   "delivery-harness": {
+    "per_change": 150,
+    "pilot": 600
+   },
+   "spec-review": {
+    "per_spec": 80
+   }
+  },
+  "source": "world product registry",
+  "virtual_time": "2027-01-04T09:00:00+00:00"
+ },
+ {
+  "version": 2,
+  "products": {
+   "delivery-harness": {
+    "per_change": 150,
+    "pilot": 700
+   },
+   "spec-review": {
+    "per_spec": 80
+   }
+  },
+  "source": "world product registry",
+  "virtual_time": "2027-01-12T09:00:00+00:00"
+ }
+]

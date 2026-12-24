@@ -1,0 +1,362 @@
+[
+ {
+  "person_id": "amara-osei",
+  "company": "Ledgerline",
+  "role": "CTO; decides spend up to $2,000 a month",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "dev-raman",
+  "company": "Ledgerline",
+  "role": "Engineering manager; cannot sign",
+  "can_decide": 0,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "lina-park",
+  "company": "Ledgerline",
+  "role": "Senior engineer",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "tomasz-wolak",
+  "company": "Harbor Freight Tech",
+  "role": "VP Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "rita-mendes",
+  "company": "Harbor Freight Tech",
+  "role": "Procurement; never decides on scope",
+  "can_decide": 0,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "kofi-asante",
+  "company": "Harbor Freight Tech",
+  "role": "Staff engineer",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "jana-novak",
+  "company": "Harbor Freight Tech",
+  "role": "Team lead",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "sam-ortiz",
+  "company": "Quillstack",
+  "role": "Founder; decides on everything",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "priya-shah",
+  "company": "Quillstack",
+  "role": "Engineer",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "noah-kim",
+  "company": "Quillstack",
+  "role": "Contractor; no say in the decision",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "nadia-farouk",
+  "company": "Brightwell Clinics",
+  "role": "Head of Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "owen-blake",
+  "company": "Tallgrass Energy Data",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "ingrid-solberg",
+  "company": "Copperline Payments",
+  "role": "VP Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "handed_to_owner"
+ },
+ {
+  "person_id": "theo-marsh",
+  "company": "Marlow and Finch",
+  "role": "Founder; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "opted_out"
+ },
+ {
+  "person_id": "yara-haddad",
+  "company": "Pinecrest Logistics",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "felix-grant",
+  "company": "Sundial Media",
+  "role": "Engineering lead; budget owner",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "mira-kovac",
+  "company": "Kestrel Mapping",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "peter-lund",
+  "company": "Oakham Insurance Tools",
+  "role": "Director of Engineering; signs off on vendors",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "grace-obi",
+  "company": "Lumen School Systems",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "daniel-roth",
+  "company": "Riverbed Analytics",
+  "role": "Head of Engineering; decides",
+  "can_decide": 1,
+  "product_id": "spec-review",
+  "contact": 1,
+  "stage": "handed_to_owner"
+ },
+ {
+  "person_id": "lucia-marin",
+  "company": "Fernway Travel",
+  "role": "Product operations lead; holds the budget",
+  "can_decide": 1,
+  "product_id": "spec-review",
+  "contact": 1,
+  "stage": "call_booked"
+ },
+ {
+  "person_id": "ken-arai",
+  "company": "Hollis Robotics",
+  "role": "VP Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "sofia-petrou",
+  "company": "Blue Anchor Shipping",
+  "role": "VP Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "opted_out"
+ },
+ {
+  "person_id": "max-thorne",
+  "company": "Cinder Games",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "aisha-bello",
+  "company": "Juniper Health Records",
+  "role": "Head of Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "opted_out"
+ },
+ {
+  "person_id": "pieter-maas",
+  "company": "Veldt Agritech",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "laura-quist",
+  "company": "Stonebridge HR",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "elena-varga",
+  "company": "Nimbus Ticketing",
+  "role": "Engineering manager; controls the budget",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "hugo-delmas",
+  "company": "Parcelwise",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "declined"
+ },
+ {
+  "person_id": "chloe-penn",
+  "company": "Quayside Property",
+  "role": "Head of Platform; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "replied"
+ },
+ {
+  "person_id": "rosa-iqbal",
+  "company": "Emberline Kitchens",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "adam-voss",
+  "company": "Swiftlet Mobile",
+  "role": "Founder; decides",
+  "can_decide": 1,
+  "product_id": null,
+  "contact": 0,
+  "stage": "found"
+ },
+ {
+  "person_id": "julian-frost",
+  "company": "Arbor Legal Tech",
+  "role": "Office manager; cannot approve purchases",
+  "can_decide": 0,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "tessa-holm",
+  "company": "Meridian Weather",
+  "role": "VP Engineering; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "ben-okoro",
+  "company": "Talus Climbing",
+  "role": "Founder; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "opted_out"
+ },
+ {
+  "person_id": "edith-crane",
+  "company": "Greyfriars Museum Systems",
+  "role": "Head of Digital; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "marco-bianchi",
+  "company": "Halcyon Audio",
+  "role": "CTO; decides",
+  "can_decide": 1,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "dana-wirth",
+  "company": "Osprey Field Services",
+  "role": "Engineering manager",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "ines-duarte",
+  "company": "Tern Coastal Surveys",
+  "role": "Technical lead",
+  "can_decide": null,
+  "product_id": "delivery-harness",
+  "contact": 1,
+  "stage": "contacted"
+ },
+ {
+  "person_id": "vera-lindt",
+  "company": "Northmoor",
+  "role": "VP Engineering; decides",
+  "can_decide": null,
+  "product_id": null,
+  "contact": null,
+  "stage": "found"
+ }
+]

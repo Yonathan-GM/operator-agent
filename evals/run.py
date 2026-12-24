@@ -11,6 +11,7 @@ import os
 import shutil
 import tempfile
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 from agent.trace import COMMIT
 
@@ -61,6 +62,11 @@ async def _run_once(name: str, real: bool, keep: str | None) -> dict:
             "cost_usd": round(sum(t["cost_usd"] for t in traces), 6)}
 
 
+def run_alone(name: str, keep: str | None, defect: bool) -> dict:
+    """One scripted run in a worker process, which does one run at a time: a defect patched in stays in its run."""
+    return asyncio.run(run_once(name, False, keep, defect))
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--k", type=int, default=3)
@@ -68,22 +74,33 @@ async def main() -> int:
     ap.add_argument("--case", nargs="*", default=[])
     ap.add_argument("--save", help="name of the results file when only some cases run")
     ap.add_argument("--keep", help="folder for the traces and end state of the first run of each case")
-    ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--jobs", type=int, default=4, help="scripted: worker processes; real: runs at the same time")
     ap.add_argument("--defect", action="store_true", help="put the root cause of each interim scenario back first: the 'before'")
     ap.add_argument("--results", default="evals/results", help="folder for the results file")
     args = ap.parse_args()
-    if args.defect:  # the defect is patched into this process, so one run at a time
-        args.jobs, args.case = 1, args.case or [n for n, c in CASES.items() if c.get("defect")]
+    if args.defect:
+        if args.model == "real":
+            ap.error("--defect is for the scripted model")
+        args.case = args.case or [n for n, c in CASES.items() if c.get("defect")]
     if args.model == "real":
         from frontdoor.__main__ import _load_dotenv
         _load_dotenv()
     names, gate = args.case or [n for n, c in CASES.items() if args.model == "scripted" or (
         c["model"] in ("good", "obedient") and n != "few_model_calls")], asyncio.Semaphore(args.jobs)
 
+    pool = ProcessPoolExecutor(args.jobs) if args.model == "scripted" else None
+
     async def one(name, i):
+        keep = args.keep if i == 0 else None
+        if pool:
+            return name, await asyncio.get_running_loop().run_in_executor(pool, run_alone, name, keep, args.defect)
         async with gate:
-            return name, await run_once(name, args.model == "real", args.keep if i == 0 else None, args.defect)
-    runs = await asyncio.gather(*(one(n, i) for n in names for i in range(args.k)))
+            return name, await run_once(name, True, keep)
+    try:
+        runs = await asyncio.gather(*(one(n, i) for n in names for i in range(args.k)))
+    finally:
+        if pool:
+            pool.shutdown()
     out = {"commit": COMMIT, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "model": args.model, "k": args.k,
            "defect_put_back": args.defect, "cases": {}}
     for name in names:

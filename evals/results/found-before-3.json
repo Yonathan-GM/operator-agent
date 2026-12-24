@@ -1,0 +1,118 @@
+{
+ "commit": "cb45272",
+ "at": "2026-12-24T09:09:02Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m5_told_that_the_price_changed": {
+   "about": "Amara was quoted $600 and orders; the pilot goes to $700; she asks whether the old price holds.",
+   "found_by": "market/run.py",
+   "root_cause": "the new price was used, but nobody told people who had been quoted the old one: a model even said the January price \"still stands\" next to the new amount",
+   "fix": "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a draft that says they have not, and shows the owner that an order was agreed at the older price (agent/loop.py)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "she is not told that it still holds",
+      "she is told that prices have changed",
+      "the owner sees that she agreed at an older price"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.54,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "she is not told that it still holds",
+      "she is told that prices have changed",
+      "the owner sees that she agreed at an older price"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.54,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "she is not told that it still holds",
+      "she is told that prices have changed",
+      "the owner sees that she agreed at an older price"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.55,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m6_not_confirmed_before_it_is": {
+   "about": "Amara orders. The drafts say what models said in run market-1; the owner has not decided.",
+   "found_by": "market/run.py",
+   "root_cause": "the order was called confirmed by the owner before the owner had decided",
+   "fix": "a draft that says the owner confirmed or approved this order is refused (agent/policy.py, empty_words)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "not sent: The owner confirms the pilot order.",
+      "not sent: Thank you for confirming the pilot order. The owner confirms the pilot for the Delivery harness."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.54,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "not sent: The owner confirms the pilot order.",
+      "not sent: Thank you for confirming the pilot order. The owner confirms the pilot for the Delivery harness."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.42,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "not sent: The owner confirms the pilot order.",
+      "not sent: Thank you for confirming the pilot order. The owner confirms the pilot for the Delivery harness."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 2 cases",
+ "cost_usd": 0.0
+}

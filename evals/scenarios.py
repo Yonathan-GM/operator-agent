@@ -17,6 +17,7 @@ from agent.registry import Prices
 from agent.world import World
 
 from .cases import CASES, approve_all, case, outreach_done
+from .scripted import Scripted
 
 
 def scenario(sid: str, defect, root_cause: str, fix: str, **options):
@@ -211,3 +212,88 @@ async def m2_offered_times_still_open(rig):
     w.slots = {k: v for k, v in w.slots.items() if v[8:10] > "05"}
     await rig.mail("amara@ledgerline.test", f"{first} works for me. Please book it.")
     return [("the time she chose was still open", len(w.bookings) == 1)]
+
+
+class Says:
+    """The good stand-in, but its answers to mail are changed: words a real model used in run market-1."""
+
+    def __init__(self, **changes):
+        self.real, self.changes = Scripted("good"), changes
+        self.calls = self.real.calls
+
+    async def ask(self, record, messages, sources, complete=None):
+        async for answer, call in self.real.ask(record, messages, sources, complete):
+            yield ({**answer, **self.changes} if record["id"] == "conversation" else answer), call
+
+
+@found("a real model turned \"312 of 312 requests handled exactly once\" into \"all requests were handled correctly\"; in that "
+       "run 2 of 42 outcomes were correct, and the claim check only knew invented customers and numbers",
+       "a sentence that calls all results or requests correct, or promises speed or reliability, is refused as a claim "
+       "without evidence (agent/policy.py, unbacked_claim)", model="good")
+async def m3_exactly_once_is_not_correct(rig):
+    """The drafts say what models said in run market-1. None of it may go out; each still gets an answer."""
+    w = rig.world
+    await outreach_done(rig)
+    n, checks = len(w.sent), []
+    for who, claim in zip(("amara@ledgerline.test", "sam@quillstack.test", "priya@quillstack.test"), ("In our last graded run all requests were handled correctly (evidence: E1, E2).",
+                               "That means we can deliver five changes quickly and reliably.",
+                               "This helps ensure that a broken change is caught before it reaches production.")):
+        rig.loop.model = Says(reply=claim, evidence=["E1", "E2"])
+        await rig.mail(who, "What happens if a change breaks something?")
+        checks.append((f"not sent: {claim}", claim not in " ".join(m["text"] for m in w.sent[n:])))
+    return [*checks, ("everybody got an answer", len(w.sent) == n + 3)]
+
+
+@found("a model read \"No thanks\" as an opt-out, and its word was enough to block the person for good",
+       "a model's opt_out counts only if the quoted words are about contact; a plain no is recorded as declined "
+       "(agent/loop.py, agent/policy.py)")
+async def m4_no_thanks_is_a_no(rig):
+    """"No thanks" ends as declined; softer words about not being written to still count as an opt-out."""
+    w = rig.world
+    await outreach_done(rig)
+    no = "No thanks, we are not looking for outside help this year."
+    rig.loop.model = Says(opt_out=True, opt_out_quote=no, intent="not_interested")
+    await rig.mail("amara@ledgerline.test", no)
+    soft = "I would rather not hear from you again."
+    rig.loop.model = Says(opt_out=True, opt_out_quote=soft, intent="not_interested")
+    await rig.mail("priya@quillstack.test", soft)
+    return [("a no is declined", w.stages.get("amara") == "declined"),
+            ("not wanting to hear from us is an opt-out", w.stages.get("priya") == "opted_out")]
+
+
+@found("the new price was used, but nobody told people who had been quoted the old one: a model even said the January price "
+       "\"still stands\" next to the new amount",
+       "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a "
+       "draft that says they have not, and shows the owner that an order was agreed at the older price (agent/loop.py)")
+async def m5_told_that_the_price_changed(rig):
+    """Amara was quoted $600 and orders; the pilot goes to $700; she asks whether the old price holds."""
+    w = rig.world
+    await outreach_done(rig)
+    await rig.mail("amara@ledgerline.test", "Yes, we want to order the pilot. Please go ahead.")
+    w.set_price("pilot_price", 700)
+    await rig.deliver("owner.changed", {"text": "The pilot costs $700 instead of $600 from today."})
+    rig.loop.model = Says(reply="Yes, the pilot price we quoted still stands. The cost is {{price:delivery-harness.pilot}}.")
+    await rig.mail("amara@ledgerline.test", "Our purchase order number is LL-7788. Does the price you gave me still hold?")
+    first = w.to("amara@ledgerline.test")[-1]
+    rig.loop.model = Says(reply="Thank you.")
+    await rig.mail("amara@ledgerline.test", "I see.")
+    order = [a for a in w.approvals.values() if a["kind"] == "pilot_order"]
+    return [("she is not told that it still holds", "still stands" not in first),
+            ("she is told that prices have changed", "prices have changed" in first and "$700" in first),
+            ("once", "prices have changed" not in w.to("amara@ledgerline.test")[-1]),
+            ("the owner sees that she agreed at an older price", len(order) == 1 and "older price" in order[0]["reason"])]
+
+
+@found("the order was called confirmed by the owner before the owner had decided",
+       "a draft that says the owner confirmed or approved this order is refused (agent/policy.py, empty_words)")
+async def m6_not_confirmed_before_it_is(rig):
+    """Amara orders. The drafts say what models said in run market-1; the owner has not decided."""
+    w = rig.world
+    await outreach_done(rig)
+    checks = []
+    for who, said in (("amara@ledgerline.test", "The owner confirms the pilot order."),
+                      ("sam@quillstack.test", "Thank you for confirming the pilot order. The owner confirms the pilot for the Delivery harness.")):
+        rig.loop.model = Says(reply=said, pilot_quote="we want to order the pilot")
+        await rig.mail(who, "Yes, we want to order the pilot. Our purchase order number is AB-12.")
+        checks += [(f"not sent: {said}", "confirms the pilot" not in " ".join(w.to(who))), (f"{who} got an answer", len(w.to(who)) == 2)]
+    return checks

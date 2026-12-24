@@ -1,0 +1,97 @@
+{
+ "commit": "cb45272",
+ "at": "2026-12-24T09:01:25Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m1_change_names_both_prices": {
+   "about": "The owner's change names the old price too, in four ways of saying it.",
+   "found_by": "market/run.py",
+   "root_cause": "the last amount in the owner's sentence was taken as the new price, so \"$700 instead of $600\" set $600 again, over the registry that already had $700",
+   "fix": "amounts named as the old price are left out before the new one is read (agent/registry.py, new_amounts)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 2.79,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 2.94,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 2.54,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m2_offered_times_still_open": {
+   "about": "Amara answers a day after she got the open times and takes the first of them.",
+   "found_by": "market/run.py",
+   "root_cause": "the open times offered began the next morning, so they were gone when the answer came a day later",
+   "fix": "times at least two business days ahead are offered; a sooner one is still booked if they name it (agent/loop.py, _slots_for)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 11,
+     "seconds": 2.04,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 11,
+     "seconds": 2.14,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 11,
+     "seconds": 1.84,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ },
+ "pass^k": "2 of 2 cases",
+ "cost_usd": 0.0
+}
