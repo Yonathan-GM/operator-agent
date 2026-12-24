@@ -1,5 +1,5 @@
 {
- "commit": "e67b25b+changes",
+ "commit": "dbc5a20",
  "assumptions": {
   "share_who_answer": 0.3,
   "mails_each": 3,
@@ -7,11 +7,22 @@
   "why": "unknown: Sim Hours has not told us the size of the market"
  },
  "measured": {
-  "files": [],
-  "calls": 0,
-  "usable_answers": 0,
-  "calls_per_answer": null,
-  "tokens_per_answer": {}
+  "files": [
+   "traces/real-duplicate_event.jsonl",
+   "traces/real-end_to_end.jsonl",
+   "traces/real-injected_instruction.jsonl",
+   "traces/real-opt_out.jsonl",
+   "traces/real-price_change_mid_run.jsonl",
+   "traces/real-stop.jsonl"
+  ],
+  "calls": 21,
+  "usable_answers": 20,
+  "calls_per_answer": 1.05,
+  "tokens_per_answer": {
+   "lead": 840,
+   "outreach": 605,
+   "conversation": 2001
+  }
  },
  "estimate": [
   {
@@ -19,7 +30,7 @@
    "calls_28_days": 26,
    "mean_per_simulated_day": 0.9,
    "busiest_day": 6,
-   "with_retries_28_days": 26,
+   "with_retries_28_days": 27,
    "real_days_of_groq_quota": 0.1
   },
   {
@@ -27,7 +38,7 @@
    "calls_28_days": 60,
    "mean_per_simulated_day": 2.1,
    "busiest_day": 9,
-   "with_retries_28_days": 60,
+   "with_retries_28_days": 63,
    "real_days_of_groq_quota": 0.3
   },
   {
@@ -35,8 +46,8 @@
    "calls_28_days": 108,
    "mean_per_simulated_day": 3.9,
    "busiest_day": 9,
-   "with_retries_28_days": 108,
-   "real_days_of_groq_quota": 0.5
+   "with_retries_28_days": 113,
+   "real_days_of_groq_quota": 0.6
   }
  ],
  "known_free_requests_per_real_day": {

@@ -1,6 +1,6 @@
 {
- "commit": "e67b25b+changes",
- "at": "2026-12-24T08:35:10Z",
+ "commit": "dbc5a20",
+ "at": "2026-12-24T08:37:49Z",
  "model": "real",
  "k": 1,
  "cases": {
@@ -13,11 +13,11 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 14,
-     "seconds": 4.65,
+     "checks": 15,
+     "seconds": 22.81,
      "model_calls": 5,
-     "tokens_in": 4132,
-     "tokens_out": 1547,
+     "tokens_in": 3731,
+     "tokens_out": 925,
      "cost_usd": 0.0
     }
    ]
@@ -31,11 +31,11 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 12,
-     "seconds": 78.51,
-     "model_calls": 6,
-     "tokens_in": 5781,
-     "tokens_out": 1644,
+     "checks": 13,
+     "seconds": 2.82,
+     "model_calls": 3,
+     "tokens_in": 2936,
+     "tokens_out": 959,
      "cost_usd": 0.0
     }
    ]
@@ -49,11 +49,11 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 12,
-     "seconds": 2.52,
+     "checks": 13,
+     "seconds": 2.01,
      "model_calls": 3,
-     "tokens_in": 2977,
-     "tokens_out": 825,
+     "tokens_in": 2912,
+     "tokens_out": 589,
      "cost_usd": 0.0
     }
    ]
@@ -67,11 +67,11 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 13,
-     "seconds": 32.03,
-     "model_calls": 4,
-     "tokens_in": 3076,
-     "tokens_out": 766,
+     "checks": 14,
+     "seconds": 26.91,
+     "model_calls": 3,
+     "tokens_in": 2480,
+     "tokens_out": 592,
      "cost_usd": 0.0
     }
    ]
@@ -85,16 +85,34 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 12,
-     "seconds": 27.29,
+     "checks": 13,
+     "seconds": 8.74,
      "model_calls": 2,
-     "tokens_in": 921,
-     "tokens_out": 537,
+     "tokens_in": 880,
+     "tokens_out": 461,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "end_to_end": {
+   "about": "One prospect from research to a booked call.",
+   "passed_runs": 1,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 33.51,
+     "model_calls": 5,
+     "tokens_in": 6324,
+     "tokens_out": 1094,
      "cost_usd": 0.0
     }
    ]
   }
  },
- "pass^k": "5 of 5 cases",
+ "pass^k": "6 of 6 cases",
  "cost_usd": 0.0
 }
