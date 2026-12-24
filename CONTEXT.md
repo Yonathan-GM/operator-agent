@@ -1,6 +1,6 @@
 # Context
 
-Written by `scripts/make_docs.py` from records; do not edit. Sizes are our own estimate (4 characters a token), measured on run market-4 (`traces/market-4.jsonl`,
+Written by `scripts/make_docs.py` from records; do not edit. Sizes are our own estimate (4 characters a token), measured on run market-5 (`traces/market-5.jsonl`,
 field `context` of each model call). The provider's own count is `tokens_in` in the same line.
 
 ## The rules
@@ -14,12 +14,12 @@ field `context` of each model call). The provider's own count is `tokens_in` in 
 
 Works toward the owner's goal: turns what the owner's people say into rules. The order of the due work is code: people who can decide first. Record: `registries/agents/lead.json`, version 2.0.0.
 
-Budget 4000 tokens. Measured over 1 calls: middle 418, largest 418. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
+Budget 4000 tokens. Measured over 1 calls: middle 424, largest 424. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
 
 | Source | Must be there | Calls | Middle size | Largest |
 |---|---|---|---|---|
 | instructions | yes | 1 | 89 | 89 |
-| answers | yes | 1 | 329 | 329 |
+| answers | yes | 1 | 335 | 335 |
 
 ## research
 
@@ -29,30 +29,31 @@ No model, so no context. Judges which people in the market we can help and who c
 
 Writes the personal openings of first messages and follow-ups, all of a tick in one call. Record: `registries/agents/outreach.json`, version 2.1.0.
 
-Budget 3000 tokens. Measured over 15 calls: middle 633, largest 1325. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
+Budget 3000 tokens. Measured over 16 calls: middle 633, largest 1332. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
 
 | Source | Must be there | Calls | Middle size | Largest |
 |---|---|---|---|---|
-| instructions | yes | 15 | 178 | 178 |
-| people | yes | 15 | 455 | 1147 |
+| instructions | yes | 16 | 178 | 178 |
+| people | yes | 16 | 455 | 1154 |
 
 ## conversation
 
-Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.1.0.
+Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.2.0.
 
-Budget 3000 tokens. Measured over 79 calls: middle 1693, largest 1901. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
+Budget 3000 tokens. Measured over 76 calls: middle 1742, largest 1970. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
 
 | Source | Must be there | Calls | Middle size | Largest |
 |---|---|---|---|---|
-| instructions | yes | 79 | 642 | 642 |
-| task | yes | 79 | 32 | 134 |
-| products | yes | 79 | 397 | 397 |
-| commitments | yes | 79 | 30 | 115 |
-| rules | no | 79 | 75 | 75 |
-| person | no | 79 | 77 | 92 |
-| slots | no | 79 | 123 | 125 |
-| mail | yes | 79 | 42 | 66 |
-| thread | no | 79 | 253 | 452 |
+| instructions | yes | 76 | 717 | 717 |
+| task | yes | 76 | 32 | 136 |
+| products | yes | 76 | 397 | 397 |
+| commitments | yes | 76 | 20 | 32 |
+| rules | no | 76 | 75 | 75 |
+| person | no | 76 | 78 | 92 |
+| slots | no | 76 | 124 | 125 |
+| mail | yes | 76 | 42 | 66 |
+| thread | no | 76 | 228 | 459 |
+| said | no | 12 | 30 | 48 |
 
 In the recipe, not needed in this run: order.
 
@@ -65,8 +66,25 @@ No model, so no context. Places an approved pilot order, tracks it, and tells th
 There is no summary written by a model. An agent sees the last mails of one thread; older ones are left out. What must not be
 lost is kept in memory, word for word and with its source:
 
-- each sentence in which we promised, quoted or named a date (`said:`, 126 entries in `memory/week4/work.json`);
-- each mail a customer wrote (`wrote:`, 69 entries in `memory/week4/prospect.json`).
+- each sentence in which we promised, quoted or named a date (`said:`, 124 entries in `memory/week4/work.json`);
+- each mail a customer wrote (`wrote:`, 66 entries in `memory/week4/prospect.json`).
 
-The promises go into each answer as a source that must be there. An eval that proves this for a very long conversation is
-not written yet (`CLAIMS.md`, gaps).
+What binds us (a call we booked, terms the owner agreed) goes into each answer as `commitments`, a source that must be there. The
+other sentences are `said`: the oldest are cut first (`agent/loop.py` (_commitments)). Sentences with a price are not in it: prices are read from their source.
+
+**Measured:** a promise on day 1, then forty mails, then a question about it. Each time the customer was told the day and hour,
+or the agreed amount, although the mail that made the promise was no longer in the thread the agent saw.
+
+| Eval | Mails | Size of the whole talk (tokens) | Context of the last answer | Passed | Record |
+|---|---|---|---|---|---|
+| `compaction_booked_call`, scripted model | 85 | 4308 | 2989 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
+| `compaction_agreed_price`, scripted model | 86 | 4307 | 2991 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
+| `compaction_booked_call`, real model | 85 | 4319 | 2989 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
+| `compaction_agreed_price`, real model | 86 | 4332 | 2991 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
+
+In the runs with a real model the forty mails in the middle are answered by the scripted one; the question at the end by the real one.
+
+## What is forgotten on request
+
+A plain request to erase one's data is read by code. The owner is told, and memory, mails, orders, event log and trace lose what they
+hold about that person (`agent/state.py` (forget)). Only fingerprints of the addresses stay, so that nobody writes to them again. Eval: `forget_on_request`.

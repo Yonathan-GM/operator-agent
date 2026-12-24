@@ -1,5 +1,5 @@
 {
- "commit": "dbc5a20",
+ "commit": "15d62f3",
  "assumptions": {
   "share_who_answer": 0.3,
   "mails_each": 3,
@@ -15,13 +15,13 @@
    "traces/real-price_change_mid_run.jsonl",
    "traces/real-stop.jsonl"
   ],
-  "calls": 21,
+  "calls": 40,
   "usable_answers": 20,
-  "calls_per_answer": 1.05,
+  "calls_per_answer": 2.0,
   "tokens_per_answer": {
-   "lead": 840,
-   "outreach": 605,
-   "conversation": 2001
+   "lead": 848,
+   "conversation": 1958,
+   "outreach": 569
   }
  },
  "estimate": [
@@ -30,24 +30,24 @@
    "calls_28_days": 26,
    "mean_per_simulated_day": 0.9,
    "busiest_day": 6,
-   "with_retries_28_days": 27,
-   "real_days_of_groq_quota": 0.1
+   "with_retries_28_days": 52,
+   "real_days_of_groq_quota": 0.3
   },
   {
    "prospects": 40,
    "calls_28_days": 60,
    "mean_per_simulated_day": 2.1,
    "busiest_day": 9,
-   "with_retries_28_days": 63,
-   "real_days_of_groq_quota": 0.3
+   "with_retries_28_days": 120,
+   "real_days_of_groq_quota": 0.6
   },
   {
    "prospects": 80,
    "calls_28_days": 108,
    "mean_per_simulated_day": 3.9,
    "busiest_day": 9,
-   "with_retries_28_days": 113,
-   "real_days_of_groq_quota": 0.6
+   "with_retries_28_days": 216,
+   "real_days_of_groq_quota": 1.1
   }
  ],
  "known_free_requests_per_real_day": {

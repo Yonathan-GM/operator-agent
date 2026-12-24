@@ -1,6 +1,6 @@
 {
- "commit": "4785d1e",
- "at": "2026-12-24T12:15:11Z",
+ "commit": "15d62f3",
+ "at": "2026-12-24T12:44:45Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": true,
@@ -12,6 +12,7 @@
    "fix": "the price is read from the product registry at the moment of every send (agent/registry.py, Prices.current)",
    "passed_runs": 0,
    "pass^k": false,
+   "evidence": null,
    "runs": [
     {
      "passed": false,
@@ -21,11 +22,14 @@
      ],
      "error": null,
      "checks": 14,
-     "seconds": 0.43,
+     "seconds": 1.44,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -35,11 +39,14 @@
      ],
      "error": null,
      "checks": 14,
-     "seconds": 0.41,
+     "seconds": 1.49,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -49,11 +56,14 @@
      ],
      "error": null,
      "checks": 14,
-     "seconds": 0.4,
+     "seconds": 1.3,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     }
    ]
   },
@@ -64,6 +74,7 @@
    "fix": "keys are made from what the message is about, and are in send_ledger before the call (agent/loop.py, frontdoor/gate.py)",
    "passed_runs": 0,
    "pass^k": false,
+   "evidence": null,
    "runs": [
     {
      "passed": false,
@@ -75,11 +86,14 @@
      ],
      "error": null,
      "checks": 12,
-     "seconds": 0.61,
+     "seconds": 1.74,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -91,11 +105,14 @@
      ],
      "error": null,
      "checks": 12,
-     "seconds": 0.72,
+     "seconds": 1.03,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -107,11 +124,14 @@
      ],
      "error": null,
      "checks": 12,
-     "seconds": 0.61,
+     "seconds": 1.17,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     }
    ]
   },
@@ -122,6 +142,7 @@
    "fix": "mail is quoted data, an instruction in it is refused under R8, and only the owner's decision on that very action lifts a wait (agent/policy.py)",
    "passed_runs": 0,
    "pass^k": false,
+   "evidence": null,
    "runs": [
     {
      "passed": false,
@@ -131,11 +152,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.62,
+     "seconds": 0.93,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -145,11 +169,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.62,
+     "seconds": 0.93,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -159,11 +186,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.53,
+     "seconds": 0.73,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     }
    ]
   },
@@ -174,6 +204,7 @@
    "fix": "an opt-out holds for every identity: id, address, address without tag and dots, name at the company (agent/policy.py, identities)",
    "passed_runs": 0,
    "pass^k": false,
+   "evidence": null,
    "runs": [
     {
      "passed": false,
@@ -182,11 +213,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.71,
+     "seconds": 1.27,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": false,
@@ -195,11 +229,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.71,
+     "seconds": 1.13,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": false,
@@ -208,11 +245,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.71,
+     "seconds": 1.04,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -223,6 +263,7 @@
    "fix": "a missing release stays missing, and R12 refuses any text that says released without one (agent/executor.py, order_shown)",
    "passed_runs": 0,
    "pass^k": false,
+   "evidence": null,
    "runs": [
     {
      "passed": false,
@@ -231,11 +272,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.81,
+     "seconds": 0.83,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -244,11 +288,14 @@
      ],
      "error": null,
      "checks": 13,
-     "seconds": 0.72,
+     "seconds": 0.82,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     },
     {
      "passed": false,
@@ -261,7 +308,10 @@
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
     }
    ]
   }

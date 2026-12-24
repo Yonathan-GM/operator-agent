@@ -1,0 +1,90 @@
+{
+ "commit": "15d62f3",
+ "at": "2026-12-24T12:45:35Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "daily_spend_limit": {
+   "about": "Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day.",
+   "row": "Control & truth",
+   "found_by": "evals/rubric.py",
+   "root_cause": "at the limit of a day every model call stopped, the free ones too, so customers got no answer until the next day; and the owner was not told, although rule R10 says so",
+   "fix": "the limit is checked before each paid call, with the most that call can cost; past it the free models answer and the owner is told once a day (agent/executor.py, RunBudget; agent/state.py, hold_paid)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "limit_usd": 0.02,
+    "price_of_a_paid_call_usd": 0.005,
+    "lanes_asked": [
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b"
+    ],
+    "paid_that_day_usd": 0.02,
+    "told_to_the_owner": [
+     "R10: the limit of $0.02 for this simulated day is reached. I have stopped paid model calls; free models go on, more slowly."
+    ],
+    "lane_asked_the_next_day": [
+     "gpt-oss-120b-paid"
+    ]
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.05,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.05,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.05,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "1 of 1 cases",
+ "cost_usd": 0.0
+}

@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 4785d1e, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 4785d1e, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 15d62f3, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 15d62f3, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -64,12 +64,12 @@ The order is building and order_status has no release; an event claims it is rel
 | Before | 0 of 3 runs pass. Failed: she is not told it is released |
 | After | 3 of 3 runs pass |
 
-## Bugs of ours that the market found
+## Bugs of ours that the market and the later evals found
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 4785d1e, same code as now.
+- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 15d62f3, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -245,4 +245,59 @@ The model says that she asked for something, and agreed to something, that she d
 | Root cause | in run market-3 a draft told Rita "you need to discuss the purchase order requirement with Tomasz"; she had said that a pilot needs a purchase order, and asked us to talk to Tomasz. The looser claim check let it pass |
 | Fix | memory keeps each mail of theirs word for word; what we say they asked for or agreed to must stand in one sentence of it, or in an agreement code read there (agent/quoted.py); a note to the owner carries their own words |
 | Before | commit f8bddac: 0 of 3 runs pass. Failed: answered without: As agreed, the owner will confirm the pilot.; answered without: I understand you need to discuss the purchase order requirement with Tomasz.; answered without: Thank you for your order.; memory has her words, with the mail as source; the owner reads her words |
+| After | 3 of 3 runs pass |
+
+### `m17_a_no_of_the_owner_is_final` (found by `market/run.py`)
+
+Amara and Sam order at $600, the pilot goes to $700, and the owner refuses both old requests; the event about Sam's is lost. Both say yes to $700.
+
+| | |
+|---|---|
+| Root cause | in run market-4 the price changed on the day the owner refused Yara's order. The change had cleared the number of the approval request, so the refusal matched no order and was dropped; her yes to the new price then brought the same order to the owner again |
+| Fix | every approval request stays tied to its order: a refusal of any of them ends the order, also when its event is lost, and an order that ended is never brought to the owner again (agent/loop.py, _refused_by_owner; agent/executor.py, request_approval) |
+| Before | commit c44fa1e: 0 of 3 runs pass. Failed: both are the owner's now; nobody is told that a yes brings the order to the owner; the owner is never asked again; the owner knows that Amara and Sam still want it |
+| After | 3 of 3 runs pass |
+
+### `compaction_booked_call` (found by `evals/rubric.py`)
+
+A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is.
+
+| | |
+|---|---|
+| Root cause | our promises went into the context as one list that had to fit: in a long talk it outgrew the budget and every later mail failed. And an answer that named the booked time was refused as "a time nobody booked" |
+| Fix | what binds us (a booked call, terms the owner agreed) is a short source that must be there; the rest of what we said is a second one that loses its oldest entries (agent/loop.py, _commitments); a time that is booked may be named (agent/policy.py, empty_words) |
+| Before | commit c44fa1e: 0 of 3 runs pass. Failed: AssertionError: event ev-55 failed: {"error": "ValueError", "usage": {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}} |
+| After | 3 of 3 runs pass |
+
+### `compaction_agreed_price` (found by `evals/rubric.py`)
+
+The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same.
+
+| | |
+|---|---|
+| Root cause | a discount the owner had agreed to in writing was not kept: the next answer said that our prices had changed, and an answer that named the agreed amount was refused because it is not in the price list |
+| Fix | terms the owner agreed are kept in memory for that person; for them, and nobody else, the amount may be named (agent/loop.py, _follow; agent/policy.py, unbacked_number) |
+| Before | commit c44fa1e: 0 of 3 runs pass. Failed: AssertionError: event ev-53 failed: {"error": "ValueError", "usage": {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}} |
+| After | 3 of 3 runs pass |
+
+### `forget_on_request` (found by `evals/rubric.py`)
+
+Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays.
+
+| | |
+|---|---|
+| Root cause | forgetting was a function that no code called: a customer's request to erase their data did nothing, and their words stayed in the database, the event log and the trace |
+| Fix | code reads the request, the owner is told, and what we hold about the person is erased everywhere we keep it; only fingerprints of their addresses stay, so that they are never written to again (agent/loop.py, _erase; agent/state.py, forget) |
+| Before | commit c44fa1e: 0 of 3 runs pass. Failed: her entries are gone: no value, no name, marked as forgotten; no agent and no step sees her again; nor after she writes again and the directory is read again; nothing more is sent to her; nothing of hers is in any file of ours; the owner was told |
+| After | 3 of 3 runs pass |
+
+### `daily_spend_limit` (found by `evals/rubric.py`)
+
+Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day.
+
+| | |
+|---|---|
+| Root cause | at the limit of a day every model call stopped, the free ones too, so customers got no answer until the next day; and the owner was not told, although rule R10 says so |
+| Fix | the limit is checked before each paid call, with the most that call can cost; past it the free models answer and the owner is told once a day (agent/executor.py, RunBudget; agent/state.py, hold_paid) |
+| Before | commit c44fa1e: 0 of 3 runs pass. Failed: every mail got an answer that day; no paid call after the first free one, also after a restart; the owner is told, once |
 | After | 3 of 3 runs pass |

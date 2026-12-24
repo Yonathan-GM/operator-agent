@@ -1,0 +1,180 @@
+{
+ "commit": "15d62f3",
+ "at": "2026-12-24T12:45:34Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "forget_on_request": {
+   "about": "Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays.",
+   "row": "Memory & persistence",
+   "found_by": "evals/rubric.py",
+   "root_cause": "forgetting was a function that no code called: a customer's request to erase their data did nothing, and their words stayed in the database, the event log and the trace",
+   "fix": "code reads the request, the owner is told, and what we hold about the person is erased everywhere we keep it; only fingerprints of their addresses stay, so that they are never written to again (agent/loop.py, _erase; agent/state.py, forget)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "memory_before": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "fit",
+      "value": "{\"contact\": true, \"can_decide\": true, \"product_id\": \"delivery-harness\", \"reason\": \"4 fit words in the directory\"}",
+      "source": "the world's directory",
+      "forgotten": 0
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:message:amara:first:0:0",
+      "value": "\"The price is $150 per change and $600 for a pilot.\"",
+      "source": "sent:message:amara:first:0",
+      "forgotten": 0
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "wrote:mail-2",
+      "value": "\"We migrate the invoicing platform in Marseille before the summer. What does a pilot cost?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "asked:release",
+      "value": "\"How is a change tested, reviewed and released at Ledgerline today?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:reply:mail-2:0",
+      "value": "\"A pilot costs $600.\"",
+      "source": "sent:reply:mail-2",
+      "forgotten": 0
+     }
+    ],
+    "memory_after": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "fit",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "said",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "wrote",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "asked",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "said",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     }
+    ],
+    "files_with_her_data_before": {
+     "frontdoor.sqlite3-wal": [
+      "amara",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "operator.sqlite3-wal": [
+      "amara",
+      "osei",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "traces/eval-run.jsonl": [
+      "amara",
+      "ledgerline"
+     ]
+    },
+    "files_with_her_data_after": {}
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.84,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.86,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.84,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "1 of 1 cases",
+ "cost_usd": 0.0
+}

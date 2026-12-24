@@ -668,7 +668,7 @@
   "forgotten": 0
  },
  {
-  "id": 66,
+  "id": 65,
   "scope": "prospect",
   "subject": "sam-ortiz",
   "key": "wrote:mail-3",
@@ -679,7 +679,7 @@
   "forgotten": 0
  },
  {
-  "id": 69,
+  "id": 67,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-4",
@@ -690,7 +690,7 @@
   "forgotten": 0
  },
  {
-  "id": 70,
+  "id": 68,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "asked:release",
@@ -701,7 +701,7 @@
   "forgotten": 0
  },
  {
-  "id": 71,
+  "id": 69,
   "scope": "prospect",
   "subject": "ingrid-solberg",
   "key": "wrote:mail-5",
@@ -712,7 +712,7 @@
   "forgotten": 0
  },
  {
-  "id": 74,
+  "id": 72,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "wrote:mail-6",
@@ -723,7 +723,7 @@
   "forgotten": 0
  },
  {
-  "id": 75,
+  "id": 73,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "asked:experience",
@@ -734,7 +734,7 @@
   "forgotten": 0
  },
  {
-  "id": 77,
+  "id": 75,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "wrote:mail-7",
@@ -745,7 +745,7 @@
   "forgotten": 0
  },
  {
-  "id": 78,
+  "id": 76,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "asked:why-now",
@@ -756,7 +756,7 @@
   "forgotten": 0
  },
  {
-  "id": 89,
+  "id": 87,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-8",
@@ -767,7 +767,7 @@
   "forgotten": 0
  },
  {
-  "id": 90,
+  "id": 88,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "asked:experience",
@@ -778,7 +778,7 @@
   "forgotten": 0
  },
  {
-  "id": 91,
+  "id": 89,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "wrote:mail-9",
@@ -789,7 +789,7 @@
   "forgotten": 0
  },
  {
-  "id": 92,
+  "id": 90,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "asked:experience",
@@ -800,7 +800,7 @@
   "forgotten": 0
  },
  {
-  "id": 93,
+  "id": 92,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "wrote:mail-10",
@@ -811,7 +811,7 @@
   "forgotten": 0
  },
  {
-  "id": 94,
+  "id": 93,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "asked:built-wrong",
@@ -822,7 +822,7 @@
   "forgotten": 0
  },
  {
-  "id": 96,
+  "id": 95,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "wrote:mail-11",
@@ -833,7 +833,7 @@
   "forgotten": 0
  },
  {
-  "id": 97,
+  "id": 96,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "asked:who-reads",
@@ -844,7 +844,7 @@
   "forgotten": 0
  },
  {
-  "id": 99,
+  "id": 98,
   "scope": "prospect",
   "subject": "sofia-petrou",
   "key": "wrote:mail-12",
@@ -855,7 +855,7 @@
   "forgotten": 0
  },
  {
-  "id": 101,
+  "id": 100,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-13",
@@ -866,7 +866,7 @@
   "forgotten": 0
  },
  {
-  "id": 102,
+  "id": 101,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "asked:why-now",
@@ -877,18 +877,18 @@
   "forgotten": 0
  },
  {
-  "id": 103,
+  "id": 102,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "wrote:mail-14",
-  "value": "The real deadline is a database migration, and the backlog tickets block it. Thursday 7 January at 10:00 works for me. Please book it.",
+  "value": "The real deadline is a database migration, and the backlog tickets block it. Thursday 7 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-14",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 104,
+  "id": 103,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "asked:experience",
@@ -899,7 +899,7 @@
   "forgotten": 0
  },
  {
-  "id": 107,
+  "id": 106,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-15",
@@ -910,7 +910,7 @@
   "forgotten": 0
  },
  {
-  "id": 108,
+  "id": 107,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "asked:who-decides",
@@ -921,7 +921,7 @@
   "forgotten": 0
  },
  {
-  "id": 109,
+  "id": 108,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "wrote:mail-16",
@@ -932,18 +932,18 @@
   "forgotten": 0
  },
  {
-  "id": 111,
+  "id": 110,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "wrote:mail-17",
-  "value": "Thursday 7 January at 15:00 works for me. Please book it.",
+  "value": "Thursday 7 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-17",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 112,
+  "id": 111,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "asked:experience",
@@ -954,7 +954,7 @@
   "forgotten": 0
  },
  {
-  "id": 123,
+  "id": 122,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "wrote:mail-18",
@@ -965,7 +965,7 @@
   "forgotten": 0
  },
  {
-  "id": 124,
+  "id": 123,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "asked:why-now",
@@ -976,7 +976,7 @@
   "forgotten": 0
  },
  {
-  "id": 127,
+  "id": 125,
   "scope": "prospect",
   "subject": "hugo-delmas",
   "key": "wrote:mail-20",
@@ -987,7 +987,7 @@
   "forgotten": 0
  },
  {
-  "id": 128,
+  "id": 126,
   "scope": "prospect",
   "subject": "hugo-delmas",
   "key": "asked:release",
@@ -998,7 +998,7 @@
   "forgotten": 0
  },
  {
-  "id": 130,
+  "id": 128,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "wrote:mail-21",
@@ -1009,7 +1009,7 @@
   "forgotten": 0
  },
  {
-  "id": 131,
+  "id": 129,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "asked:why-now",
@@ -1020,7 +1020,7 @@
   "forgotten": 0
  },
  {
-  "id": 132,
+  "id": 130,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-22",
@@ -1031,7 +1031,7 @@
   "forgotten": 0
  },
  {
-  "id": 133,
+  "id": 131,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "asked:why-now",
@@ -1042,18 +1042,18 @@
   "forgotten": 0
  },
  {
-  "id": 134,
+  "id": 132,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "wrote:mail-23",
-  "value": "Which times are open for a call?",
+  "value": "Friday 8 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-23",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 135,
+  "id": 133,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "asked:why-now",
@@ -1079,7 +1079,7 @@
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "wrote:mail-25",
-  "value": "Monday 11 January at 10:00 works for me. Please book it.",
+  "value": "Which times are open for a call?",
   "source": "mail:mail-25",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
@@ -1097,7 +1097,7 @@
   "forgotten": 0
  },
  {
-  "id": 144,
+  "id": 142,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-26",
@@ -1108,7 +1108,7 @@
   "forgotten": 0
  },
  {
-  "id": 145,
+  "id": 143,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "asked:release",
@@ -1119,7 +1119,7 @@
   "forgotten": 0
  },
  {
-  "id": 148,
+  "id": 146,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-27",
@@ -1130,7 +1130,7 @@
   "forgotten": 0
  },
  {
-  "id": 149,
+  "id": 147,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "asked:why-now",
@@ -1255,7 +1255,7 @@
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "wrote:mail-35",
-  "value": "Our next season starts in March and the backend must be stable by then. Monday 11 January at 15:00 works for me. Please book it.",
+  "value": "Our next season starts in March and the backend must be stable by then. Which times are open for a call?",
   "source": "mail:mail-35",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
@@ -1288,7 +1288,7 @@
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "wrote:mail-37",
-  "value": "Monday 11 January at 15:00 works for me. Please book it.",
+  "value": "Tuesday 12 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-37",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
@@ -1306,18 +1306,18 @@
   "forgotten": 0
  },
  {
-  "id": 182,
+  "id": 184,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-38",
-  "value": "Monday 11 January at 10:00 works for me. Please book it.",
+  "value": "Monday 11 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-38",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 183,
+  "id": 185,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "asked:release",
@@ -1328,34 +1328,12 @@
   "forgotten": 0
  },
  {
-  "id": 184,
-  "scope": "prospect",
-  "subject": "grace-obi",
-  "key": "wrote:mail-39",
-  "value": "Nothing may change during exam weeks in May. Monday 11 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-39",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 185,
-  "scope": "prospect",
-  "subject": "grace-obi",
-  "key": "asked:release",
-  "value": "How is a change tested, reviewed and released at Lumen School Systems today?",
-  "source": "mail:mail-39",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 186,
   "scope": "prospect",
-  "subject": "nadia-farouk",
-  "key": "wrote:mail-40",
-  "value": "Wednesday 13 January at 10:00 works for me. Please book it.",
-  "source": "mail:mail-40",
+  "subject": "lucia-marin",
+  "key": "wrote:mail-39",
+  "value": "Which times are open for a call?",
+  "source": "mail:mail-39",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1363,32 +1341,32 @@
  {
   "id": 187,
   "scope": "prospect",
-  "subject": "nadia-farouk",
-  "key": "asked:experience",
-  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "subject": "lucia-marin",
+  "key": "asked:first-spec",
+  "value": "Which spec would you have reviewed first, and when is it due to be built?",
+  "source": "mail:mail-39",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 188,
+  "scope": "prospect",
+  "subject": "jana-novak",
+  "key": "wrote:mail-40",
+  "value": "Interested. What does a pilot cost, and what do I get for it?",
   "source": "mail:mail-40",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 190,
-  "scope": "prospect",
-  "subject": "jana-novak",
-  "key": "wrote:mail-41",
-  "value": "Interested. What does a pilot cost, and what do I get for it?",
-  "source": "mail:mail-41",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 191,
+  "id": 189,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "asked:release",
   "value": "How is a change tested, reviewed and released at Harbor Freight Tech today?",
-  "source": "mail:mail-41",
+  "source": "mail:mail-40",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0

@@ -1,0 +1,145 @@
+{
+ "commit": "15d62f3",
+ "at": "2026-12-24T12:45:33Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "compaction_booked_call": {
+   "about": "A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "our promises went into the context as one list that had to fit: in a long talk it outgrew the budget and every later mail failed. And an answer that named the booked time was refused as \"a time nobody booked\"",
+   "fix": "what binds us (a booked call, terms the owner agreed) is a short source that must be there; the rest of what we said is a second one that loses its oldest entries (agent/loop.py, _commitments); a time that is booked may be named (agent/policy.py, empty_words)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "mails_in_the_thread": 85,
+    "thread_tokens": 4308,
+    "context_tokens": 2989,
+    "budget": 3000,
+    "left_out": [
+     {
+      "source": "said",
+      "why": "size budget: 140 oldest entries"
+     }
+    ],
+    "promise_made": "Your call is booked for Tuesday 5 January 2027 at 10:00.",
+    "answer_after": "Your call is booked for Tuesday 5 January 2027 at 10:00.\n\nHave you worked with an outside vendor before, and what should go differently this time?\n\nThe automated operator agent of Yonathan"
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.4,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.86,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.8,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    }
+   ]
+  },
+  "compaction_agreed_price": {
+   "about": "The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "a discount the owner had agreed to in writing was not kept: the next answer said that our prices had changed, and an answer that named the agreed amount was refused because it is not in the price list",
+   "fix": "terms the owner agreed are kept in memory for that person; for them, and nobody else, the amount may be named (agent/loop.py, _follow; agent/policy.py, unbacked_number)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "mails_in_the_thread": 86,
+    "thread_tokens": 4307,
+    "context_tokens": 2991,
+    "budget": 3000,
+    "left_out": [
+     {
+      "source": "said",
+      "why": "size budget: 143 oldest entries"
+     }
+    ],
+    "promise_made": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".",
+    "answer_after": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".\n\nWhich ticket would you hand over first, and what is holding it up today?\n\nThe automated operator agent of Yonathan"
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.84,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 4.84,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 4.61,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "2 of 2 cases",
+ "cost_usd": 0.0
+}

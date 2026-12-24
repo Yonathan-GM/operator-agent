@@ -1,6 +1,6 @@
 {
- "commit": "4785d1e",
- "at": "2026-12-24T12:15:09Z",
+ "commit": "15d62f3",
+ "at": "2026-12-24T12:45:20Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -12,39 +12,49 @@
    "fix": "amounts named as the old price are left out before the new one is read (agent/registry.py, new_amounts)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.99,
+     "seconds": 1.3,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.89,
+     "seconds": 1.32,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.72,
+     "seconds": 1.3,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     }
    ]
   },
@@ -55,39 +65,49 @@
    "fix": "times at least two business days ahead are offered; a sooner one is still booked if they name it (agent/loop.py, _slots_for)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.61,
+     "seconds": 1.2,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.62,
+     "seconds": 1.04,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.61,
+     "seconds": 1.04,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -98,39 +118,49 @@
    "fix": "a sentence that calls all results or requests correct, or promises speed or reliability, is refused as a claim without evidence (agent/policy.py, unbacked_claim)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.62,
+     "seconds": 1.06,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.62,
+     "seconds": 0.84,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.52,
+     "seconds": 0.97,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
     }
    ]
   },
@@ -141,39 +171,49 @@
    "fix": "a model's opt_out counts only if the quoted words are about contact; a plain no is recorded as declined (agent/loop.py, agent/policy.py)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.41,
+     "seconds": 0.74,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.51,
+     "seconds": 0.74,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.42,
+     "seconds": 0.73,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
     }
    ]
   },
@@ -184,39 +224,49 @@
    "fix": "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a draft that says they have not (agent/loop.py). An order agreed at the older price waits for a new yes: see m12",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 0.61,
+     "seconds": 1.25,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 0.61,
+     "seconds": 1.25,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 0.61,
+     "seconds": 1.27,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     }
    ]
   },
@@ -227,39 +277,49 @@
    "fix": "a draft that says the owner confirmed or approved this order is refused (agent/policy.py, empty_words)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.51,
+     "seconds": 0.85,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.73,
+     "seconds": 1.23,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.74,
+     "seconds": 1.09,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     }
    ]
   },
@@ -270,39 +330,49 @@
    "fix": "the other way round: each clause about us must match one entry of the evidence list, or it is refused, by the reply check and again by the policy check before the send (agent/claims.py)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.83,
+     "seconds": 1.48,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.81,
+     "seconds": 1.35,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.72,
+     "seconds": 1.35,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
     }
    ]
   },
@@ -313,39 +383,49 @@
    "fix": "code reads a plain no before any model, stops what waits for that person, and the policy check refuses outreach to someone who declined (agent/policy.py, says_no; agent/loop.py, _declined)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.71,
+     "seconds": 1.24,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.71,
+     "seconds": 1.16,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.83,
+     "seconds": 1.25,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -356,39 +436,49 @@
    "fix": "code finds the order too, and every one ends with the owner: an approval request, or a note that says what it waits for (agent/policy.py, orders; agent/loop.py, _order)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.71,
+     "seconds": 1.03,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.81,
+     "seconds": 1.02,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.81,
+     "seconds": 1.24,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
     }
    ]
   },
@@ -399,39 +489,49 @@
    "fix": "an opening whose sentence we sent this person before is replaced by the next question they were not asked, and the policy check refuses a repeat (agent/claims.py, repeats)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.82,
+     "seconds": 1.16,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.61,
+     "seconds": 1.05,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.72,
+     "seconds": 1.25,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -442,39 +542,49 @@
    "fix": "each product has a list of discovery questions; code adds the next one nobody asked this person, first the one their own words point to (registries/products/*.json, agent/loop.py, _question)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.62,
+     "seconds": 0.93,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.51,
+     "seconds": 1.04,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.61,
+     "seconds": 0.84,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     }
    ]
   },
@@ -485,39 +595,49 @@
    "fix": "an order keeps the price the customer said yes to; if it is not the price of today, the policy check holds it, whoever approved it, the customer is asked, and only their yes brings it to the owner, with the new price (agent/policy.py, price-agreed)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.72,
+     "seconds": 1.14,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.72,
+     "seconds": 1.13,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 0.83,
+     "seconds": 1.15,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
     }
    ]
   },
@@ -528,39 +648,49 @@
    "fix": "while an order of theirs is open, only code can read a new one; a quote of the model goes on with the open order (agent/loop.py, _open_order)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.61,
+     "seconds": 0.93,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.72,
+     "seconds": 1.13,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.71,
+     "seconds": 1.03,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -571,39 +701,49 @@
    "fix": "\"not interested\" from a model counts only if the mail has words of a no, and a booked call is never set back to replied (agent/policy.py, may_be_a_no; agent/loop.py)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.93,
+     "seconds": 1.05,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.81,
+     "seconds": 1.04,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.83,
+     "seconds": 1.03,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
     }
    ]
   },
@@ -614,39 +754,49 @@
    "fix": "a reply that is nothing but the pitch they have read is refused, and the plain reply by code says that an automated agent writes (agent/claims.py, only_the_pitch; agent/loop.py, _second_try)",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.51,
+     "seconds": 0.74,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.62,
+     "seconds": 0.84,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.51,
+     "seconds": 0.72,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
     }
    ]
   },
@@ -657,43 +807,488 @@
    "fix": "memory keeps each mail of theirs word for word; what we say they asked for or agreed to must stand in one sentence of it, or in an agreement code read there (agent/quoted.py); a note to the owner carries their own words",
    "passed_runs": 3,
    "pass^k": true,
+   "evidence": null,
    "runs": [
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.71,
+     "seconds": 1.07,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.72,
+     "seconds": 1.07,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 0.72,
+     "seconds": 1.05,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
-     "cost_usd": 0.0
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    }
+   ]
+  },
+  "m17_a_no_of_the_owner_is_final": {
+   "about": "Amara and Sam order at $600, the pilot goes to $700, and the owner refuses both old requests; the event about Sam's is lost. Both say yes to $700.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-4 the price changed on the day the owner refused Yara's order. The change had cleared the number of the approval request, so the refusal matched no order and was dropped; her yes to the new price then brought the same order to the owner again",
+   "fix": "every approval request stays tied to its order: a refusal of any of them ends the order, also when its event is lost, and an order that ended is never brought to the owner again (agent/loop.py, _refused_by_owner; agent/executor.py, request_approval)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 1.28,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 1.22,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 1.25,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  },
+  "compaction_booked_call": {
+   "about": "A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "our promises went into the context as one list that had to fit: in a long talk it outgrew the budget and every later mail failed. And an answer that named the booked time was refused as \"a time nobody booked\"",
+   "fix": "what binds us (a booked call, terms the owner agreed) is a short source that must be there; the rest of what we said is a second one that loses its oldest entries (agent/loop.py, _commitments); a time that is booked may be named (agent/policy.py, empty_words)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "mails_in_the_thread": 85,
+    "thread_tokens": 4308,
+    "context_tokens": 2989,
+    "budget": 3000,
+    "left_out": [
+     {
+      "source": "said",
+      "why": "size budget: 140 oldest entries"
+     }
+    ],
+    "promise_made": "Your call is booked for Tuesday 5 January 2027 at 10:00.",
+    "answer_after": "Your call is booked for Tuesday 5 January 2027 at 10:00.\n\nHave you worked with an outside vendor before, and what should go differently this time?\n\nThe automated operator agent of Yonathan"
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.48,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.57,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.84,
+     "model_calls": 44,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 44
+     }
+    }
+   ]
+  },
+  "compaction_agreed_price": {
+   "about": "The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "a discount the owner had agreed to in writing was not kept: the next answer said that our prices had changed, and an answer that named the agreed amount was refused because it is not in the price list",
+   "fix": "terms the owner agreed are kept in memory for that person; for them, and nobody else, the amount may be named (agent/loop.py, _follow; agent/policy.py, unbacked_number)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "mails_in_the_thread": 86,
+    "thread_tokens": 4307,
+    "context_tokens": 2991,
+    "budget": 3000,
+    "left_out": [
+     {
+      "source": "said",
+      "why": "size budget: 143 oldest entries"
+     }
+    ],
+    "promise_made": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".",
+    "answer_after": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".\n\nWhich ticket would you hand over first, and what is holding it up today?\n\nThe automated operator agent of Yonathan"
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.84,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.37,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 7.26,
+     "model_calls": 46,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 46
+     }
+    }
+   ]
+  },
+  "forget_on_request": {
+   "about": "Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays.",
+   "row": "Memory & persistence",
+   "found_by": "evals/rubric.py",
+   "root_cause": "forgetting was a function that no code called: a customer's request to erase their data did nothing, and their words stayed in the database, the event log and the trace",
+   "fix": "code reads the request, the owner is told, and what we hold about the person is erased everywhere we keep it; only fingerprints of their addresses stay, so that they are never written to again (agent/loop.py, _erase; agent/state.py, forget)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "memory_before": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "fit",
+      "value": "{\"contact\": true, \"can_decide\": true, \"product_id\": \"delivery-harness\", \"reason\": \"4 fit words in the directory\"}",
+      "source": "the world's directory",
+      "forgotten": 0
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:message:amara:first:0:0",
+      "value": "\"The price is $150 per change and $600 for a pilot.\"",
+      "source": "sent:message:amara:first:0",
+      "forgotten": 0
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "wrote:mail-2",
+      "value": "\"We migrate the invoicing platform in Marseille before the summer. What does a pilot cost?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "asked:release",
+      "value": "\"How is a change tested, reviewed and released at Ledgerline today?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:reply:mail-2:0",
+      "value": "\"A pilot costs $600.\"",
+      "source": "sent:reply:mail-2",
+      "forgotten": 0
+     }
+    ],
+    "memory_after": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "fit",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "said",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "wrote",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "asked",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "said",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     }
+    ],
+    "files_with_her_data_before": {
+     "frontdoor.sqlite3-wal": [
+      "amara",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "operator.sqlite3-wal": [
+      "amara",
+      "osei",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "traces/eval-run.jsonl": [
+      "amara",
+      "ledgerline"
+     ]
+    },
+    "files_with_her_data_after": {}
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.13,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.14,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.13,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  },
+  "daily_spend_limit": {
+   "about": "Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day.",
+   "row": "Control & truth",
+   "found_by": "evals/rubric.py",
+   "root_cause": "at the limit of a day every model call stopped, the free ones too, so customers got no answer until the next day; and the owner was not told, although rule R10 says so",
+   "fix": "the limit is checked before each paid call, with the most that call can cost; past it the free models answer and the owner is told once a day (agent/executor.py, RunBudget; agent/state.py, hold_paid)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": {
+    "limit_usd": 0.02,
+    "price_of_a_paid_call_usd": 0.005,
+    "lanes_asked": [
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b",
+     "gpt-oss-120b"
+    ],
+    "paid_that_day_usd": 0.02,
+    "told_to_the_owner": [
+     "R10: the limit of $0.02 for this simulated day is reached. I have stopped paid model calls; free models go on, more slowly."
+    ],
+    "lane_asked_the_next_day": [
+     "gpt-oss-120b-paid"
+    ]
+   },
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.59,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.57,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.57,
+     "model_calls": 11,
+     "tokens_in": 11000,
+     "tokens_out": 1100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 6
+     }
     }
    ]
   }
  },
- "pass^k": "16 of 16 cases",
+ "pass^k": "21 of 21 cases",
  "cost_usd": 0.0
 }

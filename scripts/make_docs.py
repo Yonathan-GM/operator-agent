@@ -209,8 +209,10 @@ def split_section(r: Records) -> str:
 
 {table}
 
-{said}; one agent used {more(tokens(a), tokens(b))} tokens. The policy checks after the model are the same for both
-and catch faults of either; the refused drafts count them. The last row is the safety reason in figures. It is one model and {s['k']} runs of each case."""
+{said}; one agent used {more(tokens(a), tokens(b))} tokens. So the measured
+gain of the split is the smaller context, not better answers; the policy checks, the same for both, catch faults of either.
+**Not shown:** the safety reason above. Its row hardly differs, because only `opt_out` has two people writing, and there Sam's own
+mail quotes the other person. It is one model and {s['k']} runs of each case."""
 
 
 def context(r: Records) -> str:
@@ -437,7 +439,7 @@ def claims(r: Records) -> str:
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No run in the graded market week of Sim Hours is in this repository.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
-        f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price.",
+        f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Both were equally correct, and that several agents are safer is a reason of design, not a measured effect.",
         "**The long talks are made up:** forty mails written by a script. In the runs with a real model only the last question is answered by it.",
         "**Erasing has limits.** It does not reach what the world's own tools keep (mailbox, pipeline, calendar), what other customers wrote about the person, or copies made before, such as `memory/week1/` of a market run. An unclear request goes to the owner. We cannot check that the sender is who they say. No customer of the market run asks for it, so only the evals show it.",
         "**After an erasure the customer hears nothing from us:** the owner must confirm it to them.",
@@ -450,6 +452,13 @@ def claims(r: Records) -> str:
         "**Capacity is unknown:** the owner has not said how many pilots can run at once.",
         f"**The spending limits were never reached in a market run.** The eval stands in for the providers. The run's cap (${r.models['paid_usd_per_run']:g}) is lower than the day's (${r.owner['limits']['model_usd_per_virtual_day']:g}), so in one run it comes first.",
     ]
+    first = load("evals/results/real-key-first.json")
+    lost_first = [f"{n} ({'; '.join(c['runs'][0]['failed_checks'])})" for n, c in first["cases"].items() if not c["pass^k"]]
+    if lost_first:
+        gaps.append(f"**A real-model eval failed once and we do not know why:** {', '.join(lost_first)}, in the first run on {first['commit']} (`evals/results/real-key-first.json`). Its trace was not kept. The later run is in `evals/results/real-key.json`.")
+    lost = [f"{n} ({c['passed_runs']} of {real['k']} runs)" for n, c in real["cases"].items() if not c["pass^k"]]
+    if lost:
+        gaps.append(f"**With real free models not every run passes:** {', '.join(lost)} (`evals/results/real-key.json`). In the run of `traces/real-duplicate_event.jsonl` every free model was at its limit at the start: the operator put the event off, as it should, and the eval had nothing to approve and crashed.")
     if "UNVERIFIED" in standing(real["commit"]):
         gaps.append(f"**The evals with a real model are old:** {len(real['cases'])} cases, {standing(real['commit'])} (`evals/results/real-key.json`).")
     if not any("OPENROUTER" in x or "402" in x for x in m["errors"]):
