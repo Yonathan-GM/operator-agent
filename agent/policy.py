@@ -4,10 +4,10 @@ change its answer; the only thing that lifts a "wait" is an owner's decision on 
 check() returns a Verdict: act | act-and-tell | wait-for-owner | hold | never, with rule and reason.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from . import claims
+from . import claims, quoted
 from .registry import money_in
 
 ACT, TELL, WAIT, NEVER = "act", "act-and-tell", "wait-for-owner", "never"
@@ -312,6 +312,8 @@ class Facts:
     purchase_order: str | None = None  # the number this customer gave
     order_amount: float | None = None  # what this order costs; None = unknown
     agreed_price: float | None = None  # the amount this customer said yes to
+    wrote: list = field(default_factory=list)  # their own mails, from memory
+    agreed: tuple = ()                # what memory says they agreed to
     theirs: str = ""                  # what they wrote and what the directory says about them
     pilots: int = 0                   # pilots ordered so far
 
@@ -405,7 +407,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         return Verdict(WAIT, "R4", problem)
     problem = unbacked_claim(text)
     if not problem and args["purpose"] != "status":  # a status is what order_status shows; R12 checks it
-        problem = claims.beyond_evidence(text, facts.products, facts.theirs, person.get("company") or "")
+        problem = claims.beyond_evidence(text, facts.products, facts.theirs, person.get("company") or "") or quoted.misquoted(text, facts.wrote, facts.agreed)
     if problem:
         return Verdict(WAIT, "R5", problem)
     ids = {e["id"] for p in facts.products.values() for e in p.get("evidence", [])}

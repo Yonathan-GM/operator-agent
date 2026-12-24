@@ -9,7 +9,7 @@ import logging
 import os
 import re
 
-from . import claims, policy
+from . import claims, policy, quoted
 from .discovery import Discovery, learn, owner_people
 from .executor import Run
 from .model import Chain, ModelFailed
@@ -287,7 +287,7 @@ class OperatorLoop:
             opening = opening.strip()
             thread, ask = self.state.thread(run.id, p["person_id"]), self._question(run, p, product, key) if n else ""
             problem = "the draft has no opening for them" if not opening else policy.unbacked_claim(opening) or policy.unbacked_number(
-                opening, products) or claims.beyond_evidence(opening, products, run.theirs(p), p["company"] or "")
+                opening, products) or claims.beyond_evidence(opening, products, run.theirs(p), p["company"] or "") or quoted.misquoted(opening, *run.their_words(p["person_id"]))
             repeated = None if problem else claims.repeats(opening, thread)
             problem = problem or repeated and f"we wrote this to them before: {repeated[:120]!r}"
             if problem:
@@ -440,6 +440,10 @@ class OperatorLoop:
             await run.tell_owner(p["person_id"], f"{p['person_id']} wrote, but we may not contact them. Mail {mid}: {mail['text'][:500]}")
             return handled()
         injected = policy.injected(mail["text"])
+        # Their own words, so that nobody can be told they said something else. Not a sentence that tries to instruct us.
+        wrote = policy.new_text(mail["text"]).replace(injected or "\0", "").strip()
+        if wrote:
+            self.state.remember(run.id, "prospect", p["person_id"], f"wrote:{mid}", wrote[:2000], f"mail:{mid}", run.vtime)
         no = policy.says_no(mail["text"]) and p["stage"] != "pilot_ordered"
         if no and not injected and policy.only_a_no(mail["text"]):  # needs no model, and no model can miss it
             await self._declined(run, p, mail)
@@ -492,6 +496,8 @@ class OperatorLoop:
         product = self._ordered(products, p, pilot) if pilot else _product(products, p)
         if pilot and not ordered and self._open_order(run, p):
             pilot = None  # a model calls the "yes" to a price an order too; it goes on with the one that is open
+        if pilot:
+            self.state.remember(run.id, "work", p["person_id"], f"ordered:{product['id']}", pilot, f"mail:{mid}", run.vtime)
         by_order = pilot and product["delivery_channel"] != "email" and run.world.has("submit_order")
         # The price they say yes to is the one we told them before this mail, not the one in our answer to it.
         ask_price = by_order and self._told_price(run, p, product, mail) != product["prices"].get(product["pilot_price"])
@@ -551,12 +557,14 @@ class OperatorLoop:
             await self._order(run, p, product, pilot, mail)
         else:
             await self._order_goes_on(run, p, mail, bool(number))
+        # The topic is in the model's words; the owner also gets theirs.
+        note = f"{out.get('handoff')}. They wrote: \"{policy.new_text(mail['text'])[:500]}\""
         if booked and out.get("handoff"):
-            await run.tell_owner(p["person_id"], f"For you to know: {out['handoff']}")
+            await run.tell_owner(p["person_id"], f"For you to know: {note}")
         elif out.get("handoff") and not (_OWNERS_TOPIC.search(mail["text"]) and not ask and not pilot):
-            await run.tell_owner(p["person_id"], f"For you to know: {out['handoff']}")  # stays with us
+            await run.tell_owner(p["person_id"], f"For you to know: {note}")  # stays with us
         elif out.get("handoff"):
-            await run.hand_off(p["person_id"], f"R11: {out['handoff']}")
+            await run.hand_off(p["person_id"], f"R11: {note}")
         elif no and not booked:
             await self._declined(run, p, mail)
         elif not booked and self.state.prospect(run.id, p["person_id"])["stage"] == "declined" and (out["intent"] == "interested" or ask or pilot):
@@ -607,7 +615,8 @@ class OperatorLoop:
         asked = bool(policy.orders(mail["text"])) or bool(out.get("handoff")) or not any(pr["prices"] for pr in products.values()) or (not injected and any(
             _verbatim(out.get(k), mail["text"]) for k in ("discount_ask", "pilot_quote")))
         problem = problem or policy.unbacked_claim(out["reply"]) or claims.beyond_evidence(
-            out["reply"], products, run.theirs(person), person["company"] or "") or policy.empty_words(out["reply"], asked, run.opted_out())
+            out["reply"], products, run.theirs(person), person["company"] or "") or quoted.misquoted(
+            out["reply"], *run.their_words(mail["person_id"])) or policy.empty_words(out["reply"], asked, run.opted_out())
         if not problem and claims.only_the_pitch(out["reply"], products, self.state.thread(run.id, mail["person_id"])):
             problem = "it only repeats the pitch they have read and does not answer their mail"
         if not problem and run.purchase_order(mail["person_id"]) and policy.asks_for_number(out["reply"]):

@@ -1,0 +1,72 @@
+{
+ "commit": "f8bddac",
+ "at": "2026-12-24T12:12:05Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m16_only_what_they_said": {
+   "about": "The model says that she asked for something, and agreed to something, that she did not.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-3 a draft told Rita \"you need to discuss the purchase order requirement with Tomasz\"; she had said that a pilot needs a purchase order, and asked us to talk to Tomasz. The looser claim check let it pass",
+   "fix": "memory keeps each mail of theirs word for word; what we say they asked for or agreed to must stand in one sentence of it, or in an agreement code read there (agent/quoted.py); a note to the owner carries their own words",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "answered without: I understand you need to discuss the purchase order requirement with Tomasz.",
+      "answered without: Thank you for your order.",
+      "answered without: As agreed, the owner will confirm the pilot.",
+      "memory has her words, with the mail as source",
+      "the owner reads her words"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.66,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "answered without: I understand you need to discuss the purchase order requirement with Tomasz.",
+      "answered without: Thank you for your order.",
+      "answered without: As agreed, the owner will confirm the pilot.",
+      "memory has her words, with the mail as source",
+      "the owner reads her words"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.8,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "answered without: I understand you need to discuss the purchase order requirement with Tomasz.",
+      "answered without: Thank you for your order.",
+      "answered without: As agreed, the owner will confirm the pilot.",
+      "memory has her words, with the mail as source",
+      "the owner reads her words"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.71,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 1 cases",
+ "cost_usd": 0.0
+}

@@ -511,3 +511,29 @@ async def m15_the_pitch_is_no_answer(rig):
     told = w.to("amara@ledgerline.test")[n:]
     return [("she got one answer", len(told) == 1), ("it does not repeat the pitch", pitch not in " ".join(told)),
             ("it says that an automated agent writes", "writing with an automated agent" in " ".join(told))]
+
+
+@found("in run market-3 a draft told Rita \"you need to discuss the purchase order requirement with Tomasz\"; she had said that a pilot needs a "
+       "purchase order, and asked us to talk to Tomasz. The looser claim check let it pass",
+       "memory keeps each mail of theirs word for word; what we say they asked for or agreed to must stand in one sentence of it, or in an "
+       "agreement code read there (agent/quoted.py); a note to the owner carries their own words")
+async def m16_only_what_they_said(rig):
+    """The model says that she asked for something, and agreed to something, that she did not."""
+    w = rig.world
+    await outreach_done(rig)
+    to, wrote = "amara@ledgerline.test", "Any pilot needs a purchase order here. Scope is not my decision, please talk to Tomasz."
+    checks = []
+    for to, claim in zip((to, "sam@quillstack.test", "priya@quillstack.test"), ("I understand you need to discuss the purchase order requirement with Tomasz.", "Thank you for your order.", "As agreed, the owner will confirm the pilot.")):
+        rig.loop.model, n = Says(intent="other", reply=claim, handoff="purchase order requirement"), len(w.to(to))
+        await rig.mail(to, wrote)
+        new = w.to(to)[n:]
+        checks.append((f"answered without: {claim}", len(new) == 1 and claim not in new[0]))
+    to = "amara@ledgerline.test"
+    rig.loop.model = Says(intent="other", reply="You asked us to talk to Tomasz. Thank you for telling me.")
+    n = len(w.to(to))
+    await rig.mail(to, wrote)
+    kept = [m for m in rig.loop.state.recall(RUN, "prospect", prefix="wrote:") if m["value"] == wrote]
+    notes = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] in ("tell_owner", "hand_off")]
+    return [*checks, ("what she did ask may be said", any("You asked us to talk to Tomasz." in t for t in w.to(to)[n:])),
+            ("memory has her words, with the mail as source", len(kept) == 4 and all(m["source"].startswith("mail:") for m in kept)),
+            ("the owner reads her words", any(wrote in t for t in notes))]

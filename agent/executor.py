@@ -138,6 +138,17 @@ class Run:
         wrote = [m["text"] for m in self.state.thread(self.id, p["person_id"]) if m["direction"] == "in"] if p else []
         return " ".join(str(x) for x in about + wrote if x)
 
+    def their_words(self, person_id: str | None) -> tuple[list[str], tuple[str, ...]]:
+        """What memory has from this person's own mails: each mail, and what they agreed to (agent/quoted.py)."""
+        if not person_id:
+            return [], ()
+        wrote = [m["value"] for m in self.state.recall(self.id, "prospect", person_id, "wrote:")]
+        agreed = [f"order of a pilot, a spec review: {m['value']}" for m in self.state.recall(self.id, "work", person_id, "ordered:")]
+        agreed += [f"order of a pilot at the price ${m['value']['amount']:g}: {m['value']['quote']}" for m in self.state.recall(self.id, "work", person_id, "agreed:")]
+        agreed += [f"call booked {a['args']['in_words']}" for a in self.state.actions(self.id, "done")
+                   if a["type"] == "book_call" and a["person_id"] == person_id]
+        return wrote, tuple(agreed)
+
     def agreed_price(self, person_id: str, product_id: str) -> float | None:
         return next((m["value"]["amount"] for m in self.state.recall(self.id, "work", person_id, f"agreed:{product_id}")), None)
 
@@ -236,6 +247,7 @@ class Run:
             opted_out=self.opted_out(), thread=[  # without this very message, if a crash came right after it went out
                 m for m in self.state.thread(self.id, a["person_id"]) if m["message_id"] != f"sent:{a['key']}"],
             theirs=self.theirs(self.state.prospect(self.id, a["person_id"]) if a["person_id"] else None),
+            wrote=self.their_words(a["person_id"])[0], agreed=self.their_words(a["person_id"])[1],
             agreed_price=self.agreed_price(a["person_id"], a["args"].get("product_id")) if a["type"] == "submit_order" else None,
             template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
             owner_approved=approved is not None and approved == self._approvable(now),
