@@ -6,11 +6,11 @@ import sys
 
 ROWS = {
     "Architecture": ["ARCHITECTURE.md", "evals/results/split-*.json", "registries/products/spec-review.json"],
-    "Context": ["CONTEXT.md", "traces/*.jsonl", "evals/results/compaction-*.json"],
-    "Memory & persistence": [f"memory/week{n}/*.json" for n in (1, 2, 3, 4)] + ["evals/results/scripted.json"],
+    "Context": ["CONTEXT.md", "traces/*.jsonl", "evals/results/compaction-scripted.json", "evals/results/compaction-real.json"],
+    "Memory & persistence": [f"memory/week{n}/*.json" for n in (1, 2, 3, 4)] + ["evals/results/forget-scripted.json", "evals/results/forget-real.json"],
     "Validation": ["evals/cases.py", "evals/scenarios.py", "evals/results/scenarios-before.json",
                    "evals/results/scenarios-after.json", "FAILURES.md", "RESULTS.md"],
-    "Control & truth": ["AUTONOMY.md", "OFFER.md", "RULES.md", "traces/*.jsonl"],
+    "Control & truth": ["AUTONOMY.md", "OFFER.md", "RULES.md", "traces/*.jsonl", "evals/results/spend-limit-scripted.json"],
     "Cost & claims": ["RESULTS.md", "CLAIMS.md"],
     "Decisions": ["DECISIONS.md"],
     "Market": ["market/teams.json", "market/owner.json", "market/runs/*.json"],

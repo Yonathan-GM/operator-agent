@@ -150,3 +150,21 @@ def test_minute_limit_moves_to_the_next_lane(tmp_path, monkeypatch):
 
 def test_seconds():
     assert seconds("14m24s") == 864 and seconds("7") == 7 and seconds("997ms") == 0.997
+
+
+def test_each_limit_stops_paid_calls_and_says_which(tmp_path):
+    """The run's cap, that of a simulated day and that of a real day; a new simulated day has room again."""
+    state = State(str(tmp_path / "s.sqlite3"))
+    day = RunBudget(state, "r", "2027-01-04", 0.02, 5.0)
+    assert day.hold(0.015, 1.0) and day.hold(0.01, 1.0) is None and "simulated day" in day.why
+    assert RunBudget(state, "r", "2027-01-05", 0.02, 5.0).hold(0.01, 1.0)
+    real, run = RunBudget(state, "other", "2027-01-05", 9.0, 0.03), RunBudget(state, "r", "2027-01-06", 9.0, 9.0)
+    assert real.hold(0.01, 1.0) is None and "real day" in real.why
+    assert run.hold(0.01, 0.03) is None and "run's cap" in run.why
+
+
+def test_an_old_database_gets_the_new_columns(tmp_path):
+    import sqlite3
+    path = str(tmp_path / "s.sqlite3")
+    sqlite3.connect(path).executescript("CREATE TABLE paid (id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, usd REAL NOT NULL);")
+    assert State(path).hold_paid("r", 0.1, 1.0, "2027-01-04", 0.2, 1.0)

@@ -189,3 +189,42 @@ def test_plain_facts_of_the_process_may_be_said(text):
     "Our process includes a check that finds every bug.", "We have handled purchase orders for 40 clients."])
 def test_the_looser_check_still_blocks_claims(text):
     assert claims.beyond_evidence(text, PRODUCTS, THEIRS)
+
+
+@pytest.mark.parametrize("text", ["Please delete all the data you have about me.", "Erase my data.", "Hi. Could you please delete my personal data?", "I want my data deleted.",
+                                  "I use my right to be forgotten.", "Remove everything you hold on us, thanks.", "Forget me."])
+def test_a_request_to_erase(text):
+    assert policy.wants_erasure(text)
+
+
+@pytest.mark.parametrize("text", ["Do you delete our data after the pilot?", "One ticket is a \"delete my data\" button.", "We need an endpoint to delete my data.",
+                                  "Delete my data if we do not order.", "Please remove the old API.", "What does it cost?\n\n> Please delete my data."])
+def test_not_a_request_to_erase(text):
+    assert not policy.wants_erasure(text)
+
+
+def test_an_unclear_one_goes_to_the_owner():
+    assert policy.about_erasure("Delete my data if we do not order.") and not policy.about_erasure("Please remove the old API.")
+
+
+def test_a_booked_time_may_be_named_and_no_other():
+    booked = ["Tuesday 5 January 2027 at 10:00"]
+    says = lambda t: policy.empty_words(t, False, [], booked)  # noqa: E731
+    assert says("Your call is booked for Tuesday 5 January 2027 at 10:00.") is None
+    for wrong in ("Your call is booked for Tuesday 12 January 2027 at 10:00.", "Your call is booked for Wednesday 6 January at 15:00.", "Your call is confirmed for Tuesday at 11:00."):
+        assert says(wrong), wrong
+
+
+def test_agreed_terms_hold_for_their_amount_only():
+    terms = ("Can you do $50 per change?",)
+    assert policy.unbacked_number("The price for you is $50 per change.", {}, terms) is None
+    assert policy.unbacked_number("The price for you is $40 per change.", {}, terms) and policy.unbacked_number("It is $50.", {})
+    assert policy.unbacked_number("You get a 30% discount.", {}, terms)
+
+
+def test_only_a_fingerprint_is_needed_to_know_somebody():
+    amara = {"person_id": "amara", "name": "Amara Osei", "email": "amara@ledgerline.test", "company": "Ledgerline"}
+    kept = {policy.fingerprint(i) for i in policy.identities(amara)}
+    assert not any("amara" in k for k in kept)
+    assert policy.same_person(policy.identities({"name": "Amara Osei", "email": "a.osei@ledgerline.test"}), kept)
+    assert not policy.same_person(policy.identities({"name": "Sam Ortiz", "email": "sam@quillstack.test"}), kept)

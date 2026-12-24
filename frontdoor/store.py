@@ -9,6 +9,7 @@ First answers are written once and never changed. synchronous=FULL: a commit is 
 before we answer. The file holds the operator token, so it is only readable by its owner and
 lives in the gitignored workdir.
 """
+import hashlib
 import json
 import os
 import sqlite3
@@ -87,6 +88,7 @@ class Store:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")
+        self._db.execute("PRAGMA secure_delete=ON")
         self._db.executescript(SCHEMA)
         if "attempts" not in {r[1] for r in self._db.execute("PRAGMA table_info(events)")}:
             self._db.execute("ALTER TABLE events ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
@@ -249,6 +251,24 @@ class Store:
         """World writes with no known outcome."""
         return self._one("SELECT COUNT(*) AS n FROM send_ledger WHERE run_id=? "
                          "AND state IN ('pending','unknown')", run_id)["n"]
+
+    def erase(self, run_id: str, about) -> int:
+        """Takes the content out of every event and write for which about(text) is true, because a person asked for it.
+        The ids, states and keys that stop a repeat stay; a key that names the person becomes its hash."""
+        n = 0
+        with self._tx() as db:
+            for r in db.execute("SELECT seq, payload, result, answer FROM events WHERE run_id=?", (run_id,)).fetchall():
+                if about(r["payload"]) or about(r["result"] or "") or about(r["answer"] or ""):
+                    db.execute("UPDATE events SET payload='{}' WHERE seq=?", (r["seq"],))
+                    n += 1
+            for r in db.execute("SELECT rowid AS id, idempotency_key AS k, args, result FROM send_ledger WHERE run_id=?", (run_id,)).fetchall():
+                if about(r["k"]) or about(r["args"]) or about(r["result"] or ""):
+                    db.execute("UPDATE send_ledger SET idempotency_key=?, args='{}', result=NULL WHERE rowid=?",
+                               ("erased:" + hashlib.sha256(r["k"].encode()).hexdigest(), r["id"]))
+                    n += 1
+        with self._lock:
+            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        return n
 
     # ---- first answer per message id (webhook-id, relay message_id) ----
     def get_webhook_response(self, webhook_id: str) -> dict | None:

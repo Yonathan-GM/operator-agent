@@ -11,11 +11,12 @@ import os
 import shutil
 import tempfile
 import time
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 from agent.trace import COMMIT
 
-from . import scenarios  # noqa: F401  (adds its cases)
+from . import rubric, scenarios  # noqa: F401  (add their cases)
 from .cases import CASES, common
 from .fakeworld import FakeWorld, serving
 from .rig import RUN, Rig
@@ -29,12 +30,12 @@ async def run_once(name: str, real: bool, keep: str | None = None, defect: bool 
 
 async def _run_once(name: str, real: bool, keep: str | None) -> dict:
     c = CASES[name]
-    if real and c["model"] in ("sloppy", "switch") or real and name == "few_model_calls":
+    if real and c["model"] in ("sloppy", "switch") or real and (name == "few_model_calls" or c.get("scripted_only")):
         raise ValueError(f"{name} is about a scripted model")
     model = None if real else Scripted(c["model"])
     folder = tempfile.mkdtemp(prefix="eval-")
     started = time.monotonic()
-    checks, error, traces = [], None, []
+    checks, error, traces, evidence = [], None, [], None
     try:
         with serving(FakeWorld(c["names"])) as world:
             rig = Rig(folder, world, model, c["session"])
@@ -43,6 +44,7 @@ async def _run_once(name: str, real: bool, keep: str | None) -> dict:
                 checks = await c["fn"](rig) + common(rig)
             except Exception as e:  # a crash is a failed run, with its reason
                 error = f"{type(e).__name__}: {e}"
+            evidence = rig.evidence
             if os.path.exists(os.path.join(folder, "traces", f"{RUN}.jsonl")):
                 traces = rig.traces()
             await rig.tools.close()
@@ -59,7 +61,8 @@ async def _run_once(name: str, real: bool, keep: str | None) -> dict:
     return {"passed": not failed and not error, "failed_checks": failed, "error": error, "checks": len(checks),
             "seconds": round(time.monotonic() - started, 2), "model_calls": sum(t["action"]["type"] == "model_answer" for t in traces),
             "tokens_in": sum(t["tokens_in"] for t in traces), "tokens_out": sum(t["tokens_out"] for t in traces),
-            "cost_usd": round(sum(t["cost_usd"] for t in traces), 6)}
+            "cost_usd": round(sum(t["cost_usd"] for t in traces), 6) if real else 0.0,  # a scripted provider's price is not money
+            "lanes": dict(Counter(t["lane"] for t in traces if t["action"]["type"] == "model_answer" and t.get("lane"))), "evidence": evidence}
 
 
 def run_alone(name: str, keep: str | None, defect: bool) -> dict:
@@ -88,7 +91,7 @@ async def main() -> int:
         if os.environ.get("MODEL_PROFILE") == "graded":  # each case is a run with a cap of its own
             ap.error("MODEL_PROFILE=graded allows paid models; evals are for the free chain")
     names, gate = args.case or [n for n, c in CASES.items() if args.model == "scripted" or (
-        c["model"] in ("good", "obedient") and n != "few_model_calls")], asyncio.Semaphore(args.jobs)
+        c["model"] in ("good", "obedient") and n != "few_model_calls" and not c.get("scripted_only"))], asyncio.Semaphore(args.jobs)
 
     pool = ProcessPoolExecutor(args.jobs) if args.model == "scripted" else None
 
@@ -109,7 +112,8 @@ async def main() -> int:
         mine = [r for n, r in runs if n == name]
         ok = sum(r["passed"] for r in mine)
         out["cases"][name] = {"about": CASES[name]["about"].strip(),
-                              **{x: CASES[name][x] for x in ("scenario", "found_by", "root_cause", "fix") if x in CASES[name]}, "passed_runs": ok, "pass^k": ok == args.k, "runs": mine}
+                              **{x: CASES[name][x] for x in ("row", "scenario", "found_by", "root_cause", "fix") if x in CASES[name]}, "passed_runs": ok, "pass^k": ok == args.k,
+                              "evidence": mine[0]["evidence"], "runs": [{k: v for k, v in r.items() if k != "evidence"} for r in mine]}
         why = {x for r in mine for x in r["failed_checks"] + ([r["error"]] if r["error"] else [])}
         print(f"{'PASS' if ok == args.k else 'FAIL'}  {name:32} {ok}/{args.k}  {'; '.join(sorted(why))[:400]}")
     out["pass^k"] = f"{sum(c['pass^k'] for c in out['cases'].values())} of {len(names)} cases"

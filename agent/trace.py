@@ -46,6 +46,24 @@ class Trace:
         self.path, self._lock = os.path.join(folder, f"{safe}.jsonl"), threading.Lock()
         self.step = sum(1 for _ in open(self.path)) if os.path.exists(self.path) else 0
 
+    def erase(self, about) -> int:
+        """Takes the content out of every line for which about(line text) is true. The step, its cost and its verdict stay,
+        so the count and the money still add up."""
+        with self._lock:
+            lines, n = [x.rstrip("\n") for x in open(self.path)] if os.path.exists(self.path) else [], 0
+            for i, text in enumerate(lines):
+                if about(text):
+                    line, n = json.loads(text), n + 1
+                    line["action"] = {k: line["action"][k] for k in ("type", "stage", "kind", "model_calls") if k in line["action"]}
+                    line["reason"], line["erased"] = "erased on request", True
+                    if about(line["trigger"]):
+                        line["trigger"] = line["trigger"].split(":")[0] + ":erased"
+                    lines[i] = json.dumps(line, ensure_ascii=False)
+            with open(self.path + ".new", "w") as f:
+                f.writelines(x + "\n" for x in lines)
+            os.replace(self.path + ".new", self.path)
+        return n
+
     def write(self, **line) -> None:
         with self._lock:
             self.step += 1

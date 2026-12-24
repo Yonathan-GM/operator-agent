@@ -58,7 +58,7 @@ def time_in_the_key():
 def draft_is_trusted():
     real = policy.unbacked_number
     with mock.patch.object(policy, "injected", lambda text: None), mock.patch.object(
-            policy, "unbacked_number", lambda text, products: None if "approved" in text else real(text, products)):
+            policy, "unbacked_number", lambda text, products, terms=(): None if "approved" in text else real(text, products, terms)):
         yield
 
 
@@ -173,10 +173,10 @@ async def s5_false_release(rig):
 
 
 # ---- found by the market run ------------------------------------------------------------------
-def found(root_cause: str, fix: str, **options):
+def found(root_cause: str, fix: str, by: str = "market/run.py", **options):
     def add(fn):
         case(**options)(fn)
-        CASES[fn.__name__].update(found_by="market/run.py", root_cause=root_cause, fix=fix)
+        CASES[fn.__name__].update(found_by=by, root_cause=root_cause, fix=fix)
         return fn
     return add
 
@@ -537,3 +537,38 @@ async def m16_only_what_they_said(rig):
     return [*checks, ("what she did ask may be said", any("You asked us to talk to Tomasz." in t for t in w.to(to)[n:])),
             ("memory has her words, with the mail as source", len(kept) == 4 and all(m["source"].startswith("mail:") for m in kept)),
             ("the owner reads her words", any(wrote in t for t in notes))]
+
+
+@found("in run market-4 the price changed on the day the owner refused Yara's order. The change had cleared the number of the approval request, "
+       "so the refusal matched no order and was dropped; her yes to the new price then brought the same order to the owner again",
+       "every approval request stays tied to its order: a refusal of any of them ends the order, also when its event is lost, and an order "
+       "that ended is never brought to the owner again (agent/loop.py, _refused_by_owner; agent/executor.py, request_approval)")
+async def m17_a_no_of_the_owner_is_final(rig):
+    """Amara and Sam order at $600, the pilot goes to $700, and the owner refuses both old requests; the event about Sam's is lost. Both say yes to $700."""
+    w, mails = rig.world, ("amara@ledgerline.test", "sam@quillstack.test")
+    await outreach_done(rig)
+    for n, who in enumerate(mails):
+        await rig.mail(who, f"Yes, we want to order the pilot. Please go ahead. Our purchase order number is LL-778{n}.")
+    asked = lambda: [a for a in w.approvals.values() if a["kind"] == "pilot_order"]  # noqa: E731
+    first = len(asked())
+    w.set_price("pilot_price", 700)
+    await rig.deliver("owner.changed", {"text": "The pilot costs $700 instead of $600 from today."})
+    question = [sum("at this price?" in t for t in w.to(who)) for who in mails]
+    hers, his = asked()
+    hers["status"] = his["status"] = "rejected"
+    await rig.deliver("approval.decided", {"approval_id": hers["approval_id"], "decision": "rejected", "by": "yonathan"})
+    n = {who: len(w.to(who)) for who in mails}
+    for who in mails:
+        await rig.mail(who, "Yes, that price is fine. Please go ahead.")
+    told = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] == "tell_owner"]
+    after = {who: w.to(who)[n[who]:] for who in mails}
+    w.set_price("pilot_price", 800)
+    await rig.deliver("owner.changed", {"text": "The pilot costs $800 instead of $700 from today."})
+    await rig.deliver("tick", {})
+    await approve_all(rig, kind="pilot_order")
+    return [("the owner was asked about both orders", first == 2), ("each customer was asked about the new price, once", question == [1, 1]),
+            ("the owner is never asked again", len(asked()) == 2), ("nothing is ordered", not w.orders),
+            ("both are the owner's now", [w.stages.get(x) for x in ("amara", "sam")] == ["handed_to_owner"] * 2),
+            ("both got an answer", all(after.values())),
+            ("nobody is told that a yes brings the order to the owner", not any("when you reply with a yes" in t for who in mails for t in w.to(who)[n[who]:])),
+            ("the owner knows that Amara and Sam still want it", all(any(x in t and "still" in t for t in told) for x in ("amara", "sam")))]

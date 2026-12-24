@@ -20,18 +20,22 @@ STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "decl
           "handed_to_owner", "opted_out")
 
 
-class BudgetSpent(ModelFailed):
-    pass
-
-
 class RunBudget:
-    """What paid models may cost in one run, whatever its length. The cap is in registries/models.json."""
+    """What paid models may cost: in one run, whatever its length (registries/models.json), in one simulated day (rule
+    R10, registries/owner.json) and in one real day (DAILY_SPEND_CAP_USD). Free models have no limit here."""
 
-    def __init__(self, state, run_id):
-        self.state, self.run_id = state, run_id
+    def __init__(self, state, run_id, day=None, day_cap=None, real_cap=None):
+        self.state, self.run_id, self.day, self.day_cap, self.real_cap = state, run_id, day, day_cap, real_cap
+        self.why = ""  # the limit that stopped a paid call
 
     def hold(self, usd: float, cap: float) -> int | None:
-        return self.state.hold_paid(self.run_id, usd, cap)
+        held = self.state.hold_paid(self.run_id, usd, cap, self.day, self.day_cap, self.real_cap)
+        if held is None:
+            self.why = (f"the run's cap of ${cap:g} for paid calls is reached" if self.state.paid(self.run_id) + usd > cap else
+                        f"the limit of ${self.day_cap:g} for this simulated day is reached"
+                        if self.day_cap is not None and self.state.paid(self.run_id, self.day) + usd > self.day_cap else
+                        f"the limit of ${self.real_cap or 0:g} for a real day is reached")
+        return held
 
     def settle(self, row: int, usd: float) -> None:
         self.state.settle_paid(row, usd)
@@ -73,27 +77,37 @@ class Run:
         if kept is not None:
             return kept
         record = self.registry.agents[agent]
-        cap = self.registry.owner["limits"]["model_usd_per_virtual_day"]
-        real_cap = float(os.environ.get("DAILY_SPEND_CAP_USD", "1.50"))
-        if self.state.spent(self.id, self.day) >= cap or self.state.spent_today() >= real_cap:
-            self.trace("executor", {"type": "model_call", "for": agent}, policy.NEVER, "R10",
-                       "the day's model budget is spent", "refused")
-            raise BudgetSpent(f"model budget spent (virtual day ${cap}, real day ${real_cap})")
         messages, manifest = context.build(record, sources)
         same = "cache:" + hashlib.sha256(json.dumps([agent, record["version"], messages]).encode()).hexdigest()
         seen = self.state.get(self.id, same)
         if seen is not None:  # the same reading was done before: no second call
             self.state.put(self.id, f"answer:{key}", seen)
             return seen
-        error = "no answer"
-        async for answer, call in self.model.ask(record, messages, sources, complete, budget=RunBudget(self.state, self.id)):
+        budget = RunBudget(self.state, self.id, self.day, self.registry.owner["limits"]["model_usd_per_virtual_day"],
+                           float(os.environ.get("DAILY_SPEND_CAP_USD", "1.50")))
+        try:
+            return await self._ask(record, messages, sources, complete, budget, key, same, manifest)
+        finally:
+            if budget.why:
+                await self._limit_reached(budget.why)
+
+    async def _limit_reached(self, why: str) -> None:
+        """Rule R10: paid calls have stopped, free models go on, and the owner is told, once a day for each limit."""
+        told = f"limit_told:{self.day}:{why}"
+        if not self.state.get(self.id, told):
+            self.trace("executor", {"type": "paid_model_call"}, policy.NEVER, "R10", why, "refused")
+            await self.tell_owner("spending", f"R10: {why}. I have stopped paid model calls; free models go on, more slowly.")
+            self.state.put(self.id, told, True)
+
+    async def _ask(self, record, messages, sources, complete, budget, key, same, manifest) -> dict:
+        agent, error = record["id"], "no answer"
+        async for answer, call in self.model.ask(record, messages, sources, complete, budget=budget):
             if call is None:  # the best incomplete answer, after every lane was tried
                 self.state.put(self.id, f"answer:{key}", answer)
                 self.trace(agent, {"type": "incomplete_answer_used", "key": key}, policy.ACT, "-", error, "done")
                 return answer
             self.calls.append(call["model"])
             self.ctx.add_usage(call["tokens_in"], call["tokens_out"], call["cost_usd"])
-            self.state.add_spend(self.id, self.day, agent, call["cost_usd"])
             error = call.get("error")
             self.trace(agent, {"type": "model_answer", "key": key, "answer": answer}, policy.ACT, "-",
                        error or "answer fits the schema", "failed" if error else "done", call, manifest)
@@ -125,7 +139,7 @@ class Run:
 
     def blocked(self, person: dict) -> bool:
         ids = policy.identities(person)
-        return any(ids & o for o, _n in self.opted_out()) or bool(
+        return any(policy.same_person(ids, o) for o, _n in self.opted_out()) or bool(
             policy.excluded(person, self.never_contact()))
 
     def purchase_order(self, person_id: str) -> str | None:
@@ -145,12 +159,27 @@ class Run:
         wrote = [m["value"] for m in self.state.recall(self.id, "prospect", person_id, "wrote:")]
         agreed = [f"order of a pilot, a spec review: {m['value']}" for m in self.state.recall(self.id, "work", person_id, "ordered:")]
         agreed += [f"order of a pilot at the price ${m['value']['amount']:g}: {m['value']['quote']}" for m in self.state.recall(self.id, "work", person_id, "agreed:")]
-        agreed += [f"call booked {a['args']['in_words']}" for a in self.state.actions(self.id, "done")
-                   if a["type"] == "book_call" and a["person_id"] == person_id]
+        agreed += [f"call booked {x}" for x in self.calls_booked(person_id)] + [f"price agreed: {x}" for x in self.terms(person_id)]
         return wrote, tuple(agreed)
 
     def agreed_price(self, person_id: str, product_id: str) -> float | None:
         return next((m["value"]["amount"] for m in self.state.recall(self.id, "work", person_id, f"agreed:{product_id}")), None)
+
+    def erased(self, person: dict) -> bool:
+        """Whether this is somebody who asked us to forget them. Only fingerprints of who they were are left."""
+        return any(all(i.startswith("sha256:") for i in o) and policy.same_person(policy.identities(person), o) for o, _n in self.opted_out())
+
+    def approvals_of(self, key: str) -> list[str]:
+        """Every approval request ever made about this action."""
+        return [r["key"].split(":", 1)[1] for r in self.state.rows("SELECT key, value FROM kv WHERE run_id=? AND key LIKE 'approval_of:%'", self.id)
+                if json.loads(r["value"]) == key]
+
+    def terms(self, person_id: str | None) -> tuple[str, ...]:
+        """What the owner agreed with this person beyond the price list, in the person's own words."""
+        return tuple(m["value"] for m in self.state.recall(self.id, "work", person_id, "terms:")) if person_id else ()
+
+    def calls_booked(self, person_id: str) -> list[str]:
+        return [a["args"]["in_words"] for a in self.state.actions(self.id, "done") if a["type"] == "book_call" and a["person_id"] == person_id]
 
     async def open_slots(self) -> list[dict]:
         try:
@@ -238,7 +267,7 @@ class Run:
         if self.ctx.gate.store.write_state(self.id, a["key"]) in ("pending", "unknown"):
             open_slots.append(a["args"].get("slot_id"))  # taken perhaps by our own earlier attempt
         product = products.get(a["args"].get("product_id")) or {}
-        ordered = [x for x in self.state.actions(self.id, "done") if x["type"] == "submit_order"]
+        ordered = [x for x in self.state.actions(self.id, "done", "erased") if x["type"] == "submit_order"]
         return policy.Facts(
             found=tuple(m["value"] for m in self.state.recall(self.id, "business", prefix="rule:")),
             purchase_order=self.purchase_order(a["person_id"]) if a["person_id"] else None,
@@ -248,8 +277,10 @@ class Run:
                 m for m in self.state.thread(self.id, a["person_id"]) if m["message_id"] != f"sent:{a['key']}"],
             theirs=self.theirs(self.state.prospect(self.id, a["person_id"]) if a["person_id"] else None),
             wrote=self.their_words(a["person_id"])[0], agreed=self.their_words(a["person_id"])[1],
-            agreed_price=self.agreed_price(a["person_id"], a["args"].get("product_id")) if a["type"] == "submit_order" else None,
-            template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
+            # Terms of their own replace the price list: the owner sees both in the order and decides.
+            agreed_price=None if a["type"] != "submit_order" else product.get("prices", {}).get(product.get("pilot_price")) if self.terms(
+                a["person_id"]) else self.agreed_price(a["person_id"], a["args"].get("product_id")),
+            terms=self.terms(a["person_id"]), template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
             owner_approved=approved is not None and approved == self._approvable(now),
             open_slots=tuple(open_slots),
             release=(order or {}).get("release"), has_order=order is not None)
@@ -273,6 +304,8 @@ class Run:
             kind, a["key"], a["agent"], f"{shown['to']}", a["args"].get("rendered") or a["args"].get("note") or a["key"],
             f"{verdict.rule}: {verdict.reason}. {a['args'].get('why') or ''}".strip(),
             f"approval:{a['key']}:v{a['registry_version']}")
+        if approval:  # stays when a new price clears approval_id: a no to this request is a no to the order
+            self.state.put(self.id, f"approval_of:{approval}", a["key"])
         self._set(a, state="waiting", approval_id=approval)
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
 
@@ -390,4 +423,4 @@ class Run:
         await self.set_stage(person_id, "handed_to_owner", reason)
 
 
-__all__ = ["Run", "BudgetSpent", "Stopped"]
+__all__ = ["Run", "Stopped"]

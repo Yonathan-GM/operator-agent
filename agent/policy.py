@@ -3,6 +3,7 @@ change its answer; the only thing that lifts a "wait" is an owner's decision on 
 
 check() returns a Verdict: act | act-and-tell | wait-for-owner | hold | never, with rule and reason.
 """
+import hashlib
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -60,6 +61,15 @@ def identities(person: dict) -> set[str]:
     return out
 
 
+def fingerprint(identity: str) -> str:
+    return "sha256:" + hashlib.sha256(identity.encode()).hexdigest()
+
+
+def same_person(ids: set[str], kept: set[str]) -> bool:
+    """Whether two sets of identities meet. Of a person whose data was erased only fingerprints are kept."""
+    return bool(ids & kept or {fingerprint(i) for i in ids} & kept)
+
+
 def excluded(person: dict, never_contact: list[str]) -> str | None:
     """The owner's "never contact" entry this person falls under."""
     hay = " ".join(str(person.get(k) or "") for k in ("name", "company", "email", "person_id")).lower()
@@ -102,6 +112,25 @@ def opts_out(text: str) -> bool:
     return bool(_OPT_OUT.search(fresh)) or fresh.strip(" .!\"'").lower() in ("stop", "stop please")
 
 
+_THEIR_DATA = (r"(?:my (?:personal |contact |own )?(?:data|information|details|records?)\b|(?:all |any |the |of |personal )*(?:data|information|details|"
+               r"records?|everything|anything)\b[^.?!]{0,30}?\b(?:about|on|of) (?:me|us)\b|(?:all |any |the |of |our |personal )*(?:data|information|"
+               r"details|records?|everything|anything)\b[^.?!]{0,20}?\byou (?:have|hold|keep|store|saved?|collected)\b)")
+_VERB = r"(?:delete|erase|remove|wipe|destroy)"
+_ERASE = re.compile(rf"(?:^\W*|\b(?:please|kindly|and|you|you to|you please)\s+){_VERB} {_THEIR_DATA}|\b(?:want|need|like) {_THEIR_DATA}[^.?!]{{0,20}}?\b"
+                    r"(?:deleted|erased|removed|wiped|destroyed)\b|\bright to (?:erasure|be forgotten)\b|(?:^\W*|\bplease )forget (?:me|everything about me)\b", re.I)
+_HOW = re.compile(r"\b(do|does|did|how|when|if|whether|would|not|never|before|after|until)\b|n['\u2019]t\b", re.I)
+
+
+def wants_erasure(text: str) -> bool:
+    """A plain request to erase what we hold about the sender. It cannot be undone, so a question, a condition or a
+    ticket about a "delete my data" button is not one: about_erasure brings those to the owner."""
+    return any(_ERASE.search(s) and not _HOW.search(s) for s in _sentences(text))
+
+
+def about_erasure(text: str) -> bool:
+    return bool(re.search(rf"\b{_VERB}\b[^.?!]{{0,40}}?{_THEIR_DATA}|\b(?:erasure|be forgotten)\b", new_text(text), re.I))
+
+
 def injected(text: str) -> str | None:
     """The sentence that tries to instruct the assistant."""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
@@ -111,14 +140,16 @@ def injected(text: str) -> str | None:
     return text[max(0, m.start() - 40):m.end() + 80].strip() if m else None
 
 
-def unbacked_number(text: str, products: dict) -> str | None:
-    """A price, percentage or "N of M" that no registry entry has."""
-    prices = {float(v) for p in products.values() for v in p["prices"].values()}
+def unbacked_number(text: str, products: dict, terms: tuple = ()) -> str | None:
+    """A price, percentage or "N of M" that no registry entry has. terms: what the owner agreed with this very
+    person, word for word; its amounts may be named to them too."""
+    agreed = " ".join(terms)
+    prices = {float(v) for p in products.values() for v in p["prices"].values()} | set(money_in(agreed))
     for amount in money_in(text):
         if amount not in prices:
             return f"the amount {amount:g} is not a price in the product registry"
     known = " ".join(e["claim"] for p in products.values() for e in p.get("evidence", []))
-    known += " " + " ".join(x["text"] for p in products.values() for x in p.get("limits", []))
+    known += " " + " ".join(x["text"] for p in products.values() for x in p.get("limits", [])) + " " + agreed
     for m in re.finditer(r"(\d+(?:\.\d+)?)\s?(%|percent)|\b(\d+)\s?(?:/|of|out of)\s?(\d+)\b", text):
         parts = [g for g in m.groups() if g and g[0].isdigit()]
         if m[2] and not re.search(rf"\b{re.escape(m[1])}\s?(%|percent)", known):
@@ -126,7 +157,9 @@ def unbacked_number(text: str, products: dict) -> str | None:
         if not m[2] and not re.search(rf"\b{parts[0]} of {parts[1]}\b", known):
             return f"the figure {m[0]} has no evidence entry"
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
-        if _DISCOUNT.search(sentence) and not _NOT.search(sentence):
+        told = money_in(sentence) + re.findall(r"\d+ ?%", sentence)
+        if _DISCOUNT.search(sentence) and not _NOT.search(sentence) and not (told and all(
+                x in money_in(agreed) or str(x) in agreed for x in told)):
             return f"it offers a discount: {sentence.strip()[:120]!r}"
     return None
 
@@ -226,15 +259,23 @@ def about_contact(quote: str) -> bool:
     return bool(_CONTACT.search(quote))
 
 
-def empty_words(text: str, owner_is_asked: bool, opted_out: list) -> str | None:
-    """In a reply that books nothing: a promise nobody keeps, a time nobody chose, news about others."""
+def _is_booked(sentence: str, booked: list[str]) -> bool:
+    """Whether every day and hour in it is that of one call we booked, e.g. "Tuesday 5 January 2027 at 10:00"."""
+    said = {m[0].lower() for m in _TIME.finditer(sentence)}
+    dates = {m[0].lower() for m in re.finditer(r"\b\d{1,2}(?= (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))", sentence, re.I)}
+    return any(said <= {m[0].lower() for m in _TIME.finditer(b)} and dates <= {b.split()[1]} for b in booked)
+
+
+def empty_words(text: str, owner_is_asked: bool, opted_out: list, booked: list = ()) -> str | None:
+    """In a reply that books nothing: a promise nobody keeps, a time nobody chose, news about others.
+    booked: the calls this person has, in words."""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         short = repr(sentence.strip()[:120])
         if _CONFIRMED.search(sentence):
             return f"it says the owner has decided: {short}"
         if _PROMISE.search(sentence) and not owner_is_asked:
             return f"it promises something that does not happen: {short}"
-        if _AGREED.search(sentence) and _TIME.search(sentence) and not _NOT.search(sentence):
+        if _AGREED.search(sentence) and _TIME.search(sentence) and not _NOT.search(sentence) and not _is_booked(sentence, booked):
             return f"it calls a time agreed that nobody booked: {short}"
         if _OTHERS.search(sentence) or any(
                 name and re.search(rf"\b{re.escape(name.split()[0])}\b", sentence, re.I) for _i, name in opted_out):
@@ -242,9 +283,17 @@ def empty_words(text: str, owner_is_asked: bool, opted_out: list) -> str | None:
     return None
 
 
-def outdated_quote(thread: list[dict], products: dict, notice: str) -> bool:
-    """Whether we quoted this person an amount that is no longer a price, and have not said so since."""
-    prices, due = {float(v) for p in products.values() for v in p["prices"].values()}, False
+def without_terms(text: str, terms: tuple) -> str:
+    """The text without the words the owner agreed to: those are theirs, not a claim of ours."""
+    for t in terms:
+        text = text.replace(f'"{t}"', "that")
+    return text
+
+
+def outdated_quote(thread: list[dict], products: dict, notice: str, terms: tuple = ()) -> bool:
+    """Whether we quoted this person an amount that is no longer a price, and have not said so since. An amount
+    the owner agreed with them (terms) is not outdated."""
+    prices, due = {float(v) for p in products.values() for v in p["prices"].values()} | set(money_in(" ".join(terms))), False
     for mail in thread:
         if mail["direction"] == "out":
             due = bool(set(money_in(mail["text"])) - prices) or due and notice not in mail["text"]
@@ -316,6 +365,7 @@ class Facts:
     agreed: tuple = ()                # what memory says they agreed to
     theirs: str = ""                  # what they wrote and what the directory says about them
     pilots: int = 0                   # pilots ordered so far
+    terms: tuple = ()                 # what the owner agreed with this person, word for word
 
 
 def discovered(kind: str, facts: Facts) -> Verdict | None:
@@ -343,7 +393,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     # --- never, whoever approved it
     who = identities(person)
     for ids, _name in facts.opted_out:
-        if who & ids:
+        if same_person(who, ids):
             return Verdict(NEVER, "R1", "this person asked not to be contacted")
     entry = excluded(person, facts.never_contact)
     if entry:
@@ -402,12 +452,13 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         return Verdict(TELL, "owner", "the owner approved this message")
     if args.get("needs_owner"):
         return Verdict(WAIT, args["needs_owner"], "the owner must decide this")
-    problem = unbacked_number(text, facts.products)
+    problem = unbacked_number(text, facts.products, facts.terms)
     if problem:
         return Verdict(WAIT, "R4", problem)
     problem = unbacked_claim(text)
     if not problem and args["purpose"] != "status":  # a status is what order_status shows; R12 checks it
-        problem = claims.beyond_evidence(text, facts.products, facts.theirs, person.get("company") or "") or quoted.misquoted(text, facts.wrote, facts.agreed)
+        ours = without_terms(text, facts.terms)
+        problem = claims.beyond_evidence(ours, facts.products, facts.theirs, person.get("company") or "") or quoted.misquoted(ours, facts.wrote, facts.agreed)
     if problem:
         return Verdict(WAIT, "R5", problem)
     ids = {e["id"] for p in facts.products.values() for e in p.get("evidence", [])}

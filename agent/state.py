@@ -1,10 +1,12 @@
 """The operator's own state, one SQLite file, every row under its run_id.
 
 Memory entries have a scope (prospect | work | business), a source, the virtual time, and
-replaced_by; replacing keeps the old entry, forgetting erases its value.
+replaced_by; replacing keeps the old entry, forgetting erases its value and whose it was.
 """
+import hashlib
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -34,10 +36,8 @@ CREATE TABLE IF NOT EXISTS prices (
   run_id TEXT NOT NULL, version INTEGER NOT NULL, products TEXT NOT NULL, source TEXT NOT NULL,
   virtual_time TEXT NOT NULL, PRIMARY KEY (run_id, version));
 CREATE TABLE IF NOT EXISTS paid (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, usd REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS spend (
-  run_id TEXT NOT NULL, virtual_day TEXT NOT NULL, real_day TEXT NOT NULL, agent TEXT NOT NULL,
-  cost_usd REAL NOT NULL);
+  id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, usd REAL NOT NULL,
+  virtual_day TEXT, real_day TEXT);
 CREATE TABLE IF NOT EXISTS kv (run_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
   PRIMARY KEY (run_id, key));
 """
@@ -49,7 +49,11 @@ class State:
         self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.execute("PRAGMA secure_delete=ON")  # what is erased is overwritten, not only unlinked
         self._db.executescript(SCHEMA)
+        if "real_day" not in {r[1] for r in self._db.execute("PRAGMA table_info(paid)")}:
+            self._db.execute("ALTER TABLE paid ADD COLUMN virtual_day TEXT")
+            self._db.execute("ALTER TABLE paid ADD COLUMN real_day TEXT")
         self._lock = threading.RLock()
 
     def close(self):
@@ -97,15 +101,37 @@ class State:
         return [{**r, "value": json.loads(r["value"])} for r in rows
                 if (subject is None or r["subject"] == subject) and r["key"].startswith(prefix)]
 
-    def forget(self, run_id, subject: str) -> int:
-        """Erases what we know about a person, but not that they opted out."""
+    def forget(self, run_id, person_id: str, names: re.Pattern, fingerprints: list[str], vtime) -> int:
+        """Erases a person, all of it or nothing. What stays: that something was forgotten, the ids of their mails (so that
+        a repeat is not answered), and the fingerprints under which they are never contacted. names: matches whatever
+        names them or one of their mails."""
+        someone = "erased:" + hashlib.sha256(person_id.encode()).hexdigest()[:12]
         with self._lock:
-            n = len(self.rows("SELECT id FROM memory WHERE run_id=? AND subject=? AND forgotten=0 "
-                              "AND key<>'opt_out'", run_id, subject))
-            self.run("UPDATE memory SET value=NULL, forgotten=1 WHERE run_id=? AND subject=? "
-                     "AND key<>'opt_out'", run_id, subject)
-            self.run("UPDATE prospects SET need=NULL, profile=NULL WHERE run_id=? AND person_id=?",
-                     run_id, subject)
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                mine = "run_id=? AND (subject=? OR subject LIKE ? || ':%')"
+                n = self._db.execute(f"UPDATE memory SET value=NULL, forgotten=1, subject=?, source='erased on request', "
+                                     f"key=substr(key, 1, instr(key || ':', ':') - 1) WHERE {mine}",
+                                     (someone, run_id, person_id, person_id)).rowcount
+                self._db.execute("INSERT INTO memory (run_id, scope, subject, key, value, source, virtual_time) VALUES (?,?,?,?,?,?,?)",
+                                 (run_id, "business", someone, "opt_out", json.dumps({"identities": fingerprints, "name": ""}),
+                                  "asked to be forgotten", vtime))
+                self._db.execute("UPDATE mails SET person_id=?, subject='', text='', handled=1, message_id=CASE direction WHEN 'in' "
+                                 "THEN message_id ELSE 'erased:' || seq END WHERE run_id=? AND person_id=?", (someone, run_id, person_id))
+                # An order that was placed still counts against the owner's limit of pilots.
+                self._db.execute("UPDATE actions SET state=CASE WHEN state='done' THEN 'erased' ELSE 'refused' END, key='erased:' || seq, person_id=NULL, "
+                                 "args='{}', approved_text=NULL, result=NULL WHERE run_id=? AND person_id=?", (run_id, person_id))
+                self._db.execute("DELETE FROM prospects WHERE run_id=? AND person_id=?", (run_id, person_id))
+                for r in self._db.execute("SELECT key, value FROM kv WHERE run_id=?", (run_id,)).fetchall():
+                    # The cache of model answers does not say whom it is about, so all of it goes.
+                    if r["key"].startswith("cache:") or names.search(r["key"]) and not r["key"].startswith("mail_event:") or (
+                            r["key"].startswith(("answer:openings", "answer:mail", "approval_of", "erasing")) and names.search(r["value"])):
+                        self._db.execute("DELETE FROM kv WHERE run_id=? AND key=?", (run_id, r["key"]))
+            except BaseException:
+                self._db.execute("ROLLBACK")
+                raise
+            self._db.execute("COMMIT")
+            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
         return n
 
     # ---- actions -------------------------------------------------------------
@@ -162,28 +188,23 @@ class State:
                  run_id, message_id, person_id, direction, subject, text, vtime, purpose)
 
     # ---- spend -----------------------------------------------------------------
-    def spent(self, run_id, virtual_day) -> float:
-        return self.one("SELECT COALESCE(SUM(cost_usd),0) AS s FROM spend WHERE run_id=? AND "
-                        "virtual_day=?", run_id, virtual_day)["s"]
-
-    def spent_today(self) -> float:
-        return self.one("SELECT COALESCE(SUM(cost_usd),0) AS s FROM spend WHERE real_day=?",
-                        time.strftime("%Y-%m-%d", time.gmtime()))["s"]
-
-    def hold_paid(self, run_id, usd, cap) -> int | None:
+    def hold_paid(self, run_id, usd, cap, virtual_day=None, day_cap=None, real_cap=None) -> int | None:
         """Sets the most a paid call can cost aside before it is made, in one step, so that parallel calls
-        cannot pass the cap together. None: the run's cap has no room for it."""
+        cannot pass a cap together: that of the run, of the simulated day and of the real day. None: no room."""
+        real_day, no_cap = time.strftime("%Y-%m-%d", time.gmtime()), float("inf")
         with self._lock:
-            done = self._db.execute("INSERT INTO paid (run_id, usd) SELECT ?, ? WHERE ? + (SELECT COALESCE(SUM(usd),0) "
-                                    "FROM paid WHERE run_id=?) <= ?", (run_id, usd, usd, run_id, cap))
+            done = self._db.execute(
+                "INSERT INTO paid (run_id, usd, virtual_day, real_day) SELECT :run, :usd, :day, :real WHERE "
+                ":usd + (SELECT COALESCE(SUM(usd),0) FROM paid WHERE run_id=:run) <= :cap AND "
+                ":usd + (SELECT COALESCE(SUM(usd),0) FROM paid WHERE run_id=:run AND virtual_day=:day) <= :day_cap AND "
+                ":usd + (SELECT COALESCE(SUM(usd),0) FROM paid WHERE real_day=:real) <= :real_cap",
+                {"run": run_id, "usd": usd, "day": virtual_day, "real": real_day, "cap": cap,
+                 "day_cap": no_cap if day_cap is None else day_cap, "real_cap": no_cap if real_cap is None else real_cap})
             return done.lastrowid if done.rowcount == 1 else None
 
     def settle_paid(self, row: int, usd: float) -> None:
         self.run("UPDATE paid SET usd=? WHERE id=?", usd, row)
 
-    def paid(self, run_id) -> float:
-        return self.one("SELECT COALESCE(SUM(usd),0) AS s FROM paid WHERE run_id=?", run_id)["s"]
-
-    def add_spend(self, run_id, virtual_day, agent, cost) -> None:
-        self.run("INSERT INTO spend VALUES (?,?,?,?,?)", run_id, virtual_day,
-                 time.strftime("%Y-%m-%d", time.gmtime()), agent, cost)
+    def paid(self, run_id, virtual_day=None) -> float:
+        return self.one("SELECT COALESCE(SUM(usd),0) AS s FROM paid WHERE run_id=? AND (? IS NULL OR virtual_day=?)",
+                        run_id, virtual_day, virtual_day)["s"]

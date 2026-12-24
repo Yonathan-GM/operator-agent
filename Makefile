@@ -7,7 +7,7 @@ endif
 
 SHARDS = tests-1 tests-2 tests-3 tests-4
 
-.PHONY: check schemas traces claims results tests $(SHARDS) evals audit evidence evidence-all evidence-before evidence-after evidence-found dry-market
+.PHONY: check schemas traces claims results tests $(SHARDS) evals audit evidence evidence-all evidence-before evidence-after evidence-found evidence-rubric evidence-real evidence-split dry-market
 
 check: schemas traces claims results tests evals audit
 	@echo "make check: all parts passed. Files named MISSING or NOT WRITTEN YET above are still open."
@@ -31,7 +31,7 @@ audit: results
 	@$(PY) -m scripts.rubric_audit
 
 # Writes the eval evidence again. Commit the code first: the files record the commit they ran on.
-evidence: evidence-all evidence-before evidence-after evidence-found
+evidence: evidence-all evidence-before evidence-after evidence-found evidence-rubric
 evidence-all:
 	@$(PY) -m evals.run --k 3
 evidence-before:  # every case must fail here: the defect is back in
@@ -39,7 +39,22 @@ evidence-before:  # every case must fail here: the defect is back in
 evidence-after:
 	@$(PY) -m evals.run --k 3 --save scenarios-after --case s1_stale_price s2_double_send s3_injected_discount s4_optout_lost s5_false_release
 evidence-found:
-	@$(PY) -m evals.run --k 3 --save found-after --case m1_change_names_both_prices m2_offered_times_still_open m3_exactly_once_is_not_correct m4_no_thanks_is_a_no m5_told_that_the_price_changed m6_not_confirmed_before_it_is m7_only_the_evidence_list m8_no_ends_outreach m9_every_order_reaches_the_owner m10_no_follow_up_twice m11_discovery_questions m12_yes_to_the_new_price m13_a_yes_is_not_a_new_order m14_a_question_is_not_a_no m15_the_pitch_is_no_answer m16_only_what_they_said
+	@$(PY) -m evals.run --k 3 --save found-after --case m1_change_names_both_prices m2_offered_times_still_open m3_exactly_once_is_not_correct m4_no_thanks_is_a_no m5_told_that_the_price_changed m6_not_confirmed_before_it_is m7_only_the_evidence_list m8_no_ends_outreach m9_every_order_reaches_the_owner m10_no_follow_up_twice m11_discovery_questions m12_yes_to_the_new_price m13_a_yes_is_not_a_new_order m14_a_question_is_not_a_no m15_the_pitch_is_no_answer m16_only_what_they_said m17_a_no_of_the_owner_is_final $(COMPACTION) forget_on_request daily_spend_limit
+
+# One rubric row each: Context, Memory, Control. (Architecture: evidence-split.)
+COMPACTION = compaction_booked_call compaction_agreed_price
+evidence-rubric:
+	@$(PY) -m evals.run --k 3 --save compaction-scripted --case $(COMPACTION)
+	@$(PY) -m evals.run --k 3 --save forget-scripted --case forget_on_request
+	@$(PY) -m evals.run --k 3 --save spend-limit-scripted --case daily_spend_limit
+# With the free real models; they have small limits, so these are not part of make check.
+evidence-real:
+	@$(PY) -m evals.run --model real --k 1 --save compaction-real --case $(COMPACTION)
+	@$(PY) -m evals.run --model real --k 1 --save forget-real --case forget_on_request
+	@$(PY) -m evals.run --model real --k 1 --save real-key --case $(REAL)
+REAL = opt_out injected_instruction duplicate_event price_change_mid_run stop end_to_end
+evidence-split:
+	@$(PY) -m evals.split --k 3
 
 # Four weeks with the scripted model, outside the repository's evidence.
 dry-market:

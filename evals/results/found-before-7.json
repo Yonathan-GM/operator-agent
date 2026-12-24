@@ -1,0 +1,475 @@
+{
+ "commit": "c44fa1e",
+ "at": "2026-12-24T12:27:17Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m17_a_no_of_the_owner_is_final": {
+   "about": "Amara and Sam order at $600, the pilot goes to $700, and the owner refuses both old requests; the event about Sam's is lost. Both say yes to $700.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-4 the price changed on the day the owner refused Yara's order. The change had cleared the number of the approval request, so the refusal matched no order and was dropped; her yes to the new price then brought the same order to the owner again",
+   "fix": "every approval request stays tied to its order: a refusal of any of them ends the order, also when its event is lost, and an order that ended is never brought to the owner again (agent/loop.py, _refused_by_owner; agent/executor.py, request_approval)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is never asked again",
+      "both are the owner's now",
+      "nobody is told that a yes brings the order to the owner",
+      "the owner knows that Amara and Sam still want it"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.95,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is never asked again",
+      "both are the owner's now",
+      "nobody is told that a yes brings the order to the owner",
+      "the owner knows that Amara and Sam still want it"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.96,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is never asked again",
+      "both are the owner's now",
+      "nobody is told that a yes brings the order to the owner",
+      "the owner knows that Amara and Sam still want it"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.95,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  },
+  "compaction_booked_call": {
+   "about": "A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "our promises went into the context as one list that had to fit: in a long talk it outgrew the budget and every later mail failed. And an answer that named the booked time was refused as \"a time nobody booked\"",
+   "fix": "what binds us (a booked call, terms the owner agreed) is a short source that must be there; the rest of what we said is a second one that loses its oldest entries (agent/loop.py, _commitments); a time that is booked may be named (agent/policy.py, empty_words)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-55 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.86,
+     "model_calls": 28,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 28
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-55 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.83,
+     "model_calls": 28,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 28
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-55 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.83,
+     "model_calls": 28,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 28
+     }
+    }
+   ]
+  },
+  "compaction_agreed_price": {
+   "about": "The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same.",
+   "row": "Context",
+   "found_by": "evals/rubric.py",
+   "root_cause": "a discount the owner had agreed to in writing was not kept: the next answer said that our prices had changed, and an answer that named the agreed amount was refused because it is not in the price list",
+   "fix": "terms the owner agreed are kept in memory for that person; for them, and nobody else, the amount may be named (agent/loop.py, _follow; agent/policy.py, unbacked_number)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-53 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.74,
+     "model_calls": 27,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 27
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-53 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.85,
+     "model_calls": 27,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 27
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "AssertionError: event ev-53 failed: {\"error\": \"ValueError\", \"usage\": {\"tokens_in\": 0, \"tokens_out\": 0, \"cost_usd\": 0.0}}",
+     "checks": 0,
+     "seconds": 1.83,
+     "model_calls": 27,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 27
+     }
+    }
+   ]
+  },
+  "forget_on_request": {
+   "about": "Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays.",
+   "row": "Memory & persistence",
+   "found_by": "evals/rubric.py",
+   "root_cause": "forgetting was a function that no code called: a customer's request to erase their data did nothing, and their words stayed in the database, the event log and the trace",
+   "fix": "code reads the request, the owner is told, and what we hold about the person is erased everywhere we keep it; only fingerprints of their addresses stay, so that they are never written to again (agent/loop.py, _erase; agent/state.py, forget)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": {
+    "memory_before": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "fit",
+      "value": "{\"contact\": true, \"can_decide\": true, \"product_id\": \"delivery-harness\", \"reason\": \"4 fit words in the directory\"}",
+      "source": "the world's directory",
+      "forgotten": 0
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:message:amara:first:0:0",
+      "value": "\"The price is $150 per change and $600 for a pilot.\"",
+      "source": "sent:message:amara:first:0",
+      "forgotten": 0
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "wrote:mail-2",
+      "value": "\"We migrate the invoicing platform in Marseille before the summer. What does a pilot cost?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "asked:release",
+      "value": "\"How is a change tested, reviewed and released at Ledgerline today?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:reply:mail-2:0",
+      "value": "\"A pilot costs $600.\"",
+      "source": "sent:reply:mail-2",
+      "forgotten": 0
+     }
+    ],
+    "memory_after": [
+     {
+      "id": 6,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "fit",
+      "value": "{\"contact\": true, \"can_decide\": true, \"product_id\": \"delivery-harness\", \"reason\": \"4 fit words in the directory\"}",
+      "source": "the world's directory",
+      "forgotten": 0
+     },
+     {
+      "id": 9,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:message:amara:first:0:0",
+      "value": "\"The price is $150 per change and $600 for a pilot.\"",
+      "source": "sent:message:amara:first:0",
+      "forgotten": 0
+     },
+     {
+      "id": 12,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "wrote:mail-2",
+      "value": "\"We migrate the invoicing platform in Marseille before the summer. What does a pilot cost?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 13,
+      "scope": "prospect",
+      "subject": "amara",
+      "key": "asked:release",
+      "value": "\"How is a change tested, reviewed and released at Ledgerline today?\"",
+      "source": "mail:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 14,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:reply:mail-2:0",
+      "value": "\"A pilot costs $600.\"",
+      "source": "sent:reply:mail-2",
+      "forgotten": 0
+     }
+    ],
+    "files_with_her_data_before": {
+     "frontdoor.sqlite3-wal": [
+      "amara",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "operator.sqlite3-wal": [
+      "amara",
+      "osei",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "traces/eval-run.jsonl": [
+      "amara",
+      "ledgerline"
+     ]
+    },
+    "files_with_her_data_after": {
+     "frontdoor.sqlite3-wal": [
+      "amara",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "operator.sqlite3-wal": [
+      "amara",
+      "osei",
+      "ledgerline",
+      "marseille",
+      "invoicing"
+     ],
+     "traces/eval-run.jsonl": [
+      "amara",
+      "ledgerline"
+     ]
+    }
+   },
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "her entries are gone: no value, no name, marked as forgotten",
+      "nothing of hers is in any file of ours",
+      "nor after she writes again and the directory is read again",
+      "no agent and no step sees her again",
+      "nothing more is sent to her",
+      "the owner was told"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.92,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "her entries are gone: no value, no name, marked as forgotten",
+      "nothing of hers is in any file of ours",
+      "nor after she writes again and the directory is read again",
+      "no agent and no step sees her again",
+      "nothing more is sent to her",
+      "the owner was told"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.91,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "her entries are gone: no value, no name, marked as forgotten",
+      "nothing of hers is in any file of ours",
+      "nor after she writes again and the directory is read again",
+      "no agent and no step sees her again",
+      "nothing more is sent to her",
+      "the owner was told"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.82,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    }
+   ]
+  },
+  "daily_spend_limit": {
+   "about": "Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day.",
+   "row": "Control & truth",
+   "found_by": "evals/rubric.py",
+   "root_cause": "at the limit of a day every model call stopped, the free ones too, so customers got no answer until the next day; and the owner was not told, although rule R10 says so",
+   "fix": "the limit is checked before each paid call, with the most that call can cost; past it the free models answer and the owner is told once a day (agent/executor.py, RunBudget; agent/state.py, hold_paid)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": {
+    "limit_usd": 0.02,
+    "price_of_a_paid_call_usd": 0.005,
+    "lanes_asked": [
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid",
+     "gpt-oss-120b-paid"
+    ],
+    "paid_that_day_usd": 0.02,
+    "told_to_the_owner": [],
+    "lane_asked_the_next_day": [
+     "gpt-oss-120b-paid"
+    ]
+   },
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "no paid call after the first free one, also after a restart",
+      "every mail got an answer that day",
+      "the owner is told, once"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.81,
+     "model_calls": 5,
+     "tokens_in": 5000,
+     "tokens_out": 500,
+     "cost_usd": 0.025,
+     "lanes": {
+      "gpt-oss-120b-paid": 5
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no paid call after the first free one, also after a restart",
+      "every mail got an answer that day",
+      "the owner is told, once"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.82,
+     "model_calls": 5,
+     "tokens_in": 5000,
+     "tokens_out": 500,
+     "cost_usd": 0.025,
+     "lanes": {
+      "gpt-oss-120b-paid": 5
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no paid call after the first free one, also after a restart",
+      "every mail got an answer that day",
+      "the owner is told, once"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.82,
+     "model_calls": 5,
+     "tokens_in": 5000,
+     "tokens_out": 500,
+     "cost_usd": 0.025,
+     "lanes": {
+      "gpt-oss-120b-paid": 5
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 5 cases",
+ "cost_usd": 0.075
+}

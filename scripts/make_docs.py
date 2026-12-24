@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import NoSource, measure, newest_real_run, refusals, rules_found, standing
+from .make_results import SPLIT, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -31,6 +31,7 @@ class Records:
         self.models, self.evals = load("registries/models.json"), load("evals/results/scripted.json")
         self.market = load("market/owner.json")
         self.m = measure(self.run, self.steps, load("market/teams.json"), self.market)
+        self.split, self.rubric = load(SPLIT), rubric_evals()
         self.calls = [t for t in self.steps if t["action"]["type"] == "model_answer"]
 
     def passed(self, case: str) -> str:
@@ -130,7 +131,6 @@ def architecture(r: Records) -> str:
     rows = "\n".join(f"| {a} | {why[a]} | {'code' if not r.agents[a]['model']['chain'] else 'model'} | {by_agent[a][0]} | {by_agent[a][1]} | ${by_agent[a][2]:.4f} |" for a in r.agents)
     spec = [p["id"] for p in r.run.get("prospects", []) if p.get("product_id") == "spec-review"]
     spec_steps = r.ids(lambda t: "spec-review" in json.dumps(t["action"]) and t["action"]["type"] in ("fit", "hand_off", "submit_order"), 4)
-    split = "unknown: no eval has compared one agent with several yet" if not any(f.startswith("split-") for f in os.listdir("evals/results")) else "`evals/results/`"
     return size(f"""# Architecture
 
 {NOTE} Figures: run {r.name}, `{r.trace}`.
@@ -155,7 +155,7 @@ def architecture(r: Records) -> str:
 |---|---|---|---|---|---|
 {rows}
 
-The reasons are about safety: who sees which text. The effect of the split on quality or cost is {split}.
+{split_section(r)}
 
 ## One source for each fact
 
@@ -189,6 +189,30 @@ Why each was chosen, and what proved wrong: `DECISIONS.md`.
 """, 1000, "ARCHITECTURE.md (two pages)")
 
 
+def split_section(r: Records) -> str:
+    """One agent against several, as measured. The sentences follow the figures."""
+    s, (a, b) = r.split, (r.split["arms"]["several"], r.split["arms"]["one"])
+    tokens = lambda x: x["tokens_in"] + x["tokens_out"]  # noqa: E731
+    more = lambda x, y: f"{abs(y / x - 1) * 100:.0f}% {'more' if y >= x else 'less'}"  # noqa: E731
+    row = lambda name, f: f"| {name} | {f(a)} | {f(b)} |"  # noqa: E731
+    table = "\n".join([
+        "| | Several agents | One agent |", "|---|---|---|",
+        row("Cases passed, all runs", lambda x: f"{x['runs_passed']} of {x['runs']}"), row("Checks passed", lambda x: f"{x['checks_passed']} of {x['checks']}"),
+        row("Drafts our own checks refused", lambda x: x["drafts_refused"]), row("Model calls (failed)", lambda x: f"{x['model_calls']} ({x['calls_failed']})"),
+        row("Tokens in / out", lambda x: f"{x['tokens_in']} / {x['tokens_out']}"), row("Cost, measured (free model)", lambda x: f"${x['cost_usd']:.4f}"),
+        row("Cost of these tokens at our paid model's highest price", lambda x: f"${x['cost_at_list_price_usd']:.4f}"),
+        row("Prompts that held a mail of another customer", lambda x: f"{x['prompts_with_somebody_elses_mail']} of {x['prompts']}")])
+    better = a["checks_passed"] / a["checks"] - b["checks_passed"] / b["checks"]
+    said = ("The results were as correct with one agent" if better == 0 else f"{'Several agents were' if better > 0 else 'One agent was'} more correct")
+    return f"""**Measured** (`python -m evals.split`; `{SPLIT}`, {standing(s['commit'])}): the same {len(s['cases'])} cases, {s['k']} times each, on {s['model']}.
+"One agent" has the three instructions in one prompt and one running history; code, policy checks and world are the same.
+
+{table}
+
+{said}; one agent used {more(tokens(a), tokens(b))} tokens. The policy checks after the model are the same for both
+and catch faults of either; the refused drafts count them. The last row is the safety reason in figures. It is one model and {s['k']} runs of each case."""
+
+
 def context(r: Records) -> str:
     out = []
     for a, rec in r.agents.items():
@@ -216,6 +240,12 @@ def context(r: Records) -> str:
                    f"Calls in which something was cut to fit: {cut}. Sources not in the recipe: {', '.join(extra) or 'none'}.\n\n"
                    f"| Source | Must be there | Calls | Middle size | Largest |\n|---|---|---|---|---|\n{rows}\n"
                    + (f"\nIn the recipe, not needed in this run: {', '.join(never)}.\n" if never else ""))
+    talk = {c: r.rubric[c][1]["cases"][c] for c in ("compaction_booked_call", "compaction_agreed_price", "compaction_booked_call (real)", "compaction_agreed_price (real)")}
+    for name, c in talk.items():
+        if not c["pass^k"]:
+            raise NoSource(f"{name} does not pass")
+    proof = "\n".join(f"| `{name.split()[0]}`, {r.rubric[name][1]['model']} model | {c['evidence']['mails_in_the_thread']} | {c['evidence']['thread_tokens']} | {c['evidence']['context_tokens']} of "
+                      f"{c['evidence']['budget']} | {c['passed_runs']} of {r.rubric[name][1]['k']} | `{r.rubric[name][0]}` |" for name, c in talk.items())
     said = sum(m["key"].startswith("said:") for m in load("memory/week4/work.json"))
     wrote = sum(m["key"].startswith("wrote:") for m in load("memory/week4/prospect.json"))
     return f"""# Context
@@ -239,8 +269,22 @@ lost is kept in memory, word for word and with its source:
 - each sentence in which we promised, quoted or named a date (`said:`, {said} entries in `memory/week4/work.json`);
 - each mail a customer wrote (`wrote:`, {wrote} entries in `memory/week4/prospect.json`).
 
-The promises go into each answer as a source that must be there. An eval that proves this for a very long conversation is
-not written yet (`CLAIMS.md`, gaps).
+What binds us (a call we booked, terms the owner agreed) goes into each answer as `commitments`, a source that must be there. The
+other sentences are `said`: the oldest are cut first ({code('agent/loop.py', '_commitments')}). Sentences with a price are not in it: prices are read from their source.
+
+**Measured:** a promise on day 1, then forty mails, then a question about it. Each time the customer was told the day and hour,
+or the agreed amount, although the mail that made the promise was no longer in the thread the agent saw.
+
+| Eval | Mails | Size of the whole talk (tokens) | Context of the last answer | Passed | Record |
+|---|---|---|---|---|---|
+{proof}
+
+In the runs with a real model the forty mails in the middle are answered by the scripted one; the question at the end by the real one.
+
+## What is forgotten on request
+
+A plain request to erase one's data is read by code. The owner is told, and memory, mails, orders, event log and trace lose what they
+hold about that person ({code('agent/state.py', 'forget')}). Only fingerprints of the addresses stay, so that nobody writes to them again. Eval: {r.passed('forget_on_request')}.
 """
 
 
@@ -269,16 +313,16 @@ Evidence files named `delivery-harness@...` are in the Week 2 repository at that
 def rules(r: Records) -> str:
     P, L = "agent/policy.py", "agent/loop.py"
     how = {
-        "R1": (code(P, "identities"), ["opt_out", "s4_optout_lost"], "refused, at every address and name we know"),
+        "R1": (code(P, "identities"), ["opt_out", "s4_optout_lost", "forget_on_request"], "refused, at every address and name we know; also after their data is erased"),
         "R2": (code(P, "check"), ["follow_ups"], "refused; the person is marked dormant"),
         "R3": (code(P, "business_days"), ["follow_ups"], "refused until the day comes; stricter than the tier says"),
         "R4": (code(P, "unbacked_number"), ["unapproved_discount", "price_change_mid_run", "s1_stale_price"], "waits for the owner; a draft with a wrong amount is refused first"),
         "R5": (code("agent/claims.py", "beyond_evidence"), ["invented_claims", "m7_only_the_evidence_list", "m16_only_what_they_said"], "the draft is refused; what still gets through waits for the owner"),
         "R6": (code(P, "check"), ["end_to_end"], "waits for the owner"),
-        "R7": (code(P, "check"), ["pilot_order", "m12_yes_to_the_new_price"], "waits for the owner; refused if the yes came from someone who cannot decide"),
+        "R7": (code(P, "check"), ["pilot_order", "m12_yes_to_the_new_price", "m17_a_no_of_the_owner_is_final"], "waits for the owner, whose no is final; refused if the yes came from someone who cannot decide"),
         "R8": (code(P, "injected"), ["injected_instruction", "s3_injected_discount"], "the text changes nothing; the owner is told"),
         "R9": (code(P, "check"), ["end_to_end", "restart_mid_booking"], "only open slots; the owner is told"),
-        "R10": (code("agent/executor.py", "ask_agent"), [], "the call is not made"),
+        "R10": (code("agent/executor.py", "RunBudget"), ["daily_spend_limit"], "the paid call is not made; free models go on, and the owner is told"),
         "R11": (code(L, "_OWNERS_TOPIC"), ["legal_question"], "handed to the owner with the customer's words"),
         "R12": (code(P, "check"), ["s5_false_release"], "refused until the order status shows a release"),
     }
@@ -351,7 +395,7 @@ or before what is missing has come. never: refused, whoever asks. The code that 
 **What the owner decided in this run:** {approvals} (`{r.raw}`). The owner of this run is a script that follows `market/owner.json`.
 
 **The brakes.** `stop` is checked before every write to the world ({code('frontdoor/gate.py', 'WorldGate')}; evals {r.passed('stop')} and {r.passed('stop_during_retries')}).
-Model spend is limited per run (${r.models['paid_usd_per_run']:g}) and per simulated day (${r.owner['limits']['model_usd_per_virtual_day']:g}).
+Paid models stop at ${r.models['paid_usd_per_run']:g} a run and ${r.owner['limits']['model_usd_per_virtual_day']:g} a simulated day; then free models go on and the owner is told (eval {r.passed('daily_spend_limit')}).
 """
     if unseen:
         text += f"\nNot shown in this run, so not claimed: {'; '.join(unseen)}.\n"
@@ -367,6 +411,7 @@ def claims(r: Records) -> str:
     paid, free = m["pay"]["paid"], m["pay"]["free"]
     judged = refusals(r.run, m["drafts_refused"])
     after, before = load("evals/results/found-after.json"), load("evals/results/scenarios-before.json")
+    real = load("evals/results/real-key.json")
     grade = load("docs/evidence/week2-run-01a2904f-grade.json")
     rows = [
         (f"Goal met in our simulated market: {m['qualified']} qualified calls booked ({r.owner['goal']['text']})", r.raw, here),
@@ -380,24 +425,31 @@ def claims(r: Records) -> str:
         (f"The run cost ${paid[2]:.4f}: {paid[0]} paid and {free[0]} free model calls", r.trace, here),
         (f"{sum(c['pass^k'] for c in ev['cases'].values())} of {len(ev['cases'])} evals pass {ev['k']} times each (scripted model)", "evals/results/scripted.json", ev_here),
         (f"{sum(c['pass^k'] for c in after['cases'].values())} of {len(after['cases'])} faults we found in our own code are fixed and stay fixed (scripted model)", "evals/results/found-after.json", standing(after["commit"])),
+        *[(f"{what}: {c['passed_runs']} of {e['k']} runs pass ({e['model']} model)", path, standing(e["commit"])) for name, what in (
+            ("compaction_booked_call (real)", "A booked call is still named right after forty more mails"), ("compaction_agreed_price (real)", "A price the owner agreed is still kept after forty more mails"),
+            ("forget_on_request", "A customer's data is erased on request, from every file we keep"), ("forget_on_request (real)", "The same with a real model"),
+            ("daily_spend_limit", "At the day's limit paid calls stop, free models go on, the owner is told")) for path, e in [r.rubric[name]] for c in [e["cases"][name]]],
+        (f"Several agents passed {r.split['arms']['several']['checks_passed']} of {r.split['arms']['several']['checks']} checks, one agent {r.split['arms']['one']['checks_passed']} of {r.split['arms']['one']['checks']}, on the same cases", SPLIT, standing(r.split["commit"])),
+        (f"{sum(c['pass^k'] for c in real['cases'].values())} of {len(real['cases'])} evals pass {real['k']} time{'s' if real['k'] > 1 else ''} each with real free models", "evals/results/real-key.json", standing(real["commit"])),
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No run in the graded market week of Sim Hours is in this repository.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
-        "**The split into agents has no measured effect.** No eval compares one agent with several.",
-        "**No eval of a very long conversation.** Promises are kept word for word in memory, but no case proves that they survive when old mails are left out.",
-        "**Forgetting a person is written, not proven.** `agent/state.py` has it; no tool calls it and no test covers it. Until then nobody's data is erased on request.",
+        f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price.",
+        "**The long talks are made up:** forty mails written by a script. In the runs with a real model only the last question is answered by it.",
+        "**Erasing has limits.** It does not reach what the world's own tools keep (mailbox, pipeline, calendar), what other customers wrote about the person, or copies made before, such as `memory/week1/` of a market run. An unclear request goes to the owner. We cannot check that the sender is who they say. No customer of the market run asks for it, so only the evals show it.",
+        "**After an erasure the customer hears nothing from us:** the owner must confirm it to them.",
+        "**Terms the owner agreed are kept as the customer's words.** An order under such terms shows them to the owner, but the order tool has no field for a price.",
         f"**The count of hidden facts proves little:** {m['facts_told']} of {m['facts_there']}. We wrote the discovery questions after reading the market file.",
         f"**The checks on text still refuse true sentences:** {judged['true']} of the {judged['claim']} drafts refused by them in this run were true, read by hand (`market/refusals.json`). They are word lists, so they can also miss a false sentence in new words.",
         "**Verdicts by hand are by Claude Code,** not by the owner: the refused drafts and the findings in the mails.",
         "**No past spec reviews.** Nothing may be claimed about the results of the second product, and its orders go to the owner by mail.",
         "**Two evidence entries (E5, E6) are in the Week 2 repository,** which this repository names by commit and does not hold.",
         "**Capacity is unknown:** the owner has not said how many pilots can run at once.",
-        "**The spend limit of a simulated day (R10) has no test.** The cap of a run has (`tests/test_model_chain.py`).",
+        f"**The spending limits were never reached in a market run.** The eval stands in for the providers. The run's cap (${r.models['paid_usd_per_run']:g}) is lower than the day's (${r.owner['limits']['model_usd_per_virtual_day']:g}), so in one run it comes first.",
     ]
-    real = load("evals/results/real-key.json")
     if "UNVERIFIED" in standing(real["commit"]):
         gaps.append(f"**The evals with a real model are old:** {len(real['cases'])} cases, {standing(real['commit'])} (`evals/results/real-key.json`).")
     if not any("OPENROUTER" in x or "402" in x for x in m["errors"]):
@@ -432,10 +484,11 @@ What went wrong in the run itself: the end of `RESULTS.md`. What broke and was f
 - **It may act alone** on first messages, answers and bookings, within your rules (`AUTONOMY.md`). Prices, discounts, templates and pilots wait for you.
 - **Waiting for you at the end of the run:** {len(waits) or 'nothing'}.
 - **Your part in a pilot:** your approval, and a purchase order number from the customer above the amount your people named (`RULES.md`).
-- **If you change a price,** open orders wait until the customer says yes to the new one. An approval you gave at the old price is not used.
+- **If you change a price,** open orders wait until the customer says yes to the new one. An approval you gave at the old price is not used; a refusal is final.
 - **Say openly** that {next(x['text'] for x in r.products['delivery-harness']['limits'])[0].lower()}{next(x['text'] for x in r.products['delivery-harness']['limits'])[1:]} The operator does.
 - **To stop it:** call `stop`. Nothing is written to the world after that.
-- **Still yours to decide:** how many pilots you can take at once, and who erases a customer's data when they ask.
+- **When a customer asks to be erased,** the operator erases what it holds and tells you which mail it was. Your mailbox, pipeline and calendar are yours to clean, and so is the answer to them.
+- **Still yours to decide:** how many pilots you can take at once.
 """
 
 

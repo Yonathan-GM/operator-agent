@@ -20,6 +20,7 @@ class Rig:
         self.year = str(int(time.time()))[:6]  # wall time in seconds, as it would show up in a key
         self.start = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)  # a Monday
         self.day, self.n = 0, itertools.count(1)
+        self.evidence = None  # what a case wants to keep in the results file
         self._boot()
 
     def _boot(self):

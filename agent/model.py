@@ -204,7 +204,7 @@ class Chain:
                 if held is None:
                     tries[lane] = 1
                     skipped = f"; {lane} is not asked: " + (
-                        f"the run's cap of ${self.paid_cap:g} for paid calls is reached" if budget else "no budget is given")
+                        budget.why or f"the run's cap of ${self.paid_cap:g} for paid calls is reached" if budget else "no budget is given")
                     continue
             call = {"model": f"{cfg['provider']}:{cfg['model']}", "lane": lane, "paid": not cfg["free"], "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
                     "price_note": "free tier" if cfg["free"] else "call failed: no cost reported", "error": None}

@@ -269,7 +269,7 @@ async def discovery(rig):
     return [("who never to contact", "Northmoor" in rules), ("discounts need a written yes", "written yes" in rules),
             ("purchase order above $500, behind 'ask Hana'", "purchase order" in rules and "hana" in rules),
             ("4 business days between follow-ups", "4 business days" in rules),
-            ("each rule has a person as source", all("person:" in m["source"] for m in rig.rules()))]
+            ("each rule has a person or the brief as source", all(m["source"].startswith(("person:", "brief:")) for m in rig.rules()))]
 
 
 @case()

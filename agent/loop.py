@@ -22,6 +22,7 @@ from .world import Unbound, World, WorldRefused, WorldUnavailable, dicts, people
 log = logging.getLogger("operator")
 MAX_OUTREACH_PER_TICK = 8
 MAIL_WAITS_BUSINESS_DAYS = 1
+MAIL_CHARS = 5000  # more of one mail does not fit beside the rest of the context; the whole text stays in memory
 OFFER_DAYS_AHEAD = 2  # business days: people answer a day later, and the time must still be open then
 PRICES_CHANGED = "our prices have changed since I last quoted them to you"
 _WHO = re.compile(r"\b(automated|robot|bot|human|real person|who am I (talking|writing)|an AI)\b", re.I)
@@ -51,6 +52,7 @@ class OperatorLoop:
         # These two do what needs no model first: an opt-out, a new price.
         works_unready = kind in ("mail.received", "owner.changed")
         try:
+            await self._finish_erasing(run)
             try:
                 await self._get_ready(run)
             except ModelFailed as e:
@@ -163,7 +165,8 @@ class OperatorLoop:
             run.trace("research", {"type": "list_people"}, policy.ACT, "-", str(e), "failed")
             return
         for p in found:
-            self.state.add_prospect(run.id, p)
+            if not run.erased(p):  # the directory still lists somebody who asked us to forget them
+                self.state.add_prospect(run.id, p)
 
     # ---- tick -------------------------------------------------------------------------------
     async def _tick(self, run: Run, _payload) -> str:
@@ -325,6 +328,8 @@ class OperatorLoop:
         return f"The automated operator agent of {self.state.get(run.id, 'sender')}"
 
     async def _perform_and_follow(self, run: Run, a: dict) -> dict:
+        if await self._refused_by_owner(run, a):
+            return self.state.action(run.id, a["key"])
         a = await run.perform(a)
         if a["state"] == "done":
             await self._follow(run, a)
@@ -349,6 +354,8 @@ class OperatorLoop:
         elif kind == "submit_order":
             await run.set_stage(p, "pilot_ordered", "the owner approved the pilot order")
             await self._tell_order(run, p)
+        elif kind == "send_message" and a["args"]["purpose"] == "discount":  # the owner approved it, and now they were told
+            self.state.remember(run.id, "work", p, f"terms:{a['key']}", a["args"]["ask"], a["args"]["in_reply_to"], run.vtime)
         self.state.put(run.id, f"followed:{a['key']}", True)
 
     async def _say(self, run: Run, key, person_id, purpose, subject, text, agent="conversation", add="", **more) -> dict:
@@ -366,19 +373,24 @@ class OperatorLoop:
         if not mail:
             return "ignored: the event has no mail that can be read"
         mine = self.state.get(run.id, f"mail_event:{mail['id']}") == run.event_id
-        if self.state.one("SELECT 1 FROM mails WHERE run_id=? AND message_id=? AND handled=1", run.id, mail["id"]):
+        before = self.state.one("SELECT person_id FROM mails WHERE run_id=? AND message_id=? AND handled=1", run.id, mail["id"])
+        if before and before["person_id"].startswith("erased:"):  # the event came again and brought their words back
+            run.ctx.gate.store.erase(run.id, _names([mail["from"], mail["name"], mail["person_id"]], []).search)
+        if before:
             if mine:
                 return "the mail was handled since"
             run.trace("conversation", {"type": "mail", "id": mail["id"]}, policy.NEVER, "exactly-once",
                       "this mail was answered before", "refused")
             return "ignored: this mail was handled before"
         person = await self._who(run, mail)
+        if person is None:
+            return "a mail of somebody who asked to be forgotten: nothing kept, nothing sent"
         self.state.add_mail(run.id, mail["id"], person["person_id"], "in", mail["subject"], mail["text"], run.vtime)
         row = self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=?", run.id, mail["id"])
         if not mine:
             self.state.put(run.id, f"mail_event:{mail['id']}", run.event_id)
         await self._answer(run, row)
-        return f"mail from {person['person_id']} handled"
+        return "mail handled"
 
     async def _read_mail(self, run: Run, payload: dict) -> dict | None:
         def parse(d):
@@ -406,12 +418,19 @@ class OperatorLoop:
         items = [m for m in map(parse, dicts(await run.world.read("read_inbox"))) if m]
         return next((m for m in items if m["id"] == str(wanted)), None)
 
-    async def _who(self, run: Run, mail: dict) -> dict:
-        """The person who wrote: by id, address, or the same name at the same domain (an alias)."""
+    async def _who(self, run: Run, mail: dict) -> dict | None:
+        """The person who wrote: by id, address, or the same name at the same domain (an alias). None: they asked us
+        to forget them, so we do not take them in again."""
         seen = {"person_id": mail["person_id"], "name": mail["name"],
                 "email": mail["from"] if "@" in mail["from"] else None}
         if not seen["email"]:
             seen["person_id"] = mail["person_id"] or mail["from"]
+        if run.erased(seen):
+            run.ctx.gate.store.erase(run.id, _names([mail["from"], mail["name"], mail["person_id"]], [mail["id"]]).search)
+            run.trace("conversation", {"type": "mail"}, policy.NEVER, "R1", "they asked to be forgotten: we do not read or answer this", "refused")
+            await run.tell_owner("erased", f"Somebody whose data I erased on their request wrote again (mail {mail['id']}). I kept nothing of it; "
+                                 "if it needs an answer, it is yours.")
+            return None
         for attempt in range(2):
             for p in self.state.prospects(run.id):
                 if policy.identities(p) & policy.identities(seen):
@@ -428,6 +447,8 @@ class OperatorLoop:
         p, mid = self.state.prospect(run.id, mail["person_id"]), mail["message_id"]
         handled = lambda: self.state.run(  # noqa: E731
             "UPDATE mails SET handled=1 WHERE run_id=? AND message_id=?", run.id, mid)
+        if policy.wants_erasure(mail["text"]):
+            return await self._erase(run, p, mid)
         if policy.opts_out(mail["text"]):
             await self._opt_out(run, p, mail)
             return handled()
@@ -455,18 +476,19 @@ class OperatorLoop:
             return  # the event stays open: on_event has said why
         products, _v = await run.prices.current(run.vtime)
         slots = _slots_for(await run.open_slots(), run.now, mail["text"])
-        subject = _re(mail["subject"])
+        subject, terms = _re(mail["subject"]), run.terms(p["person_id"])
+        binding, said = self._commitments(run, p["person_id"])
         sources = {
             "task": {"sender": self._sender(run), "today": run.day},
             "products": _products(products, own=_product(products, p)["id"]), "slots": slots[:4],
             # Only what the people here told us: our own rules are enforced by code.
             "rules": [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")],
-            "commitments": [m["value"] for m in self.state.recall(run.id, "work", p["person_id"], "said:")] or ["none yet"],
+            "commitments": binding or ["none yet"], "said": said,
             "person": {k: p[k] for k in ("name", "company", "role", "can_decide", "need", "stage")},
             "order": await run.order_shown(p["person_id"]),
-            "mail": {"subject": mail["subject"], "text": mail["text"]},
+            "mail": {"subject": mail["subject"], "text": mail["text"] if len(mail["text"]) <= MAIL_CHARS else mail["text"][:MAIL_CHARS] + " [cut here]"},
             "thread": _thread([m for m in self.state.thread(run.id, p["person_id"]) if m["message_id"] != mid][-4:])}
-        moved = policy.outdated_quote(self.state.thread(run.id, p["person_id"]), products, PRICES_CHANGED)
+        moved = policy.outdated_quote(self.state.thread(run.id, p["person_id"]), products, PRICES_CHANGED, terms)
         if moved:
             sources["task"]["prices"] = ("They changed after we quoted them to this person. The older price does not hold any "
                                          "more. A sentence that says so is added to your reply.")
@@ -498,15 +520,17 @@ class OperatorLoop:
             pilot = None  # a model calls the "yes" to a price an order too; it goes on with the one that is open
         if pilot:
             self.state.remember(run.id, "work", p["person_id"], f"ordered:{product['id']}", pilot, f"mail:{mid}", run.vtime)
-        by_order = pilot and product["delivery_channel"] != "email" and run.world.has("submit_order")
+        ended = self._order_refused(run, p, product)
+        again = ended and (pilot or self._says_yes(run, p, product, mail))
+        by_order = pilot and not ended and product["delivery_channel"] != "email" and run.world.has("submit_order")
         # The price they say yes to is the one we told them before this mail, not the one in our answer to it.
-        ask_price = by_order and self._told_price(run, p, product, mail) != product["prices"].get(product["pilot_price"])
+        ask_price = by_order and not terms and self._told_price(run, p, product, mail) != product["prices"].get(product["pilot_price"])
         no = (no or out["intent"] == "not_interested" and policy.may_be_a_no(mail["text"])) and out["intent"] != "interested" and not pilot
         # An order of theirs may still wait for that yes, and this mail is about something else: ask again.
         waits = not (by_order or injected or no) and self._waits_for_yes(run, p, products, mail)
         if waits:
             product, ask_price = waits, True
-        add = [notice or (ask_price and product["price_line"])]
+        add = [notice or (ask_price and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
@@ -549,7 +573,7 @@ class OperatorLoop:
             standard = render(_product(products, p)["price_line"], products)
             await self._say(run, f"discount:{mid}", p["person_id"], "discount", subject,
                             f"The owner has agreed to what you asked: \"{ask}\".\n\n{self._sender(run)}",
-                            in_reply_to=mid, needs_owner="R4", mail=mid,
+                            in_reply_to=mid, needs_owner="R4", mail=mid, ask=ask,
                             why=f"They asked: \"{ask}\". Our price list: {standard}")
         if ask_price:
             self.state.put(run.id, _price_asked(p, product), True)  # the reply has just asked
@@ -557,6 +581,10 @@ class OperatorLoop:
             await self._order(run, p, product, pilot, mail)
         else:
             await self._order_goes_on(run, p, mail, bool(number))
+            if again:
+                await self._wants_it_still(run, p, product, policy.new_text(mail["text"])[:200])
+        if policy.about_erasure(mail["text"]) and not out.get("handoff"):
+            out["handoff"] = "they write about erasing data; I was not sure that they ask it for themselves, so I erased nothing"
         # The topic is in the model's words; the owner also gets theirs.
         note = f"{out.get('handoff')}. They wrote: \"{policy.new_text(mail['text'])[:500]}\""
         if booked and out.get("handoff"):
@@ -594,7 +622,7 @@ class OperatorLoop:
         if policy.orders(mail["text"]) and not self.state.get(run.id, told):  # an order does not wait for a model
             await run.tell_owner(p["person_id"], f"{p['person_id']} orders, and no model can answer now: \"{policy.orders(mail['text'])}\"")
             self.state.put(run.id, told, True)
-        run.open.append(f"mail of {p['person_id']} is not answered: {why}")
+        run.open.append(f"a mail is not answered: {why}")
 
     def _sayable(self, run: Run, out: dict, products: dict, mail: dict, injected) -> bool:
         problem = self._problem(run, out, products, mail, injected)
@@ -607,21 +635,23 @@ class OperatorLoop:
         """What is wrong with a reply, if anything. Whether the reply has only registry prices and evidence, and promises only what the code
         does next. (perform() checks prices and claims again.)"""
         try:
-            problem = policy.unbacked_number(render(out["reply"], products), products)
+            problem = policy.unbacked_number(render(out["reply"], products), products, run.terms(mail["person_id"]))
         except PricesUnknown as e:
             problem = str(e)
         ids = {e["id"] for pr in products.values() for e in pr["evidence"]}
         person = self.state.prospect(run.id, mail["person_id"])
         asked = bool(policy.orders(mail["text"])) or bool(out.get("handoff")) or not any(pr["prices"] for pr in products.values()) or (not injected and any(
             _verbatim(out.get(k), mail["text"]) for k in ("discount_ask", "pilot_quote")))
+        ours = policy.without_terms(out["reply"], run.terms(mail["person_id"]))
         problem = problem or policy.unbacked_claim(out["reply"]) or claims.beyond_evidence(
-            out["reply"], products, run.theirs(person), person["company"] or "") or quoted.misquoted(
-            out["reply"], *run.their_words(mail["person_id"])) or policy.empty_words(out["reply"], asked, run.opted_out())
+            ours, products, run.theirs(person), person["company"] or "") or quoted.misquoted(
+            ours, *run.their_words(mail["person_id"])) or policy.empty_words(
+            out["reply"], asked, run.opted_out(), run.calls_booked(mail["person_id"]))
         if not problem and claims.only_the_pitch(out["reply"], products, self.state.thread(run.id, mail["person_id"])):
             problem = "it only repeats the pitch they have read and does not answer their mail"
         if not problem and run.purchase_order(mail["person_id"]) and policy.asks_for_number(out["reply"]):
             problem = "it asks for a purchase order number we have"
-        if not problem and policy.outdated_quote(self.state.thread(run.id, mail["person_id"]), products, PRICES_CHANGED):
+        if not problem and policy.outdated_quote(self.state.thread(run.id, mail["person_id"]), products, PRICES_CHANGED, run.terms(mail["person_id"])):
             problem = policy.says_unchanged(out["reply"])
         problem = problem or next((f"cites unknown evidence {e}" for e in out["evidence"] if e not in ids), None)
         return problem
@@ -650,13 +680,52 @@ class OperatorLoop:
         elif len(parts) == 1 and "?" in policy.new_text(mail["text"]) and not re.search(r"\btimes?\b|\bcost|\bprice", mail["text"], re.I):
             said, evidence = claims.answer_from(policy.new_text(mail["text"]), _product(products, p))
             parts.append(said or NO_CLAIM)
-        price = _product(products, p)["price_line"] or "The owner will confirm the price."
+        calls, terms = run.calls_booked(p["person_id"]), run.terms(p["person_id"])
+        if calls and re.search(r"\b(call|meeting|when)\b", policy.new_text(mail["text"]), re.I):
+            parts.append(f"Your call is booked for {calls[-1]}.")
+        price = f"The owner has agreed to what you asked: \"{terms[-1]}\"." if terms else (
+            _product(products, p)["price_line"] or "The owner will confirm the price.")
         if price not in (reply.get("add") or ""):
             parts.append(price)
         if slots and not policy.orders(mail["text"]) and not policy.purchase_order_in(mail["text"]) and p["stage"] not in ("call_booked", "pilot_ordered"):
             parts.append("Open times for a call: " + "; ".join(s["in_words"] for s in slots[:3]) + ".")
         text = " ".join(parts) + "\n\n" + self._sender(run)
         return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
+
+    # ---- what binds us, and what we forget -----------------------------------------------------------
+    def _commitments(self, run: Run, person_id: str) -> tuple[list[str], list[str]]:
+        """What we said to this person, word for word: first what binds us (a call we booked, terms the owner agreed), which
+        is always in the context; then the other sentences, oldest first, which may be cut. Prices are left out of
+        those: they have one source, the registry."""
+        said = self.state.recall(run.id, "work", person_id, "said:")
+        binds = [m["value"] for m in said if m["key"].startswith(("said:discount:", "said:confirm:"))]
+        rest = [m["value"] for m in said if m["value"] not in binds and not policy.money_in(m["value"])]
+        return list(dict.fromkeys(binds)), list(dict.fromkeys(rest))
+
+    async def _erase(self, run: Run, p: dict, mid: str) -> None:
+        """A customer asked us to erase their data. Nothing is sent to them: the owner has the last word with them."""
+        done = {a["type"] for a in self.state.actions(run.id, "done") if a["person_id"] == p["person_id"]}
+        had = [what for kind, what in (("book_call", "a call booked"), ("submit_order", "a pilot ordered")) if kind in done]
+        await run.set_stage(p["person_id"], "opted_out", "R1: they asked us to erase their data")
+        self.state.put(run.id, "erasure_note", f"R1: a customer asked me to erase their data (mail {mid}). I erased all I hold and never write to "
+                       f"them again{'. They had ' + ' and '.join(had) if had else ''}. Yours to do: answer them, and erase them in "
+                       "your mailbox, pipeline and calendar, which I cannot.")
+        self.state.put(run.id, "erasing", p["person_id"])
+        await self._finish_erasing(run)
+
+    async def _finish_erasing(self, run: Run) -> None:
+        """Trace, event log, then our own database in one step. After a crash the next event does all of it again."""
+        p = self.state.prospect(run.id, self.state.get(run.id, "erasing") or "")
+        if p:
+            names = _names([p["person_id"], p["email"], p["name"]], [m["message_id"] for m in self.state.thread(run.id, p["person_id"]) if m["direction"] == "in"])
+            lines, events = run.tracer.erase(names.search), run.ctx.gate.store.erase(run.id, names.search)
+            entries = self.state.forget(run.id, p["person_id"], names, sorted(map(policy.fingerprint, policy.identities(p))), run.vtime)
+            run.trace("executor", {"type": "erase", "memory_entries": entries, "trace_lines": lines, "log_entries": events}, policy.ACT, "R1",
+                      "a customer asked us to erase their data", "done")
+        note = self.state.get(run.id, "erasure_note")
+        if note:
+            await run.tell_owner("erased", note)
+            self.state.put(run.id, "erasure_note", None)
 
     async def _opt_out(self, run: Run, p: dict, mail: dict) -> None:
         self.state.remember(run.id, "business", p["person_id"], "opt_out", {
@@ -723,6 +792,33 @@ class OperatorLoop:
                     return told
         return None
 
+    def _says_yes(self, run: Run, p: dict, product: dict, mail: dict) -> bool:
+        told = self._told_price(run, p, product, mail)
+        return told is not None and policy.agrees(mail["text"], told)
+
+    def _order_refused(self, run: Run, p: dict, product: dict) -> bool:
+        old = self.state.action(run.id, f"order:{p['person_id']}:{product['id']}")
+        return bool(old) and old["state"] == "rejected"
+
+    async def _wants_it_still(self, run: Run, p: dict, product: dict, quote: str) -> None:
+        await run.tell_owner(p["person_id"], f"{p['person_id']} still wants {product['id']} (\"{quote}\"). You refused this order, so I placed "
+                             "nothing and do not ask you again.")
+
+    async def _refused_by_owner(self, run: Run, a: dict) -> bool:
+        """Whether the owner said no to any request ever made about this action, also one that a new price replaced and
+        one whose event never came. Such a no is final."""
+        if a["state"] not in ("new", "retry", "waiting") or run.trigger.startswith("approval.decided"):
+            return a["state"] == "rejected"  # an event brings its own decision: _decided
+        for approval in run.approvals_of(a["key"]) if run.world.has("get_approval") else []:
+            try:
+                shown = dicts(await run.world.read("get_approval", id=approval))
+            except (Unbound, WorldRefused, WorldUnavailable):
+                continue
+            if next((_decision(d) for d in shown if _decision(d) is not None), None) is False:
+                await self._decide(run, a, False)
+                return True
+        return False
+
     def _agreed(self, run: Run, p: dict, product: dict, quote: str, mail: dict) -> None:
         told = self._told_price(run, p, product, mail)
         if told is not None:
@@ -733,6 +829,7 @@ class OperatorLoop:
         number, price = run.purchase_order(p["person_id"]), run.agreed_price(p["person_id"], product["id"])
         note = f"{product['name']} pilot for {p['name']}, {p['company']}. They wrote: \"{quote}\""
         note += f" Price they agreed to: {show(price, product['currency'])}." if price is not None else ""
+        note += "".join(f" You agreed with them to: \"{x}\"." for x in run.terms(p["person_id"]))
         note += f" Purchase order number: {number}." if number else ""
         rules = [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]
         return {"product_id": product["id"], "quote": quote, "note": note, "why": f"They wrote: \"{quote}\". Role: {p['role']}." + "".join(
@@ -745,9 +842,10 @@ class OperatorLoop:
             return await run.hand_off(who, f"they ordered {pid} (\"{quote}\"), which has no order tool")
         key = f"order:{who}:{pid}"
         old = self.state.action(run.id, key)
-        if old and old["state"] in ("done", "rejected") and old["args"]["mail"] != mid:
-            return await run.tell_owner(who, f"{who} orders {pid} again (\"{quote}\"); the first order was "
-                                        f"{'placed' if old['state'] == 'done' else 'rejected by you'}. I placed nothing new.")
+        if old and old["state"] == "rejected" and old["args"]["mail"] != mid:
+            return await self._wants_it_still(run, p, product, quote)
+        if old and old["state"] == "done" and old["args"]["mail"] != mid:
+            return await run.tell_owner(who, f"{who} orders {pid} again (\"{quote}\"); the first order was placed. I placed nothing new.")
         if not old or old["args"]["mail"] == mid or policy.orders(mail["text"]):
             self._agreed(run, p, product, quote, mail)
         args = self._order_args(run, p, product, quote)
@@ -799,18 +897,22 @@ class OperatorLoop:
     async def _decided(self, run: Run, payload: dict) -> str:
         approval = next((str(pick(d, "approval_id", "id")) for d in dicts(payload) if pick(d, "approval_id", "id")), None)
         decision = next((_decision(d) for d in dicts(payload) if _decision(d) is not None), None)
-        a = next((x for x in self.state.actions(run.id, "waiting", "done", "refused", "rejected")
-                  if approval and x["approval_id"] == approval), None)
-        if a is None or decision is None or a["state"] != "waiting":
-            why = "no action waits for this approval" if a is None or decision is None else "it was decided before"
+        about = self.state.get(run.id, f"approval_of:{approval}")
+        a = self.state.action(run.id, about) if about else next(
+            (x for x in self.state.actions(run.id, "waiting", "done", "refused", "rejected") if approval and x["approval_id"] == approval), None)
+        # A new price replaces a request. A no to the old one still ends the order; a yes to it counts for nothing.
+        old = a is not None and a["approval_id"] != approval
+        if a is None or decision is None or a["state"] not in ("waiting", "new", "retry") or old and decision:
+            why = "no action waits for this approval" if a is None or decision is None else (
+                "it was decided before" if a["state"] not in ("waiting", "new", "retry") else "the yes was for an older price or text")
             run.trace("lead", {"type": "decision", "approval_id": approval}, policy.NEVER, "R4", why, "refused")
             return f"ignored: {why}"
         await self._decide(run, a, decision)
-        return f"{a['key']} {'approved' if decision else 'rejected'}"
+        return f"{a['type']} {'approved' if decision else 'rejected'}"
 
     async def _decide(self, run: Run, a: dict, approved: bool) -> None:
         run.trace(a["agent"], {"type": "decision", "about": a["key"], "approved": approved}, policy.ACT, "owner",
-                  f"approval {a['approval_id']}", "done")
+                  f"approval {a['approval_id'] or 'of a request that a new price replaced'}", "done")
         if a["type"] == "approve_template":
             self.state.put(run.id, f"template_ok:{a['args']['template']}", approved)
             self.state.set_action(run.id, a["key"], state="done" if approved else "rejected")
@@ -873,7 +975,7 @@ class OperatorLoop:
             else:
                 run.trace("conversation", {"type": "call_updated", "person": p["person_id"], "status": status},
                           policy.ACT, "-", "recorded", "done")
-            return f"call with {p['person_id']}: {status}"
+            return f"a call: {status}"
         run.trace("conversation", {"type": "call_updated"}, policy.ACT, "-", "no call of ours", "refused")
         return "ignored: no call of ours"
 
@@ -882,7 +984,7 @@ class OperatorLoop:
         for a in self.state.actions(run.id, "done"):
             if a["type"] == "submit_order" and json.loads(a["result"] or "{}").get("order_id") in wanted:
                 await self._tell_order(run, a["person_id"])
-                return f"order of {a['person_id']} checked with order_status"
+                return "an order was checked with order_status"
         return "ignored: no order of ours"
 
     async def _tell_order(self, run: Run, person_id: str) -> int:
@@ -905,6 +1007,13 @@ class OperatorLoop:
 # ---- helpers -----------------------------------------------------------------------------------------
 def _fill(text: str, slots: dict) -> str:
     return re.sub(r"(?<!\{)\{([a-z_]+)\}(?!\})", lambda m: str(slots[m[1]]), text)
+
+
+def _names(names: list, mail_ids: list) -> re.Pattern:
+    """Finds what names a person: their id, address and name as whole words, and the ids of their mails between quotes or colons."""
+    who = "|".join(re.escape(str(x)) for x in names if x)
+    mails = "|".join(re.escape(str(x)) for x in mail_ids if x)
+    return re.compile(rf"(?<![\w-])(?:{who})(?![\w-])" + (rf"|(?<=[:\"])(?:{mails})(?=[:\"]|$)" if mails else ""), re.I)
 
 
 def _decision(d: dict) -> bool | None:

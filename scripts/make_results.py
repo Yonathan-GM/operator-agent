@@ -18,6 +18,22 @@ from agent.registry import money_in
 CODE = ("agent", "frontdoor", "registries")
 
 
+SPLIT = "evals/results/split-one-vs-several.json"
+
+
+def rubric_evals() -> dict:
+    """{case or case + " (real)": (file, results)} of the evals that were written for one rubric row each."""
+    out = {}
+    for name in ("compaction-scripted", "compaction-real", "forget-scripted", "forget-real", "spend-limit-scripted"):
+        path = f"evals/results/{name}.json"
+        e = json.load(open(path))
+        for case, c in list(e["cases"].items()):
+            key = case + (" (real)" if e["model"] == "real" else "")
+            e["cases"][key] = c
+            out[key] = (path, e)
+    return out
+
+
 class NoSource(Exception):
     pass
 
@@ -267,8 +283,16 @@ def results(name: str) -> str:
         f.add(f"Calls priced: {cell(note)}", n, trace)
     model_table = f.table()
 
-    for path in ("evals/results/scripted.json", "evals/results/scenarios-after.json", "evals/results/real-key.json"):
+    for path in ("evals/results/scripted.json", "evals/results/scenarios-after.json", "evals/results/found-after.json", "evals/results/real-key.json"):
         f.add(f"Evals, {standing(json.load(open(path))['commit'])}", eval_line(path), path)
+    for case, (path, e) in rubric_evals().items():
+        c = e["cases"][case]
+        f.add(f"{c['row']}: {cell(c['about'])} {standing(e['commit'])}", f"{c['passed_runs']} of {e['k']} runs pass ({e['model']} model)", path)
+    s = json.load(open(SPLIT))
+    for arm in ("several", "one"):
+        a = s["arms"][arm]
+        f.add(f"Architecture: {arm} agent{'s' if arm == 'several' else ''}, {s['model']}, {standing(s['commit'])}", f"{a['checks_passed']} of {a['checks']} checks pass, "
+              f"{a['model_calls']} calls, {a['tokens_in'] + a['tokens_out']} tokens", SPLIT)
     eval_table = f.table()
 
     wrong = [f"- {e['id']} ({e['company']}): ended `{e['got']}`, should be {' or '.join(e['want'])}." for e in m["ends"] if e["got"] not in e["want"]]
@@ -376,7 +400,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 - After: `evals/results/scenarios-after.json`, {standing(data['scenarios-after']['commit'])}.
 
 {section(lambda case: outcome(data['scenarios-before'], case), 'scenarios-after')}
-## Bugs of ours that the market found
+## Bugs of ours that the market and the later evals found
 
 These were real: "before" is the same case on the commit that still had the bug.
 
