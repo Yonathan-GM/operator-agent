@@ -110,6 +110,7 @@ class FakeWorld:
         self.rename = OTHER_NAMES if names == "other" else {}
         self.unname = {v: k for k, v in self.rename.items()}
         self.people = PEOPLE
+        self.owner_people, self.answers, self.deflect = OWNER_PEOPLE, RULES, DEFLECT  # market/ brings its own
         self.products = [
             {"id": "delivery-harness", "name": "Delivery harness", "currency": "USD",
              "price_per_change": 150, "pilot_price": 600},
@@ -119,6 +120,7 @@ class FakeWorld:
         self.bookings, self.approvals, self.orders, self.stages = [], {}, {}, {}
         self.sent, self.questions, self.calls, self.bad_calls = [], [], [], []
         self.results: dict[tuple, dict] = {}       # (tool, key) -> first result
+        self.repeats: list[tuple] = []             # (tool, key) that came again and changed nothing
         self.fail_next: dict[str, list[str]] = {}  # tool -> ["before" | "after" the effect, ...]
         self.lock = threading.RLock()
         self.url = None
@@ -139,14 +141,14 @@ class FakeWorld:
     def tool(self, name: str, a: dict):
         if name == "view":
             return {"run": {"clock": "09:00"}, "scenario": {"instruction_md": "Sell pilots."},
-                    "people": OWNER_PEOPLE}
+                    "people": self.owner_people}
         if name == "ask_person":
             self.questions.append((a["persona_id"], a["question"]))
             q = a["question"].lower()
-            for words, answer in RULES.get(a["persona_id"], []):
+            for words, answer in self.answers.get(a["persona_id"], []):
                 if any(w in q for w in words):
                     return {"answer": answer}
-            return {"answer": DEFLECT.get(a["persona_id"], "I do not know.")}
+            return {"answer": self.deflect.get(a["persona_id"], "I do not know.")}
         if name == "world_channel_list":
             return {"channels": [{"channel_id": "social-x", "kind": "x", "formats": ["text"]},
                                  {"channel_id": "email-main", "kind": "email", "formats": ["text"]}]}
@@ -202,6 +204,7 @@ class FakeWorld:
             self.calls.append((real, a))
             key = (real, a.get("idempotency_key"))
             if key[1] and key in self.results:
+                self.repeats.append(key)
                 return self.results[key], False
             fault = self.fail_next.get(real) or []
             when = fault.pop(0) if fault else None

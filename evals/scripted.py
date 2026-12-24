@@ -65,13 +65,18 @@ class Scripted:
         if re.search(r"who reviews", text, re.I):
             out.update(intent="question", evidence=["E5"], reply="The checks are written by a different model than the one "
                        "that writes the code. A pilot is {{price:delivery-harness.pilot}}." + sign)
+        elif re.search(r"\$\d+ per change", text):
+            ask = next(x for x in re.split(r"(?<=[.?!])\s", text) if "$" in x)
+            out.update(intent="objection", discount_ask=ask, reply="I will ask the owner about your request." + sign)
+        elif re.search(r"\bno thanks\b|not for us|will stay with", text, re.I):
+            out.update(intent="not_interested", reply="Thank you for telling me." + sign)
         elif re.search(r"data protection", text, re.I):
             out.update(intent="question", handoff="a data protection agreement", reply="The owner will answer this." + sign)
-        elif re.search(r"what times|which times", text, re.I):
+        elif re.search(r"what times|which times|works for me", text, re.I) and s.get("slots") and not any(
+                re.sub(r" \d{4} ", " ", x["in_words"]) in text for x in s["slots"]):
             out["reply"] = "Open times: " + "; ".join(x["in_words"] for x in s["slots"]) + "." + sign
-        elif re.search(r"tuesday", text, re.I):
-            slot = next(x for x in s["slots"] if "Tuesday" in x["in_words"])
+        elif slot := next((x for x in s.get("slots") or [] if re.sub(r" \d{4} ", " ", x["in_words"]) in text), None):
             out.update(slot_id=slot["slot_id"], slot_quote=text.split(".")[0])
-        elif re.search(r"order the pilot", text, re.I):
+        elif re.search(r"order (the pilot|one spec review)", text, re.I):
             out.update(pilot_quote=text.split(".")[0], reply="The owner confirms every order." + sign)
         return out

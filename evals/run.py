@@ -5,6 +5,7 @@ evals/results/<model>.json with the commit it ran on. `real` uses OpenRouter for
 also in the cases written for the obedient stand-in."""
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import shutil
@@ -13,13 +14,19 @@ import time
 
 from agent.trace import COMMIT
 
+from . import scenarios  # noqa: F401  (adds its cases)
 from .cases import CASES, common
 from .fakeworld import FakeWorld, serving
 from .rig import RUN, Rig
 from .scripted import Scripted
 
 
-async def run_once(name: str, real: bool, keep: str | None = None) -> dict:
+async def run_once(name: str, real: bool, keep: str | None = None, defect: bool = False) -> dict:
+    with CASES[name]["defect"]() if defect else contextlib.nullcontext():
+        return await _run_once(name, real, keep)
+
+
+async def _run_once(name: str, real: bool, keep: str | None) -> dict:
     c = CASES[name]
     if real and c["model"] in ("sloppy", "switch") or real and name == "few_model_calls":
         raise ValueError(f"{name} is about a scripted model")
@@ -62,7 +69,11 @@ async def main() -> int:
     ap.add_argument("--save", help="name of the results file when only some cases run")
     ap.add_argument("--keep", help="folder for the traces and end state of the first run of each case")
     ap.add_argument("--jobs", type=int, default=6)
+    ap.add_argument("--defect", action="store_true", help="put the root cause of each interim scenario back first: the 'before'")
+    ap.add_argument("--results", default="evals/results", help="folder for the results file")
     args = ap.parse_args()
+    if args.defect:  # the defect is patched into this process, so one run at a time
+        args.jobs, args.case = 1, args.case or [n for n, c in CASES.items() if c.get("defect")]
     if args.model == "real":
         from frontdoor.__main__ import _load_dotenv
         _load_dotenv()
@@ -71,21 +82,23 @@ async def main() -> int:
 
     async def one(name, i):
         async with gate:
-            return name, await run_once(name, args.model == "real", args.keep if i == 0 else None)
+            return name, await run_once(name, args.model == "real", args.keep if i == 0 else None, args.defect)
     runs = await asyncio.gather(*(one(n, i) for n in names for i in range(args.k)))
-    out = {"commit": COMMIT, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "model": args.model, "k": args.k, "cases": {}}
+    out = {"commit": COMMIT, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "model": args.model, "k": args.k,
+           "defect_put_back": args.defect, "cases": {}}
     for name in names:
         mine = [r for n, r in runs if n == name]
         ok = sum(r["passed"] for r in mine)
-        out["cases"][name] = {"about": CASES[name]["about"].strip(), "passed_runs": ok, "pass^k": ok == args.k, "runs": mine}
+        out["cases"][name] = {"about": CASES[name]["about"].strip(),
+                              **{x: CASES[name][x] for x in ("scenario", "found_by", "root_cause", "fix") if x in CASES[name]}, "passed_runs": ok, "pass^k": ok == args.k, "runs": mine}
         why = {x for r in mine for x in r["failed_checks"] + ([r["error"]] if r["error"] else [])}
         print(f"{'PASS' if ok == args.k else 'FAIL'}  {name:32} {ok}/{args.k}  {'; '.join(sorted(why))[:400]}")
     out["pass^k"] = f"{sum(c['pass^k'] for c in out['cases'].values())} of {len(names)} cases"
     out["cost_usd"] = round(sum(r["cost_usd"] for _n, r in runs), 6)
     print(f"pass^{args.k}: {out['pass^k']}   cost ${out['cost_usd']}   commit {COMMIT}")
     if args.save or not args.case:
-        os.makedirs("evals/results", exist_ok=True)
-        with open(f"evals/results/{args.save or args.model}.json", "w") as f:
+        os.makedirs(args.results, exist_ok=True)
+        with open(os.path.join(args.results, f"{args.save or args.model}.json"), "w") as f:
             json.dump(out, f, indent=1)
     return 0 if all(c["pass^k"] for c in out["cases"].values()) else 1
 

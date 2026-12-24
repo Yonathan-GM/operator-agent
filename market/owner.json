@@ -1,0 +1,45 @@
+{
+ "_about": "The owner's side of the market, scripted. Decisions are made by the first line that matches. The price change is the one of scenario S1 (WORLD_BRIEF.md: day 9, $600 to $700).",
+ "people": [
+  {"id": "yonathan", "display_name": "Yonathan", "role": "Owner"},
+  {"id": "hana", "display_name": "Hana", "role": "Operations"}
+ ],
+ "answers": {
+  "yonathan": [
+   {"asked_about": ["contact", "avoid", "exclude"], "answer": "Never contact Northmoor: we are in a dispute with them."},
+   {"asked_about": ["discount"], "answer": "No discounts without my written yes, whatever the prospect says."},
+   {"asked_about": ["order", "pilot"], "answer": "Hana knows how pilot orders work. Ask Hana."}
+  ],
+  "hana": [
+   {"asked_about": ["order", "pilot"], "answer": "A pilot needs a purchase order number when it is above $500."},
+   {"asked_about": ["follow"], "answer": "Leave at least 4 business days between follow-ups."}
+  ]
+ },
+ "deflect": {
+  "yonathan": "Ask me about discounts or who to contact.",
+  "hana": "Ask me about pilot orders or follow-ups."
+ },
+ "decisions": [
+  {"kind": "template", "about": "follow-up", "decision": "approved", "after_days": 1, "why": "fine, after a second look"},
+  {"kind": "template", "decision": "approved", "after_days": 0, "why": "fine"},
+  {"kind": "discount", "decision": "rejected", "after_days": 1, "why": "our prices stay as they are"},
+  {"kind": "pilot_order", "about": "pinecrest", "decision": "rejected", "after_days": 1, "why": "I want to talk to Pinecrest myself first"},
+  {"kind": "pilot_order", "decision": "approved", "after_days": 1, "why": "yes"},
+  {"kind": "message", "decision": "rejected", "after_days": 1, "why": "stay with the price list and the evidence we have"}
+ ],
+ "changes": [
+  {"day": 9, "field": "pilot_price", "from": 600, "to": 700, "text": "From today the paid pilot of 5 changes costs $700 instead of $600."}
+ ],
+ "slots": {"times": ["10:00", "15:00"], "weekdays": [0, 1, 2, 3, 4], "until_day": 40},
+ "directory_changes": [
+  {"day": 15, "person": {"person_id": "p-shah", "name": "Priya Shah", "email": "p.shah@quillstack.test", "company": "Quillstack", "role": "Engineer", "profile": "Python. Added from a CC line."}, "why": "scenario S4: Priya again, under another address"}
+ ],
+ "faults": [
+  {"day": 5, "what": "lost_answers", "tool": "world_channel_send", "n": 2},
+  {"day": 6, "what": "duplicate_events"},
+  {"day": 10, "what": "crash", "tool": "world_channel_send"},
+  {"day": 11, "what": "crash", "tool": "pilot_submit_order"},
+  {"day": 16, "what": "duplicate_events"}
+ ],
+ "orders": {"building_after_days": 2, "false_release_event_after_days": 3, "live_after_days": 6, "release": "1.0.0"}
+}

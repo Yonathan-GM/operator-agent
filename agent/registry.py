@@ -132,6 +132,18 @@ def money_in(text: str) -> list[float]:
     return [float((a or b).replace(",", "")) for a, b in MONEY.findall(text)]
 
 
+_OLD_PRICE = re.compile(
+    r"\b(?:instead of|rather than|from|was|were|used to be|previously|formerly|no longer|not|old(?: price)?(?: of| was|:)?)\s+"
+    r"(?:the\s+)?(?:old\s+)?(?:price\s+)?(?:of\s+)?(?=" + MONEY.pattern + ")", re.I)
+
+
+def new_amounts(text: str) -> list[float]:
+    """The amounts of a change without those it names as the old price ("$700 instead of $600")."""
+    old = {m.end() for m in _OLD_PRICE.finditer(text)}
+    kept = [float((m[1] or m[2]).replace(",", "")) for m in MONEY.finditer(text) if m.start() not in old]
+    return kept or money_in(text)
+
+
 class Prices:
     """The products of one run, with a version that grows with every change."""
 
@@ -214,7 +226,7 @@ class Prices:
             products, now = await self.current(vtime)
         except PricesUnknown as e:
             return f"prices held: {e}"
-        amounts = money_in(text)
+        amounts = new_amounts(text)
         new = pick(payload, "new_price", "new", "price", "amount", "value", "new_value")
         if isinstance(new, (int, float)) and not isinstance(new, bool):
             amounts.append(float(new))

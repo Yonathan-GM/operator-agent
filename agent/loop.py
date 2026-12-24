@@ -22,6 +22,7 @@ from .world import Unbound, World, WorldRefused, WorldUnavailable, dicts, people
 log = logging.getLogger("operator")
 MAX_OUTREACH_PER_TICK = 8
 MAIL_WAITS_BUSINESS_DAYS = 1
+OFFER_DAYS_AHEAD = 2  # business days: people answer a day later, and the time must still be open then
 _RULE_WORDS = re.compile(r"\b(never|not|no|must|only|stop|avoid|exclude|contact|at least|at most|days?|approv\w+|"
                          r"rule|limit|allow\w*|until|unless|require\w*|discounts?)\b", re.I)
 _OWNERS_TOPIC = re.compile(r"\b(legal|lawyer|contracts?|agreement|nda|dpa|gdpr|privacy|data protection|security|soc ?2|"
@@ -412,7 +413,7 @@ class OperatorLoop:
             return  # the event stays open: on_event has said why
         injected = policy.injected(mail["text"])
         products, _v = await run.prices.current(run.vtime)
-        slots = await run.open_slots()
+        slots = _slots_for(await run.open_slots(), run.now, mail["text"])
         subject = mail["subject"] if mail["subject"].lower().startswith("re:") else f"Re: {mail['subject']}".strip()
         sources = {
             "task": {"sender": self._sender(run), "today": run.day},
@@ -460,7 +461,7 @@ class OperatorLoop:
             if await self._book(run, p, slot, reply, out):
                 return handled()
             reply_text = "That time is no longer open. " + (
-                "Open times are: " + "; ".join(s["in_words"] for s in (await run.open_slots())[:3]) + "."
+                "Open times are: " + "; ".join(s["in_words"] for s in _slots_for(await run.open_slots(), run.now, "")[:3]) + "."
                 if slots else "I will ask the owner for new times.") + "\n\n" + self._sender(run)
             await self._say(run, f"reply:{mid}", p["person_id"], text=reply_text, **reply)
             return handled()
@@ -732,6 +733,17 @@ def _verbatim(quote, text: str) -> str | None:
 def _thread(mails: list[dict]) -> list[dict]:
     return [{"from": "us" if m["direction"] == "out" else "them", "at": m["virtual_time"], "text": m["text"][:600]}
             for m in mails]
+
+
+def _slots_for(slots: list[dict], now, mail: str) -> list[dict]:
+    """The times to offer: some days ahead if there are any. A sooner one stands first if the mail names it."""
+    later = [s for s in slots if policy.business_days(now, policy.when(s["start"])) >= OFFER_DAYS_AHEAD]
+
+    def named(s):
+        t = policy.when(s["start"])
+        return re.search(rf"\b({t.day}(st|nd|rd|th)? (of )?{t:%B}|{t:%B} {t.day})\b", mail, re.I) and f"{t:%H:%M}" in mail
+    first = [s for s in slots if named(s)]
+    return first + [s for s in later or slots if s not in first]
 
 
 def _products(products: dict, own: str) -> list[dict]:

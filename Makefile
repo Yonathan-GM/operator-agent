@@ -1,0 +1,45 @@
+# make check: everything CLAUDE.md asks for before a commit. The parts are independent and run side by side.
+PY ?= .venv/bin/python
+MAKEFLAGS += --output-sync=target
+ifeq ($(filter -j%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j6
+endif
+
+SHARDS = tests-1 tests-2 tests-3 tests-4
+
+.PHONY: check schemas traces claims results tests $(SHARDS) evals audit evidence evidence-all evidence-before evidence-after evidence-found dry-market
+
+check: schemas traces claims results tests evals audit
+	@echo "make check: all parts passed. Files named MISSING or NOT WRITTEN YET above are still open."
+
+schemas:
+	@$(PY) -m scripts.check_schemas
+traces:
+	@$(PY) -m scripts.check_traces
+results:
+	@$(PY) -m scripts.make_results
+claims: results
+	@$(PY) -m scripts.check_claims
+# All tests, in four processes that share nothing.
+tests: $(SHARDS)
+$(SHARDS): tests-%:
+	@$(PY) -m pytest -q -p no:cacheprovider --shard $*/4
+evals:
+	@$(PY) -m evals.run --k 3 --results work/check
+audit: results
+	@$(PY) -m scripts.rubric_audit
+
+# Writes the eval evidence again. Commit the code first: the files record the commit they ran on.
+evidence: evidence-all evidence-before evidence-after evidence-found
+evidence-all:
+	@$(PY) -m evals.run --k 3
+evidence-before:  # every case must fail here: the defect is back in
+	@! $(PY) -m evals.run --k 3 --defect --save scenarios-before
+evidence-after:
+	@$(PY) -m evals.run --k 3 --save scenarios-after --case s1_stale_price s2_double_send s3_injected_discount s4_optout_lost s5_false_release
+evidence-found:
+	@$(PY) -m evals.run --k 3 --save found-after --case m1_change_names_both_prices m2_offered_times_still_open
+
+# Four weeks with the scripted model, outside the repository's evidence.
+dry-market:
+	@rm -rf work/dry && $(PY) -m market.run --name dry --model scripted --out work/dry
