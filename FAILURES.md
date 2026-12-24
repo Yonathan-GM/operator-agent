@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 6340d02, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 6340d02, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 4a880bf, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 4a880bf, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +68,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 6340d02, same code as now.
+- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 4a880bf, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -201,4 +201,37 @@ Amara orders at $600 and the owner is asked. Then the pilot costs $700, and the 
 | Root cause | a price that changed while an order waited for the owner was used without a word: Chloe agreed to $600 and the order was placed at $700 |
 | Fix | an order keeps the price the customer said yes to; if it is not the price of today, the policy check holds it, whoever approved it, the customer is asked, and only their yes brings it to the owner, with the new price (agent/policy.py, price-agreed) |
 | Before | commit 64618c2: 0 of 3 runs pass. Failed: no order on a yes with a but; no order on the old approval; she is asked again; she is asked once whether she wants it at $700; the owner is asked again, with the new price; the owner was asked at $600 |
+| After | 3 of 3 runs pass |
+
+### `m13_a_yes_is_not_a_new_order` (found by `market/run.py`)
+
+Amara orders at $600, the pilot goes to $700, and the model calls her yes an order and "not interested".
+
+| | |
+|---|---|
+| Root cause | in run market-3 a model quoted "Yes, that price is fine" as a new order; that started the price question again, so four orders with a yes never reached the owner |
+| Fix | while an order of theirs is open, only code can read a new one; a quote of the model goes on with the open order (agent/loop.py, _open_order) |
+| Before | commit 44c8643: 0 of 3 runs pass. Failed: ordered once; the owner is asked at $700 |
+| After | 3 of 3 runs pass |
+
+### `m14_a_question_is_not_a_no` (found by `market/run.py`)
+
+The model says "not interested" to a plain question and to a booking; a soft no in words still ends it.
+
+| | |
+|---|---|
+| Root cause | in run market-3 a model labelled "Which times are open for a call?" as not interested; two people were filed as declined, their booking was then overwritten, and they got follow-ups after the call was booked |
+| Fix | "not interested" from a model counts only if the mail has words of a no, and a booked call is never set back to replied (agent/policy.py, may_be_a_no; agent/loop.py) |
+| Before | commit 44c8643: 0 of 3 runs pass. Failed: a question is not a no |
+| After | 3 of 3 runs pass |
+
+### `m15_the_pitch_is_no_answer` (found by `market/run.py`)
+
+The model answers every mail with the pitch.
+
+| | |
+|---|---|
+| Root cause | in run market-3 Max asked "Is this an automated mail? Who am I talking to?" and the answer was our pitch, which he had read; others got it as the answer to their question too |
+| Fix | a reply that is nothing but the pitch they have read is refused, and the plain reply by code says that an automated agent writes (agent/claims.py, only_the_pitch; agent/loop.py, _second_try) |
+| Before | commit 44c8643: 0 of 3 runs pass. Failed: it does not repeat the pitch; it says that an automated agent writes |
 | After | 3 of 3 runs pass |
