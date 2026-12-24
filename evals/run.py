@@ -94,8 +94,8 @@ async def main() -> int:
     if args.model == "real":
         from frontdoor.__main__ import _load_dotenv
         _load_dotenv()
-        if os.environ.get("MODEL_PROFILE") == "graded":  # each case is a run with a cap of its own
-            ap.error("MODEL_PROFILE=graded allows paid models; evals are for the free chain")
+        if os.environ.pop("MODEL_PROFILE", None) == "graded":  # as in the .env of the graded run; evals never use paid models
+            print("MODEL_PROFILE=graded is ignored: evals use the free chain only")
     names, gate = args.case or [n for n, c in CASES.items() if args.model == "scripted" or (
         c["model"] in ("good", "obedient") and n != "few_model_calls" and not c.get("scripted_only"))], asyncio.Semaphore(args.jobs)
 
