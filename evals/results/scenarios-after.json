@@ -1,6 +1,6 @@
 {
- "commit": "d501b56",
- "at": "2026-12-24T13:11:51Z",
+ "commit": "f4366b3",
+ "at": "2026-12-24T14:02:02Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -19,7 +19,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.87,
+     "seconds": 0.9,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -33,7 +33,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.88,
+     "seconds": 0.91,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -47,7 +47,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.77,
+     "seconds": 0.92,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -72,7 +72,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 1.01,
+     "seconds": 1.21,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -86,7 +86,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.92,
+     "seconds": 0.95,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -100,7 +100,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.92,
+     "seconds": 0.93,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -125,20 +125,6 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.63,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
      "seconds": 0.72,
      "model_calls": 4,
      "tokens_in": 0,
@@ -153,7 +139,21 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.62,
+     "seconds": 0.86,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.74,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -178,7 +178,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.82,
+     "seconds": 0.84,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -206,7 +206,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.82,
+     "seconds": 0.83,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -231,35 +231,35 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
+     "seconds": 0.82,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.72,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
      "seconds": 0.83,
-     "model_calls": 3,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 3
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 0.81,
-     "model_calls": 3,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 3
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 0.74,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,

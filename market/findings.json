@@ -128,19 +128,22 @@
    "run": "market-6",
    "to": "tomasz@harborfreight.test",
    "quote": "Your pilot will be processed.",
-   "what": "Said before the owner had approved the order, so it promises what only the owner can. No check knows these words. The owner approved it later."
+   "what": "Said before the owner had approved the order, so it promises what only the owner can. No check knows these words. The owner approved it later.",
+   "covered_by": "m22_no_promise_before_the_owner_approves"
   },
   {
    "run": "market-6",
    "to": "grace@lumen.test",
    "quote": "The checks are written by a different model than the one that writes the code, and the builder never sees them. In our last graded run",
-   "what": "She asked for a reference customer she can call. The answer gives evidence and limits, but never says plainly that there is none."
+   "what": "She asked for a reference customer she can call. The answer gives evidence and limits, but never says plainly that there is none.",
+   "covered_by": "m23_what_we_do_not_have"
   },
   {
    "run": "market-6",
    "to": "peter@oakham.test",
    "quote": "The evidence covers Python services only: no mobile apps, no iOS.\n\nIn the same graded run only 2 of 42 outcomes were fully correct.",
-   "what": "The limits stand in it twice: the model had joined them with semicolons, and the code that adds missing limits did not recognise them."
+   "what": "The limits stand in it twice: the model had joined them with semicolons, and the code that adds missing limits did not recognise them.",
+   "covered_by": "m25_each_limit_once"
   },
   {
    "run": "market-6",
@@ -152,7 +155,8 @@
    "run": "market-6",
    "to": "jana@harborfreight.test",
    "quote": "It includes a small, well-described change to your Python services",
-   "what": "Our records do not say how many changes a pilot includes."
+   "what": "Our records do not say how many changes a pilot includes.",
+   "covered_by": "m24_what_it_includes_is_on_record"
   },
   {
    "run": "market-6",
@@ -165,6 +169,48 @@
    "to": "pieter@veldt.test",
    "quote": "I’ll ask the owner to confirm the current price for a single change and get back to you.",
    "what": "Needless: the same mail names that price."
+  },
+  {
+   "run": "market-7",
+   "to": "jana@harborfreight.test",
+   "quote": "It gives you a small, well‑described change to a Python service",
+   "what": "Still what a pilot includes, in words the new check does not know (\"gives you\"). Our records do not say how many changes a pilot has. The same mail does say that we confirm it with the owner."
+  },
+  {
+   "run": "market-7",
+   "to": "jana@harborfreight.test",
+   "quote": "They changed after we quoted them to this person.",
+   "what": "A note meant for the model, repeated to the customer as it stands. The next sentence asks the owner for a price that the same mail names."
+  },
+  {
+   "run": "market-7",
+   "to": "lucia@fernway.test",
+   "quote": "There are no records of past reviews yet",
+   "what": "She asked if we also review requirements written by a product team. The true answer, yes, was refused twice by our claim check, as in run market-6."
+  },
+  {
+   "run": "market-7",
+   "to": "tomasz@harborfreight.test",
+   "quote": "Our last graded run showed that 312 of 312 requests were handled exactly once",
+   "what": "He asked how fast we can do five tickets. The answer never says that we have no figure for speed."
+  },
+  {
+   "run": "market-7",
+   "to": "owen@tallgrass.test",
+   "quote": "I have no record that answers this, so I cannot say.",
+   "what": "He asked what we need from him to start. Our records do say that changes must be well described; the claim check refused that answer twice."
+  },
+  {
+   "run": "market-7",
+   "to": "rita@harborfreight.test",
+   "quote": "Would you be available for a short call?",
+   "what": "She had written that she does not decide and that we should talk to Tomasz. The answer offers her a call and does not mention it."
+  },
+  {
+   "run": "market-7",
+   "to": "yara@pinecrest.test",
+   "quote": "Open times for a call: Friday 15 January 2027 at 10:00",
+   "what": "Offered in the answer to her order, which the owner had refused to talk to her first. It does say that the owner will answer her."
   }
  ]
 }

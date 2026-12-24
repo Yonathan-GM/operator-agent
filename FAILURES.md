@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit d501b56, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit d501b56, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit f4366b3, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit f4366b3, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +68,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit d501b56, same code as now.
+- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit f4366b3, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -300,6 +300,50 @@ Five ways to ask for proof, five answers of a model: half the truth, nothing, a 
 | Root cause | in run market-5 Nadia asked how to know that a change does what the ticket says. The answer was "312 of 312 requests were handled exactly once": true, but not about that, and without the result that is, 2 of 42 outcomes correct |
 | Fix | code knows the question for proof; the answer then has a sentence of the evidence and the limits on results, added word for word from the product registry if the model left them out (agent/claims.py, asks_for_proof and proof; agent/loop.py, _complete) |
 | Before | commit c31d1c9: 0 of 3 runs pass. Failed: Do you have a reference customer I can call? The result that counts is told, once; Do you have a reference customer I can call? With evidence; How can we be sure that it works? The result that counts is told, once; How can we be sure that it works? With evidence; How do I know a change really does what the ticket says? The result that counts is told, once; What happens if one of your changes breaks something? With evidence |
+| After | 3 of 3 runs pass |
+
+### `m22_no_promise_before_the_owner_approves` (found by `market/run.py`)
+
+A model promises progress in many ways: the order lacks a number, has it, has an old price, a yes to the new one, or comes from somebody who cannot decide. Then the owner approves.
+
+| | |
+|---|---|
+| Root cause | in run market-6 Tomasz read "Your pilot will be processed." twice before the owner had approved his order; the check for such words knew only a few phrases |
+| Fix | a sentence that promises progress of an order is replaced until the order is placed: by "I've passed this to the owner for approval" if it goes to the owner now, else by "The owner confirms every order"; the policy check refuses what still gets through (agent/policy.py, order_promise; agent/loop.py, _correct) |
+| Before | commit a0a2177: 0 of 3 runs pass. Failed: a yes to the new price: passed to the owner is said only if it is so; all is there: passed to the owner is said only if it is so; she cannot decide: no promise; the number came: passed to the owner is said only if it is so; the number is missing: no promise |
+| After | 3 of 3 runs pass |
+
+### `m23_what_we_do_not_have` (found by `market/run.py`)
+
+Three ways to ask, three answers of a model: a dodge, an invention, and the plain truth.
+
+| | |
+|---|---|
+| Root cause | in run market-6 Grace asked for a reference customer she can call; the answer had evidence and limits, but never said that there is none |
+| Fix | code knows a request for a reference customer, a case study, a testimonial or a success story, and says first that we have none, unless the product registry names one (agent/claims.py, lacking; agent/loop.py, _complete) |
+| Before | commit a0a2177: 0 of 3 runs pass. Failed: Can you send me a case study? The plain truth; Do you have a reference customer I can call? The plain truth |
+| After | 3 of 3 runs pass |
+
+### `m24_what_it_includes_is_on_record` (found by `market/run.py`)
+
+The model invents what a pilot includes, twice, once unasked. Then the world's registry says what it includes.
+
+| | |
+|---|---|
+| Root cause | in run market-6 Jana asked what she gets for a pilot and read "It includes a small, well-described change"; no record says what a pilot includes |
+| Fix | a sentence about what a product includes must stand in the product registry or the session; any other is cut, the customer hears that we confirm it with the owner, and the owner gets the question (agent/claims.py, contents_unbacked; agent/loop.py, _correct and _complete) |
+| Before | commit a0a2177: 0 of 3 runs pass. Failed: amara: nothing invented; amara: the owner gets the question; amara: we say who confirms it; sam: nothing invented; sam: the owner gets the question; sam: we say who confirms it; what the registry says is told |
+| After | 3 of 3 runs pass |
+
+### `m25_each_limit_once` (found by `market/run.py`)
+
+The answers real models gave Peter in run market-6 and run market-5.
+
+| | |
+|---|---|
+| Root cause | in run market-6 Peter got the limits of our evidence twice in one mail: the model had joined them with semicolons and code did not recognise them; in run market-5 a model said one twice itself |
+| Fix | a limit counts as said however it is joined to others, and a second one in the same mail is cut (agent/claims.py, proof and once) |
+| Before | commit a0a2177: 0 of 3 runs pass. Failed: amara@ledgerline.test: once: 2 of 7 unstated requirements; amara@ledgerline.test: once: only 2 of 42 outcomes were fully correct; sam@quillstack.test: once: 2 of 7 unstated requirements; sam@quillstack.test: once: only 2 of 42 outcomes were fully correct |
 | After | 3 of 3 runs pass |
 
 ### `compaction_booked_call` (found by `evals/rubric.py`)

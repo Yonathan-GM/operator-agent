@@ -14,9 +14,9 @@
   "approval_id": "ap-3"
  },
  {
-  "key": "order:tomasz-wolak:delivery-harness",
+  "key": "order:yara-haddad:delivery-harness",
   "type": "submit_order",
-  "person_id": "tomasz-wolak",
+  "person_id": "yara-haddad",
   "state": "retry",
   "approval_id": null
  }

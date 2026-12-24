@@ -1,6 +1,6 @@
 # Architecture
 
-Written by `scripts/make_docs.py` from records; do not edit. Figures: run market-6, `traces/market-6.jsonl`.
+Written by `scripts/make_docs.py` from records; do not edit. Figures: run market-7, `traces/market-7.jsonl`.
 
 ## The path of one event
 
@@ -20,13 +20,13 @@ Written by `scripts/make_docs.py` from records; do not edit. Figures: run market
 
 | Agent | Why it is its own agent | Done by | Model calls | Tokens in | Cost |
 |---|---|---|---|---|---|
-| lead | Turns what the owner's people say into rules. It reads no customer mail, so nobody outside can write a rule. | model | 1 | 500 | $0.0002 |
+| lead | Turns what the owner's people say into rules. It reads no customer mail, so nobody outside can write a rule. | model | 1 | 499 | $0.0001 |
 | research | Judges who we can help and who can decide. It is code: the directory's words decide. | code | 0 | 0 | $0.0000 |
-| outreach | Writes the openings of all messages of a day in one call. It never sees a mail from a customer, so a text in a mail cannot reach the others it writes to. | model | 15 | 12643 | $0.0029 |
-| conversation | Answers one mail of one person. It sees that person only, so it cannot tell one customer about another. | model | 79 | 171081 | $0.0190 |
+| outreach | Writes the openings of all messages of a day in one call. It never sees a mail from a customer, so a text in a mail cannot reach the others it writes to. | model | 15 | 12286 | $0.0027 |
+| conversation | Answers one mail of one person. It sees that person only, so it cannot tell one customer about another. | model | 74 | 157765 | $0.0162 |
 | pilot-delivery | Places an approved order and says what the order status shows. It is code: no model may say that something is released. | code | 0 | 0 | $0.0000 |
 
-**Measured** (`python -m evals.split`; `evals/results/split-one-vs-several.json`, commit d501b56, same code as now): the same 8 cases, 3 times each, on nvidia/nemotron-3.5-super-vl:free.
+**Measured** (`python -m evals.split`; `evals/results/split-one-vs-several.json`, commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since): the same 8 cases, 3 times each, on nvidia/nemotron-3.5-super-vl:free.
 "One agent" has the three instructions in one prompt and one running history; code, policy checks and world are the same.
 
 | | Several agents | One agent |
@@ -60,7 +60,7 @@ mail quotes the other person. It is one model and 3 runs of each case.
 ## Two products, one code
 
 `registries/products/spec-review.json` has its own pitch, fit words, questions and delivery channel (email, no order tool).
-No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in market-6:49, market-6:50, market-6:268 (`traces/market-6.jsonl`).
+No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in market-7:49, market-7:50, market-7:271 (`traces/market-7.jsonl`).
 
 ## Models
 

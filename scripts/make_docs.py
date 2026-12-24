@@ -462,8 +462,10 @@ def claims(r: Records) -> str:
             for n, c in real["cases"].items() if not c["pass^k"]]
     if lost:
         gaps.append(f"**With real free models not every run passes:** {', '.join(lost)} (`evals/results/real-key.json`). \"Deferred correctly\" means: every free model was at its limit, the event stayed open and nobody got an answer without a model. It does not count as a pass.")
-    if "UNVERIFIED" in standing(real["commit"]):
-        gaps.append(f"**The evals with a real model are old:** {len(real['cases'])} cases, {standing(real['commit'])} (`evals/results/real-key.json`).")
+    old = [(path, load(path)["commit"]) for path in ("evals/results/real-key.json", "evals/results/compaction-real.json", "evals/results/forget-real.json", SPLIT)]
+    old = [f"`{path}` (ran on {commit})" for path, commit in old if "UNVERIFIED" in standing(commit)]
+    if old:
+        gaps.append(f"**Pending: evals with real models were not run again on the present code.** Their figures are from an older version and prove nothing about this one: {', '.join(old)}. To do: `make evidence-real evidence-split`.")
     if not any("OPENROUTER" in x or "402" in x for x in m["errors"]):
         gaps.append(f"**The free models have not taken over in a graded run yet** ({free[0]} free calls in this one). That they do so on 402, 429, a timeout or the cap is shown by unit tests (`tests/test_model_chain.py`)." if free[0] < 5 else "")
     gaps += [f"**Wrong end state:** {e['id']} ended `{e['got']}`, should be {' or '.join(e['want'])}." for e in m["ends"] if e["got"] not in e["want"]]

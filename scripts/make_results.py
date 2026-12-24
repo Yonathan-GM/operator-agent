@@ -60,7 +60,7 @@ def standing(commit: str) -> str:
     diff = subprocess.run(["git", "diff", "--name-only", commit, "--", *CODE], capture_output=True, text=True)
     if diff.returncode:
         return f"commit {commit}: UNVERIFIED, the commit is not in this repository"
-    return f"commit {commit}" + (": UNVERIFIED, the code has changed since; run it again" if diff.stdout.strip() else ", same code as now")
+    return f"commit {commit}" + (": UNVERIFIED, PENDING a new run: the code has changed since" if diff.stdout.strip() else ", same code as now")
 
 
 def cell(text) -> str:
