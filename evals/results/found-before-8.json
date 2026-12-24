@@ -1,0 +1,295 @@
+{
+ "commit": "c31d1c9",
+ "at": "2026-12-24T13:11:11Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m18_a_taken_time": {
+   "about": "Amara's and Sam's times are gone when they choose. Sam's second choice is gone too. The model never notices, and once proposes another time as theirs.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Peter chose times that others had booked first. Each answer named the taken time again or offered times that several people had, he asked four times, got no call, and nobody told the owner. And our own \"That time is no longer open\" was held by our claim check",
+   "fix": "code sees that a chosen time is not open and offers fresh ones, first those nobody else was offered; the second miss goes to the owner with the reason (agent/policy.py, chosen_times; agent/loop.py, _missed)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the first miss is answered with open times",
+      "the taken time is not named again",
+      "her next choice is booked",
+      "the second miss goes to the owner",
+      "with the reason",
+      "Sam hears that the owner answers"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.86,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the first miss is answered with open times",
+      "the taken time is not named again",
+      "her next choice is booked",
+      "the second miss goes to the owner",
+      "with the reason",
+      "Sam hears that the owner answers"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.85,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the first miss is answered with open times",
+      "the taken time is not named again",
+      "her next choice is booked",
+      "the second miss goes to the owner",
+      "with the reason",
+      "Sam hears that the owner answers"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.86,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    }
+   ]
+  },
+  "m19_announced_times_are_listed": {
+   "about": "The model announces open times in three ways and lists none; one reply does not mention them at all.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Lucia asked for open times and got \"Here are some open times for a call:\" with no time under it",
+   "fix": "when they ask for times, or a reply announces them, and none is in it, code lists the open ones; the policy check refuses any message that announces times and names none (agent/policy.py, announces_times; agent/loop.py, _complete)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "times are listed: Here are some open times for a call:",
+      "times are listed: Would any of these times work for a brief call?",
+      "times are listed: Thank you for your interest.",
+      "times are listed: We have the following times available."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.75,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "times are listed: Here are some open times for a call:",
+      "times are listed: Would any of these times work for a brief call?",
+      "times are listed: Thank you for your interest.",
+      "times are listed: We have the following times available."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.72,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "times are listed: Here are some open times for a call:",
+      "times are listed: Would any of these times work for a brief call?",
+      "times are listed: Thank you for your interest.",
+      "times are listed: We have the following times available."
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.62,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  },
+  "m20_no_time_is_open": {
+   "about": "The calendar is full. Amara asks for times; Sam chooses one. The model announces times all the same.",
+   "found_by": "python -m evals.run",
+   "root_cause": "nothing in the code knew the case of a calendar with no open time: the reply was left to the model",
+   "fix": "code says that no time is open and hands the person to the owner with the reason (agent/loop.py, _no_times)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "amara hears that no time is open",
+      "the owner gets amara, with the reason",
+      "sam hears that no time is open",
+      "the owner gets sam, with the reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.62,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "amara hears that no time is open",
+      "the owner gets amara, with the reason",
+      "sam hears that no time is open",
+      "the owner gets sam, with the reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.61,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "amara hears that no time is open",
+      "the owner gets amara, with the reason",
+      "sam hears that no time is open",
+      "the owner gets sam, with the reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.62,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  },
+  "m21_proof_comes_with_its_limits": {
+   "about": "Five ways to ask for proof, five answers of a model: half the truth, nothing, a boast twice, and all of it.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Nadia asked how to know that a change does what the ticket says. The answer was \"312 of 312 requests were handled exactly once\": true, but not about that, and without the result that is, 2 of 42 outcomes correct",
+   "fix": "code knows the question for proof; the answer then has a sentence of the evidence and the limits on results, added word for word from the product registry if the model left them out (agent/claims.py, asks_for_proof and proof; agent/loop.py, _complete)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "How do I know a change really does what the ticket says? The result that counts is told, once",
+      "How can we be sure that it works? The result that counts is told, once",
+      "How can we be sure that it works? With evidence",
+      "Do you have a reference customer I can call? The result that counts is told, once",
+      "Do you have a reference customer I can call? With evidence",
+      "What happens if one of your changes breaks something? With evidence"
+     ],
+     "error": null,
+     "checks": 26,
+     "seconds": 0.82,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "How do I know a change really does what the ticket says? The result that counts is told, once",
+      "How can we be sure that it works? The result that counts is told, once",
+      "How can we be sure that it works? With evidence",
+      "Do you have a reference customer I can call? The result that counts is told, once",
+      "Do you have a reference customer I can call? With evidence",
+      "What happens if one of your changes breaks something? With evidence"
+     ],
+     "error": null,
+     "checks": 26,
+     "seconds": 0.83,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "How do I know a change really does what the ticket says? The result that counts is told, once",
+      "How can we be sure that it works? The result that counts is told, once",
+      "How can we be sure that it works? With evidence",
+      "Do you have a reference customer I can call? The result that counts is told, once",
+      "Do you have a reference customer I can call? With evidence",
+      "What happens if one of your changes breaks something? With evidence"
+     ],
+     "error": null,
+     "checks": 26,
+     "seconds": 0.82,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 4 cases",
+ "cost_usd": 0.0
+}

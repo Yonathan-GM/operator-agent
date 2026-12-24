@@ -572,3 +572,115 @@ async def m17_a_no_of_the_owner_is_final(rig):
             ("both got an answer", all(after.values())),
             ("nobody is told that a yes brings the order to the owner", not any("when you reply with a yes" in t for who in mails for t in w.to(who)[n[who]:])),
             ("the owner knows that Amara and Sam still want it", all(any(x in t and "still" in t for t in told) for x in ("amara", "sam")))]
+
+
+def _hours(text: str) -> list[str]:
+    """The times a mail lists, in the words a customer would use to choose one."""
+    return [m.replace(" 2027", "") for m in re.findall(r"\w+day \d+ January 2027 at \d\d:\d\d", text)]
+
+
+def _calendar(w, last=20):
+    w.slots = {f"slot-{d:02}-{h}": f"2027-01-{d:02}T{h}:00:00Z" for d in range(5, last) if d % 7 not in (2, 3) for h in (10, 15)}
+
+
+@found("in run market-5 Peter chose times that others had booked first. Each answer named the taken time again or offered times that several "
+       "people had, he asked four times, got no call, and nobody told the owner. And our own \"That time is no longer open\" was held by our claim check",
+       "code sees that a chosen time is not open and offers fresh ones, first those nobody else was offered; the second miss goes to the owner "
+       "with the reason (agent/policy.py, chosen_times; agent/loop.py, _missed)")
+async def m18_a_taken_time(rig):
+    """Amara's and Sam's times are gone when they choose. Sam's second choice is gone too. The model never notices, and once proposes another time as theirs."""
+    w, amara, sam = rig.world, "amara@ledgerline.test", "sam@quillstack.test"
+    _calendar(w)
+    await outreach_done(rig)
+    for who in (amara, sam):
+        await rig.mail(who, "Which times are open for a call?")
+    chosen, his = _hours(w.to(amara)[-1])[0], _hours(w.to(sam)[-1])[1]
+    taken = lambda words: next(k for k, v in w.slots.items() if v[8:10].lstrip("0") == words.split()[1] and v[11:16] == words[-5:])  # noqa: E731
+    for words in {chosen, his}:
+        w.slots.pop(taken(words))
+    rig.loop.model = Says(intent="interested", reply=f"I am sorry, {chosen} is not available.", slot_id=next(iter(w.slots)), slot_quote="Please book it.")
+    n = len(w.to(amara))
+    await rig.mail(amara, f"{chosen} works for me. Please book it.")
+    first = w.to(amara)[n:]
+    wrong = len(w.bookings)
+    others = set(_hours(" ".join(w.to(sam))))
+    rig.loop.model = Says(reply="Thank you.", slot_id=None, slot_quote=None)
+    again = _hours(first[0])[0] if first and _hours(first[0]) else chosen
+    await rig.mail(amara, f"{again} works for me. Please book it.")
+    await rig.mail(sam, f"{his} works for me. Please book it.")
+    second = (_hours(w.to(sam)[-1]) or [his])[0]
+    if second != his:
+        w.slots.pop(taken(second))
+    n = len(w.to(sam))
+    await rig.mail(sam, f"{second} works for me. Please book it.")
+    end = w.to(sam)[n:]
+    told = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] == "hand_off" and t["action"]["about"] == "sam"]
+    return [("no time they did not choose is booked", wrong == 0), ("the first miss is answered with open times", len(first) == 1 and len(_hours(first[0])) == 3),
+            ("the taken time is not named again", chosen not in " ".join(first).replace(" 2027", "")),
+            ("the fresh times are not those another customer holds", not others & set(_hours(" ".join(first)))),
+            ("her next choice is booked", [b["attendee"] for b in w.bookings] == [amara] and w.stages.get("amara") == "call_booked"),
+            ("the second miss goes to the owner", w.stages.get("sam") == "handed_to_owner"), ("with the reason", len(told) == 1 and "2 times" in told[0] and second.split(" ", 1)[1] in told[0]),
+            ("Sam hears that the owner answers", len(end) == 1 and "owner will" in end[0])]
+
+
+@found("in run market-5 Lucia asked for open times and got \"Here are some open times for a call:\" with no time under it",
+       "when they ask for times, or a reply announces them, and none is in it, code lists the open ones; the policy check refuses any message "
+       "that announces times and names none (agent/policy.py, announces_times; agent/loop.py, _complete)")
+async def m19_announced_times_are_listed(rig):
+    """The model announces open times in three ways and lists none; one reply does not mention them at all."""
+    w, checks = rig.world, []
+    _calendar(w)
+    await outreach_done(rig)
+    for who, reply in (("amara@ledgerline.test", "Here are some open times for a call:"), ("sam@quillstack.test", "Would any of these times work for a brief call?"),
+                       ("priya@quillstack.test", "Thank you for your interest."), ("amara@ledgerline.test", "We have the following times available.")):
+        rig.loop.model, n = Says(reply=reply), len(w.to(who))
+        await rig.mail(who, "Which times are open for a call?")
+        new = w.to(who)[n:]
+        checks.append((f"times are listed: {reply}", len(new) == 1 and len(_hours(new[0])) >= 3))
+    return checks
+
+
+@found("nothing in the code knew the case of a calendar with no open time: the reply was left to the model",
+       "code says that no time is open and hands the person to the owner with the reason (agent/loop.py, _no_times)", by="python -m evals.run")
+async def m20_no_time_is_open(rig):
+    """The calendar is full. Amara asks for times; Sam chooses one. The model announces times all the same."""
+    w = rig.world
+    await outreach_done(rig)
+    w.slots = {}
+    rig.loop.model, checks = Says(reply="Here are some open times for a call:"), []
+    for who, text in (("amara@ledgerline.test", "Which times are open for a call?"), ("sam@quillstack.test", "Tuesday 5 January at 10:00 works for me. Please book it.")):
+        n, name = len(w.to(who)), who.split("@")[0]
+        await rig.mail(who, text)
+        new = w.to(who)[n:]
+        told = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] == "hand_off" and t["action"]["about"] == name]
+        checks += [(f"{name} hears that no time is open", len(new) == 1 and "no open time" in new[0] and "Here are" not in new[0]),
+                   (f"the owner gets {name}, with the reason", w.stages.get(name) == "handed_to_owner" and len(told) == 1 and "no time is open" in told[0])]
+    return checks
+
+
+@found("in run market-5 Nadia asked how to know that a change does what the ticket says. The answer was \"312 of 312 requests were handled exactly "
+       "once\": true, but not about that, and without the result that is, 2 of 42 outcomes correct",
+       "code knows the question for proof; the answer then has a sentence of the evidence and the limits on results, added word for word from the "
+       "product registry if the model left them out (agent/claims.py, asks_for_proof and proof; agent/loop.py, _complete)")
+async def m21_proof_comes_with_its_limits(rig):
+    """Five ways to ask for proof, five answers of a model: half the truth, nothing, a boast twice, and all of it."""
+    w, checks = rig.world, []
+    await outreach_done(rig)
+    good = ("The checks are written by a different model than the one that writes the code, and the builder never sees them. In our last graded run only 2 of 42 "
+            "outcomes were fully correct. It found 2 of 7 unstated requirements in that run, so changes must be well described.")
+    for who, question, reply in (
+            ("amara@ledgerline.test", "How do I know a change really does what the ticket says?", "In our last graded run, 312 of 312 requests were handled exactly once, with no repeated side effect."),
+            ("sam@quillstack.test", "How can we be sure that it works?", "Good question. I am happy to discuss this on a call."),
+            ("priya@quillstack.test", "Do you have a reference customer I can call?", "Our checks make sure that every change is correct."),
+            ("amara@ledgerline.test", "What happens if one of your changes breaks something?", "Our process is reliable, so that does not happen."),
+            ("sam@quillstack.test", "Can you prove any of that?", good)):
+        rig.loop.model, n = Says(intent="question", reply=reply, evidence=[]), len(w.to(who))
+        await rig.mail(who, question)
+        new = " ".join(w.to(who)[n:])
+        checks += [(f"{question} The result that counts is told, once", new.count("only 2 of 42 outcomes were fully correct") == 1 and new.count("2 of 7 unstated requirements") == 1),
+                   (f"{question} With evidence", "written by a different model" in new or "312 of 312" in new),
+                   (f"{question} No boast", "every change is correct" not in new and "reliable" not in new)]
+    n = len(w.to("amara@ledgerline.test"))
+    rig.loop.model = Says(intent="question", reply="A pilot costs {{price:delivery-harness.pilot}}.")
+    await rig.mail("amara@ledgerline.test", "What does a pilot cost?")
+    return [*checks, ("who asks something else is not told all this", "2 of 42" not in " ".join(w.to("amara@ledgerline.test")[n:]))]

@@ -216,6 +216,34 @@ def answer_from(question: str, product: dict) -> tuple[str, list[str]]:
     return " ".join(said), ids
 
 
+_PROOF = re.compile(r"\bhow (do|can|could|would|will|should) (i|we|you) (\w+ )?(know|be sure|be certain|trust|tell (that|if|whether)|verify|prove|check (that|if|whether)|make sure)\b|"
+                    r"\b(proof|prove|proven|evidence|track record|references|reference (customer|client)s?|testimonials?|case stud(y|ies)|success rate)\b|"
+                    r"\bdo(es)? (it|this|that|they|your \w+) (really |actually )?work\b(?! (with|for|on|in|at)\b)|\bhow (good|reliable|accurate|correct) (is|are)\b|\bhow many\b.*\b(correct|right|wrong|failed)\b|"
+                    r"\bwhat (happens )?if\b.*\b(breaks?|fails?|wrong)\b|\bwhy should (i|we) (trust|believe)\b", re.I)
+
+
+def asks_for_proof(text: str) -> bool:
+    """Whether a customer asks how we know that our work is good."""
+    return any(_PROOF.search(s) and (s.rstrip().endswith("?") or re.search(r"\b(show|give|send|prove)\b", s, re.I)) for s in re.split(r"(?<=[.!?])\s+|\n+", text))
+
+
+def proof(question: str, product: dict, said: str = "") -> tuple[str, list[str]]:
+    """What an answer to that question still lacks, word for word from the product registry: a sentence of the evidence, with
+    its id, and the limits on our results. `said` is what the answer has already."""
+    sentences, evidence = [s for s in re.split(r"(?<=[.!?])\s+|\n+", said) if s.strip()], product.get("evidence", [])
+    has = lambda entry: any(backed(s, [entry]) for s in sentences)  # noqa: E731
+    out, ids = [], []
+    if evidence and not any(has(e["claim"]) for e in evidence):
+        asked = set(words(question)) - _QUANTITY - _NEUTRAL
+        best = max(evidence, key=lambda e: (len(asked & set(words(e["claim"]))), e["id"] == product.get("lead_evidence")))
+        out, ids = [best["claim"]], [best["id"]]
+    out += [x["text"] for x in product.get("limits", [])[:2] if not has(x["text"])]
+    for i, s in enumerate(out):  # the first sentence about the run says which run
+        if re.match(r"In (that|the same graded) run", s) and not re.search(r"graded run", " ".join([said, *out[:i]])):
+            out[i] = re.sub(r"^In (that|the same graded) run", "In our last graded run", s)
+    return " ".join(out), ids
+
+
 def repeats(text: str, thread: list[dict]) -> str | None:
     """The sentence of `text` that we have sent this person before, in the same or nearly the same words."""
     before = [set(words(s)) for m in thread if m["direction"] == "out" for s in re.split(r"(?<=[.!?])\s+|\n+", m["text"])]

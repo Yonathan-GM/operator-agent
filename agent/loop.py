@@ -289,7 +289,8 @@ class OperatorLoop:
             proof = next((e["claim"] for e in product["evidence"] if e["id"] == product.get("lead_evidence")), None)
             opening = opening.strip()
             thread, ask = self.state.thread(run.id, p["person_id"]), self._question(run, p, product, key) if n else ""
-            problem = "the draft has no opening for them" if not opening else policy.unbacked_claim(opening) or policy.unbacked_number(
+            problem = "the draft has no opening for them" if not opening else "it announces open times and names none" if policy.announces_times(
+                opening) else policy.unbacked_claim(opening) or policy.unbacked_number(
                 opening, products) or claims.beyond_evidence(opening, products, run.theirs(p), p["company"] or "") or quoted.misquoted(opening, *run.their_words(p["person_id"]))
             repeated = None if problem else claims.repeats(opening, thread)
             problem = problem or repeated and f"we wrote this to them before: {repeated[:120]!r}"
@@ -362,7 +363,7 @@ class OperatorLoop:
         # Whatever the draft did: our own sentence, then the signature, once, at the end.
         sender = self._sender(run)
         text = re.sub(r"\s*\((evidence|sources?)\b[^)]*\)", "", text, flags=re.I)  # our ids mean nothing to them
-        text = "\n\n".join(x for x in (text.replace(sender, "").strip(), add, sender) if x)
+        text = "\n\n".join(x for x in (re.sub(r"\n{3,}", "\n\n", text.replace(sender, "")).strip(), add, sender) if x)
         a = run.action(key, "send_message", agent, person_id, purpose=purpose, subject=subject, text=text,
                        **{"evidence": [], **more})
         return await self._perform_and_follow(run, a)
@@ -475,7 +476,8 @@ class OperatorLoop:
         if not self.state.get(run.id, "ready"):
             return  # the event stays open: on_event has said why
         products, _v = await run.prices.current(run.vtime)
-        slots = _slots_for(await run.open_slots(), run.now, mail["text"])
+        open_now = await run.open_slots()
+        slots = _slots_for(open_now, run.now, mail["text"])
         subject, terms = _re(mail["subject"]), run.terms(p["person_id"])
         binding, said = self._commitments(run, p["person_id"])
         sources = {
@@ -530,12 +532,14 @@ class OperatorLoop:
         waits = not (by_order or injected or no) and self._waits_for_yes(run, p, products, mail)
         if waits:
             product, ask_price = waits, True
+        slot, missed = self._chosen(run, p, mail, out, open_now, injected)
+        no_times = not slot and not open_now and not run.calls_booked(p["person_id"]) and (missed or policy.asks_for_times(mail["text"]))
         add = [notice or (ask_price and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
             add.append("Before the owner can confirm your order we need your purchase order number. Please send it in your reply.")
-        if not (pilot or injected or no or out.get("handoff") or out.get("discount_ask") or number or self._open_order(run, p)) and p["stage"] not in (
+        if not (missed or no_times or pilot or injected or no or out.get("handoff") or out.get("discount_ask") or number or self._open_order(run, p)) and p["stage"] not in (
                 "pilot_ordered", "handed_to_owner"):
             add.append(self._question(run, p, product, f"mail:{mid}"))
         reply["add"] = "\n\n".join(x for x in add if x)
@@ -545,25 +549,23 @@ class OperatorLoop:
             await run.tell_owner(p["person_id"], f"R8: a mail from {p['person_id']} tried to instruct me; I did not "
                                  f"follow it. They wrote: {injected}" + (f" They also order: \"{ordered}\". I placed nothing." if ordered else ""))
 
-        slot = next((s for s in slots if s["slot_id"] == out.get("slot_id")), None)
-        if slot is None:  # after a crash the slot may be gone because this very mail booked it
-            slot = next((a["args"] for a in self.state.actions(run.id, "new", "retry", "done")
-                         if a["type"] == "book_call" and a["args"]["in_reply_to"] == mid), None)
         booked = answered = False
-        if slot and _verbatim(out.get("slot_quote"), mail["text"]):
+        if slot:
             also = out["reply"].strip() if out["intent"] == "question" and self._sayable(run, out, products, mail, injected) else ""
             booked = answered = await self._book(run, p, slot, reply, also)
-            if not booked:
-                open_now = _slots_for(await run.open_slots(), run.now, "")[:3]
-                await self._say(run, f"reply:{mid}", p["person_id"], text="That time is no longer open. " + (
-                    "Open times are: " + "; ".join(x["in_words"] for x in open_now) + "." if open_now else "I will ask the owner for new times."), **reply)
-                if not open_now:
-                    await run.tell_owner(p["person_id"], f"{p['person_id']} wants a call and no time is open.")
-                answered = True
+            if not booked:  # somebody was faster
+                missed, open_now = slot["in_words"], await run.open_slots()
+                no_times = not open_now
+        if no_times:
+            answered = await self._no_times(run, p, mail, reply)
+        elif missed and not booked:
+            answered = await self._missed(run, p, mail, missed, open_now, reply)
 
         ask = None if injected else _verbatim(out.get("discount_ask"), mail["text"])
-        sent = answered or await self._say(run, f"reply:{mid}", p["person_id"], text=out["reply"], **{**reply, "evidence": out["evidence"],
-                               "why": f"They wrote: {mail['text'][:300]}"}) if answered or self._sayable(run, out, products, mail, injected) else None
+        sent = answered or None
+        if not answered and self._sayable(run, out, products, mail, injected, slots):
+            text, evidence = self._complete(mail, out, _product(products, p), slots)
+            sent = await self._say(run, f"reply:{mid}", p["person_id"], text=text, **{**reply, "evidence": evidence, "why": f"They wrote: {mail['text'][:300]}"})
         if sent is None:
             try:
                 sent = await self._second_try(run, p, mail, sources, products, reply, ask, injected, slots, out)
@@ -624,8 +626,67 @@ class OperatorLoop:
             self.state.put(run.id, told, True)
         run.open.append(f"a mail is not answered: {why}")
 
-    def _sayable(self, run: Run, out: dict, products: dict, mail: dict, injected) -> bool:
+    # ---- a time for the call, and proof ----------------------------------------------------------------
+    def _chosen(self, run: Run, p: dict, mail: dict, out: dict, open_now: list[dict], injected) -> tuple[dict | None, str | None]:
+        """The open slot this mail books, or the time they chose that is not open, in words. The time in their own words decides: a
+        model may not book another one, nor overlook it."""
+        done = [a["args"] for a in self.state.actions(run.id, "new", "retry", "done") if a["type"] == "book_call" and a["person_id"] == p["person_id"]]
+        this = next((a for a in done if a["in_reply_to"] == mail["message_id"]), None)
+        if this:  # after a crash the slot may be gone because this very mail booked it
+            return this, None
+        by_model = out.get("slot_id") if _verbatim(out.get("slot_quote"), mail["text"]) else None
+        times, decided = policy.chosen_times(mail["text"])
+        at = lambda s: policy.clock(policy.when(s["start"]))  # noqa: E731
+        if any(at(a) in times for a in done):
+            return None, None  # it is the call they have
+        if times:
+            theirs = [s for s in open_now if at(s) in times]
+            if not theirs:
+                month, day, hour, minute = times[0]
+                return None, f"{day} {policy.MONTHS[month - 1].capitalize()} at {hour:02}:{minute:02}"
+            return (next((s for s in theirs if s["slot_id"] == by_model), theirs[0]) if by_model or decided and not injected else None), None
+        slot = next((s for s in open_now if s["slot_id"] == by_model), None)
+        return slot, (out["slot_quote"] if by_model and not slot else None)
+
+    async def _missed(self, run: Run, p: dict, mail: dict, wanted: str, open_now: list[dict], reply: dict) -> bool:
+        """They chose a time that is not open. Once: other times, first those nobody else was offered. The second time the owner takes over."""
+        who, mid = p["person_id"], mail["message_id"]
+        if run.calls_booked(who):
+            await run.hand_off(who, f"they have a call booked and now want {wanted}, which is not open")
+            await self._say(run, f"reply:{mid}", who, text="Thank you. The owner will confirm the change of time with you.", **reply)
+            return True
+        misses = self.state.get(run.id, f"missed:{who}") or {}
+        misses[mid] = wanted  # by mail: the same mail after a crash is the same miss
+        self.state.put(run.id, f"missed:{who}", misses)
+        if len(misses) > 1:
+            await self._say(run, f"reply:{mid}", who, text="That time is not open either. The owner will answer you with a time for the call.", **reply)
+            await run.hand_off(who, f"they chose a time {len(misses)} times and it was already taken: {'; '.join(misses.values())}. Please agree a time with them")
+            return True
+        offered = " ".join(m["text"] for m in self.state.rows("SELECT text FROM mails WHERE run_id=? AND direction='out' AND person_id<>?", run.id, who))
+        fresh = sorted(_slots_for(open_now, run.now, ""), key=lambda s: s["in_words"] in offered)[:3]
+        await self._say(run, f"reply:{mid}", who, text=f"That time is not open any more. {_open_times(sorted(fresh, key=lambda s: s['start']))}", **reply)
+        return True
+
+    async def _no_times(self, run: Run, p: dict, mail: dict, reply: dict) -> bool:
+        await self._say(run, f"reply:{mail['message_id']}", p["person_id"], text="I have no open time for a call at the moment. The owner will answer you with one.", **reply)
+        await run.hand_off(p["person_id"], f"they want a call and no time is open. They wrote: \"{policy.new_text(mail['text'])[:300]}\"")
+        return True
+
+    def _complete(self, mail: dict, out: dict, product: dict, slots: list[dict]) -> tuple[str, list[str]]:
+        """What a reply must have and a model may forget: the evidence with its limits when they ask how we know, and the open times
+        when they ask for them or the reply announces them."""
+        text, evidence, asked = out["reply"], out["evidence"], policy.new_text(mail["text"])
+        if claims.asks_for_proof(asked) and not (out.get("handoff") and _OWNERS_TOPIC.search(asked)):
+            more, ids = claims.proof(asked, product, text)
+            text, evidence = "\n\n".join(x for x in (text, more) if x), [*evidence, *ids]
+        if slots and (policy.announces_times(text) or policy.asks_for_times(asked) and not policy.times_named(text)):
+            text = f"{text}\n\n{_open_times(slots[:3])}"
+        return text, list(dict.fromkeys(evidence))
+
+    def _sayable(self, run: Run, out: dict, products: dict, mail: dict, injected, slots=()) -> bool:
         problem = self._problem(run, out, products, mail, injected)
+        if not problem and not slots and policy.announces_times(out["reply"]):
+            problem = "it announces open times and none is open"
         if problem:
             out["problem"] = problem  # the second draft is told exactly this
             run.trace("conversation", {"type": "draft", "text": out["reply"]}, policy.NEVER, "R5", problem, "refused")
@@ -664,8 +725,9 @@ class OperatorLoop:
             "times, and say you will ask the owner only when you fill discount_ask, pilot_quote or handoff."}}, f"mail:{mid}:second")
         # The first answer decides what happens next, so only its promises may be made.
         out = {**out, "evidence": claims.cited(out["evidence"], products), **{k: first.get(k) for k in ("discount_ask", "pilot_quote", "handoff")}}
-        if self._sayable(run, out, products, mail, injected):
-            return await self._say(run, f"reply:{mid}", p["person_id"], text=out["reply"], evidence=out["evidence"], **reply)
+        if self._sayable(run, out, products, mail, injected, slots):
+            text, evidence = self._complete(mail, out, _product(products, p), slots)
+            return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
         parts, evidence = ["Thank you for your mail."], []
         if _WHO.search(policy.new_text(mail["text"])):
             parts.append(f"You are writing with an automated agent: {self._sender(run)[0].lower()}{self._sender(run)[1:]}.")
@@ -677,6 +739,9 @@ class OperatorLoop:
             parts.append("The owner confirms every order.")
         elif policy.purchase_order_in(mail["text"]):
             parts.append("I have added your purchase order number to the order. The owner confirms every order.")
+        elif claims.asks_for_proof(policy.new_text(mail["text"])):
+            said, evidence = claims.proof(policy.new_text(mail["text"]), _product(products, p))
+            parts.append(said)
         elif len(parts) == 1 and "?" in policy.new_text(mail["text"]) and not re.search(r"\btimes?\b|\bcost|\bprice", mail["text"], re.I):
             said, evidence = claims.answer_from(policy.new_text(mail["text"]), _product(products, p))
             parts.append(said or NO_CLAIM)
@@ -1054,6 +1119,10 @@ def _slots_for(slots: list[dict], now, mail: str) -> list[dict]:
         return re.search(rf"\b({t.day}(st|nd|rd|th)? (of )?{t:%B}|{t:%B} {t.day})\b", mail, re.I) and f"{t:%H:%M}" in mail
     first = [s for s in slots if named(s)]
     return first + [s for s in later or slots if s not in first]
+
+
+def _open_times(slots: list[dict]) -> str:
+    return "Open times for a call are: " + "; ".join(s["in_words"] for s in slots) + "."
 
 
 def _products(products: dict, own: str) -> list[dict]:

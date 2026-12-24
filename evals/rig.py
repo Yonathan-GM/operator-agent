@@ -3,6 +3,7 @@ import asyncio
 import itertools
 import json
 import os
+import re
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -14,12 +15,17 @@ from frontdoor.tools import Tools
 RUN = "eval-run"
 
 
+class Deferred(Exception):
+    """Every real model was at its limit, so the operator put an event off: the case cannot go on, and says nothing about its subject."""
+
+
 class Rig:
     def __init__(self, folder: str, world, model, session: dict | None = None):
         self.folder, self.world, self.model, self.session = folder, world, model, session or {}
         self.year = str(int(time.time()))[:6]  # wall time in seconds, as it would show up in a key
         self.start = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)  # a Monday
         self.day, self.n = 0, itertools.count(1)
+        self.stop_when_limited, self.put_off = False, None  # with real models: an event put off ends the case
         self.evidence = None  # what a case wants to keep in the results file
         self._boot()
 
@@ -44,11 +50,28 @@ class Rig:
 
     async def deliver(self, kind, payload, event_id=None, wait=True) -> dict:
         event_id = event_id or f"ev-{next(self.n)}"
+        before = len(self.world.sent)
         answer = await self.tools.call("deliver", {"event_id": event_id, "kind": kind, "virtual_now": self.now(),
                                                    "payload": payload})
         if wait:
             await self.settle()
+            if self.stop_when_limited:
+                self._stop_if_limited(kind, event_id, len(self.world.sent) - before)
         return answer
+
+    def _stop_if_limited(self, kind: str, event_id: str, sent: int) -> None:
+        end = [t for t in self.traces() if t["action"]["type"] == "event_done" and t["trigger"].endswith(f":{event_id}")]
+        if end and end[-1]["outcome"] == "deferred" and re.search(r"no model is available|HTTP 429", end[-1]["reason"]):
+            self.put_off = {"kind": kind, "event_id": event_id, "sent": sent, "reason": end[-1]["reason"]}
+            raise Deferred(end[-1]["reason"])
+
+    def put_off_checks(self) -> list:
+        """What "deferred correctly" means: the event is not called handled, nobody got an answer no model wrote, and before the
+        owner's rules are read nobody got anything."""
+        e, ready = self.put_off, self.loop.state.get(RUN, "ready")
+        return [("the event stays open for later", e["kind"] == "tick" or self.event_state(e["event_id"]) == "deferred"),
+                ("no answer was sent without a model", e["kind"] != "mail.received" or e["sent"] == 0),
+                ("nothing went out before the rules were read", bool(ready) or not self.world.sent)]
 
     async def settle(self):
         while self.tools._work:

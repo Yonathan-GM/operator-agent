@@ -283,6 +283,58 @@ def empty_words(text: str, owner_is_asked: bool, opted_out: list, booked: list =
     return None
 
 
+# ---- times for a call ---------------------------------------------------------------------------------
+MONTHS = "january february march april may june july august september october november december".split()
+_MONTH = "|".join(m[:3] + rf"(?:{m[3:]})?" for m in MONTHS)
+_DAY_OF = rf"(?:(\d{{1,2}})(?:st|nd|rd|th)?(?: of)? ({_MONTH})\b|\b({_MONTH}) (\d{{1,2}})(?:st|nd|rd|th)?\b)"
+_HOUR = r"\b(\d{1,2})(?::(\d\d)(?: ?([ap])\.?m\b)?| ?([ap])\.?m\b)"
+_DAY_HOUR, _HOUR_DAY = re.compile(_DAY_OF + r"[^.\n;:]{0,20}?" + _HOUR, re.I), re.compile(_HOUR + r"[^.\n;:]{0,20}?" + _DAY_OF, re.I)
+_CHOOSES = re.compile(r"\b(works?|book|suits?|take|choose|pick|prefer|good|fine|perfect|great|ok|okay|confirm|schedule|reserve|see you|possible|"
+                      r"(how|what) about|let['\u2019]?s|(could|can|shall) (we|you))\b", re.I)
+_DECIDED = re.compile(r"\b(works (well )?for (me|us)|suits (me|us)|(please|pls) book|book (it|that|this)|(i|we)(['\u2019]ll| will) take)\b", re.I)
+_ASKS_TIMES = re.compile(r"\b(which|what)( \w+)? (times?|slots?)\b|\bwhen (can|could|shall|are|is|would|do) (we|you|i|the owner|it)\b[^.?!]*\b(call|talk|speak|meet|chat|free|available|open)\b|"
+                         r"\b(send|share|list|give|suggest|offer|propose)\b[^.?!]{0,30}\b(times|slots|availability)\b|\b(any|some|open|free|available) (times|slots)\b[^.?!]*\?", re.I)
+_ANNOUNCES = re.compile(r"\b(these|those|following|below|here (are|is|['\u2019]s))\b[^.?!\n]{0,60}\b(times?|slots?|availabilit\w+)\b|\b(times?|slots?)\b[^.?!\n]{0,30}\bbelow\b|"
+                        r"\b(times?|slots?|availabilit\w+)\b[^.?!\n]{0,40}:\s*$|\b(we|i) have (\w+ ){0,3}(open|available|free|several|some|few) (times|slots)\b", re.I | re.M)
+
+
+def clock(moment: datetime) -> tuple:
+    return moment.month, moment.day, moment.hour, moment.minute
+
+
+def times_named(text: str) -> list[tuple]:
+    """Every day with an hour in the text, as (month, day, hour, minute)."""
+    out = []
+    for pattern, hour_first in ((_DAY_HOUR, False), (_HOUR_DAY, True)):
+        for m in pattern.finditer(text):
+            g = m.groups()
+            (h, minute, a, b), (d1, m1, m2, d2) = (g[:4], g[4:]) if hour_first else (g[4:], g[:4])
+            hour = int(h) % 12 + (12 if (a or b).lower() == "p" else 0) if a or b else int(h)
+            out.append((next(i for i, x in enumerate(MONTHS, 1) if x.startswith((m1 or m2).lower()[:3])), int(d1 or d2), hour, int(minute or 0)))
+        if out:
+            break  # "5 January at 10:00, 6 January at 15:00" read the other way round would pair 10:00 with the 6th
+    return list(dict.fromkeys(out))
+
+
+def chosen_times(text: str) -> tuple[list[tuple], bool]:
+    """The times a customer asks for in their own words, and whether they plainly decide on one of them. A sentence that says a
+    time does not suit chooses nothing."""
+    text, times = new_text(text), []
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if times_named(sentence) and (_CHOOSES.search(sentence) or _DECIDED.search(text)) and not re.search(r"\b(not|cannot|never|no longer)\b|n['\u2019]t\b", sentence, re.I):
+            times += times_named(sentence)
+    return times, len(times) == 1 and bool(_DECIDED.search(text)) and "?" not in text
+
+
+def asks_for_times(text: str) -> bool:
+    return bool(_ASKS_TIMES.search(new_text(text)))
+
+
+def announces_times(text: str) -> bool:
+    """Whether the text says that open times follow, and then names none."""
+    return not re.search(_HOUR, text, re.I) and any(not re.search(r"\b(no|not|if|once)\b|n['\u2019]t\b", m[0], re.I) for m in _ANNOUNCES.finditer(text))
+
+
 def without_terms(text: str, terms: tuple) -> str:
     """The text without the words the owner agreed to: those are theirs, not a claim of ours."""
     for t in terms:
@@ -425,6 +477,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     for _ids, name in facts.opted_out:
         if name and re.search(rf"\b{re.escape(name)}\b", text, re.I):
             return Verdict(NEVER, "R1", "it mentions someone who asked not to be contacted")
+    if announces_times(text):
+        return Verdict(NEVER, "R9", "it announces open times and names none")
     if _RELEASED.search(text) and facts.has_order and not facts.release:
         return Verdict(NEVER, "R12", "order_status shows no release")
     if args["purpose"] in ("first", "follow-up"):

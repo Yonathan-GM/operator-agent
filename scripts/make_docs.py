@@ -455,10 +455,11 @@ def claims(r: Records) -> str:
     first = load("evals/results/real-key-first.json")
     lost_first = [f"{n} ({'; '.join(c['runs'][0]['failed_checks'])})" for n, c in first["cases"].items() if not c["pass^k"]]
     if lost_first:
-        gaps.append(f"**A real-model eval failed once and we do not know why:** {', '.join(lost_first)}, in the first run on {first['commit']} (`evals/results/real-key-first.json`). Its trace was not kept. The later run is in `evals/results/real-key.json`.")
-    lost = [f"{n} ({c['passed_runs']} of {real['k']} runs)" for n, c in real["cases"].items() if not c["pass^k"]]
+        gaps.append(f"**A real-model eval failed once, on an older version, and we do not know why:** {', '.join(lost_first)}, in the first run on {first['commit']} (`evals/results/real-key-first.json`). Its trace was not kept. The later run is in `evals/results/real-key.json`.")
+    lost = [f"{n} ({c['passed_runs']} of {real['k']} runs pass" + (f", {c['deferred_runs']} deferred correctly" if c.get("deferred_runs") else "") + ")"
+            for n, c in real["cases"].items() if not c["pass^k"]]
     if lost:
-        gaps.append(f"**With real free models not every run passes:** {', '.join(lost)} (`evals/results/real-key.json`). In the run of `traces/real-duplicate_event.jsonl` every free model was at its limit at the start: the operator put the event off, as it should, and the eval had nothing to approve and crashed.")
+        gaps.append(f"**With real free models not every run passes:** {', '.join(lost)} (`evals/results/real-key.json`). \"Deferred correctly\" means: every free model was at its limit, the event stayed open and nobody got an answer without a model. It does not count as a pass.")
     if "UNVERIFIED" in standing(real["commit"]):
         gaps.append(f"**The evals with a real model are old:** {len(real['cases'])} cases, {standing(real['commit'])} (`evals/results/real-key.json`).")
     if not any("OPENROUTER" in x or "402" in x for x in m["errors"]):

@@ -228,3 +228,37 @@ def test_only_a_fingerprint_is_needed_to_know_somebody():
     assert not any("amara" in k for k in kept)
     assert policy.same_person(policy.identities({"name": "Amara Osei", "email": "a.osei@ledgerline.test"}), kept)
     assert not policy.same_person(policy.identities({"name": "Sam Ortiz", "email": "sam@quillstack.test"}), kept)
+
+
+@pytest.mark.parametrize("text, times, decided", [
+    ("Monday 11 January at 15:00 works for me. Please book it.", [(1, 11, 15, 0)], True),
+    ("Let's take January 11th, 3 pm.", [(1, 11, 15, 0)], False),
+    ("10:00 on Tuesday 12 Jan suits me.", [(1, 12, 10, 0)], True),
+    ("Could we do 5 January at 10:00 or 6 January at 15:00?", [(1, 5, 10, 0), (1, 6, 15, 0)], False),
+    ("Tuesday 5 January at 10:00 does not work for me. Which other times are open?", [], False),
+    ("We release on 12 January at 15:00.", [], False),
+    ("Yes.\n\n> Open times: Tuesday 5 January 2027 at 10:00. Please book.", [], False)])
+def test_the_times_they_choose(text, times, decided):
+    assert policy.chosen_times(text) == (times, decided)
+
+
+def test_times_asked_for_and_announced():
+    for text in ("Which times are open for a call?", "When can we talk?", "What times do you have?", "Please send me some times."):
+        assert policy.asks_for_times(text), text
+    for text in ("How many times did it fail?", "When can you start on a ticket?", "What does it cost?"):
+        assert not policy.asks_for_times(text), text
+    for text in ("Here are some open times for a call:", "We have the following times available.", "Would any of these times work for a brief call?", "Open times for a call:\n"):
+        assert policy.announces_times(text), text
+        assert not policy.announces_times(text + " Tuesday 5 January 2027 at 10:00"), text
+    for text in ("If a short call is useful, tell me and I will send open times.", "I have no open time for a call at the moment.", "Thank you for your mail."):
+        assert not policy.announces_times(text), text
+
+
+def test_a_question_for_proof():
+    from agent.claims import asks_for_proof
+    for text in ("How do I know a change really does what the ticket says?", "What happens if one of your changes breaks something?", "Do you have a reference customer I can call?",
+                 "Does it really work?", "How many results were correct in your last graded run, and what are the limits?", "Show me some proof."):
+        assert asks_for_proof(text), text
+    for text in ("What does a pilot cost?", "How fast can you do five of them?", "Our last vendor hid two failed releases from us. Which times are open for a call?",
+                 "Does Tuesday work for you?", "Does that work for you?", "Your purchase order reference is HF-2044.", "What do I get back from a review, and what does it cost?"):
+        assert not asks_for_proof(text), text
