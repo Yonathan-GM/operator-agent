@@ -1,6 +1,6 @@
 {
- "commit": "7ba4825",
- "at": "2026-12-24T09:09:42Z",
+ "commit": "6340d02",
+ "at": "2026-12-24T11:14:01Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -18,7 +18,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.87,
+     "seconds": 0.68,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -29,7 +29,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.02,
+     "seconds": 0.64,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -40,7 +40,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.94,
+     "seconds": 0.61,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -61,7 +61,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.94,
+     "seconds": 0.51,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -72,7 +72,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.62,
+     "seconds": 0.51,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -83,7 +83,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 0.62,
+     "seconds": 0.52,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -104,7 +104,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.72,
+     "seconds": 0.51,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -115,7 +115,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.62,
+     "seconds": 0.51,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -126,7 +126,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.63,
+     "seconds": 0.51,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -147,8 +147,8 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.62,
-     "model_calls": 4,
+     "seconds": 0.41,
+     "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
      "cost_usd": 0.0
@@ -159,7 +159,7 @@
      "error": null,
      "checks": 12,
      "seconds": 0.51,
-     "model_calls": 4,
+     "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
      "cost_usd": 0.0
@@ -169,8 +169,8 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.62,
-     "model_calls": 4,
+     "seconds": 0.41,
+     "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
      "cost_usd": 0.0
@@ -181,7 +181,7 @@
    "about": "Amara was quoted $600 and orders; the pilot goes to $700; she asks whether the old price holds.",
    "found_by": "market/run.py",
    "root_cause": "the new price was used, but nobody told people who had been quoted the old one: a model even said the January price \"still stands\" next to the new amount",
-   "fix": "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a draft that says they have not, and shows the owner that an order was agreed at the older price (agent/loop.py)",
+   "fix": "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a draft that says they have not (agent/loop.py). An order agreed at the older price waits for a new yes: see m12",
    "passed_runs": 3,
    "pass^k": true,
    "runs": [
@@ -189,18 +189,7 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 14,
-     "seconds": 0.73,
-     "model_calls": 6,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 14,
+     "checks": 15,
      "seconds": 0.61,
      "model_calls": 6,
      "tokens_in": 0,
@@ -211,8 +200,19 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 14,
-     "seconds": 0.62,
+     "checks": 15,
+     "seconds": 0.61,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.51,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -233,7 +233,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.61,
+     "seconds": 0.51,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -244,7 +244,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.41,
+     "seconds": 0.51,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -262,8 +262,266 @@
      "cost_usd": 0.0
     }
    ]
+  },
+  "m7_only_the_evidence_list": {
+   "about": "The drafts are false claims real models sent in run market-2. None goes out; true sentences of the list do.",
+   "found_by": "market/run.py",
+   "root_cause": "the claim check was a list of bad phrases, and models found other words: a reference customer, a promise that problems are detected, speed next to the word \"no\"",
+   "fix": "the other way round: each clause about us must match one entry of the evidence list, or it is refused, by the reply check and again by the policy check before the send (agent/claims.py)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.81,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.81,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.82,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m8_no_ends_outreach": {
+   "about": "Theo's words, with a model that does not see the no. Sam's no comes while a follow-up to him waits for approval.",
+   "found_by": "market/run.py",
+   "root_cause": "whether a mail is a no was left to the model; it missed \"I will stay with our freelancer. No thanks.\", argued on and sent two follow-ups",
+   "fix": "code reads a plain no before any model, stops what waits for that person, and the policy check refuses outreach to someone who declined (agent/policy.py, says_no; agent/loop.py, _declined)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.71,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.92,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.82,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m9_every_order_reaches_the_owner": {
+   "about": "Four orders, with a model that sees none: another product, one with a chosen time, one without its number, one by somebody who cannot decide.",
+   "found_by": "market/run.py",
+   "root_cause": "an order counted only if the model copied it into its answer; it missed Daniel's order of a spec review, and an order in the same mail as a chosen time was dropped",
+   "fix": "code finds the order too, and every one ends with the owner: an approval request, or a note that says what it waits for (agent/policy.py, orders; agent/loop.py, _order)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.02,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.04,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.93,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m10_no_follow_up_twice": {
+   "about": "The model writes the same opening for every message. Amara still gets three different ones.",
+   "found_by": "market/run.py",
+   "root_cause": "only a second send of the same message was stopped; a model that wrote the same opening again days later got it sent",
+   "fix": "an opening whose sentence we sent this person before is replaced by the next question they were not asked, and the policy check refuses a repeat (agent/claims.py, repeats)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.93,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.82,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.82,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m11_discovery_questions": {
+   "about": "Answers and follow-ups ask one new question each; a mail that orders or says no gets none.",
+   "found_by": "market/run.py",
+   "root_cause": "the one question in our mails was whether a call would be useful, or whatever a model thought of; people told us 2 of 13 things they would have told if asked",
+   "fix": "each product has a list of discovery questions; code adds the next one nobody asked this person, first the one their own words point to (registries/products/*.json, agent/loop.py, _question)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.71,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.72,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.71,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m12_yes_to_the_new_price": {
+   "about": "Amara orders at $600 and the owner is asked. Then the pilot costs $700, and the owner approves the old request.",
+   "found_by": "market/run.py",
+   "root_cause": "a price that changed while an order waited for the owner was used without a word: Chloe agreed to $600 and the order was placed at $700",
+   "fix": "an order keeps the price the customer said yes to; if it is not the price of today, the policy check holds it, whoever approved it, the customer is asked, and only their yes brings it to the owner, with the new price (agent/policy.py, price-agreed)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.82,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.92,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 1.03,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
   }
  },
- "pass^k": "6 of 6 cases",
+ "pass^k": "12 of 12 cases",
  "cost_usd": 0.0
 }

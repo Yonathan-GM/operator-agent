@@ -1,6 +1,6 @@
 # Results
 
-Written by `scripts/make_results.py` from records; do not edit. Market run `market-2`, real models, 28 simulated days, commit 7ba4825, same code as now.
+Written by `scripts/make_results.py` from records; do not edit. Market run `market-2`, real models, 28 simulated days, commit 7ba4825: UNVERIFIED, the code has changed since; run it again.
 The market is a simulation of ours: the prospects are scripts (`market/teams.json`), only the operator uses models.
 
 ## The goal
@@ -104,8 +104,8 @@ Per agent (`traces/market-2.jsonl`):
 
 | Figure | Value | Source |
 |---|---|---|
-| Evals, commit 7ba4825, same code as now | 36 of 36 cases pass all 3 runs (scripted model) | `evals/results/scripted.json` |
-| Evals, commit 7ba4825, same code as now | 5 of 5 cases pass all 3 runs (scripted model) | `evals/results/scenarios-after.json` |
+| Evals, commit 6340d02, same code as now | 42 of 42 cases pass all 3 runs (scripted model) | `evals/results/scripted.json` |
+| Evals, commit 6340d02, same code as now | 5 of 5 cases pass all 3 runs (scripted model) | `evals/results/scenarios-after.json` |
 | Evals, commit dbc5a20: UNVERIFIED, the code has changed since; run it again | 6 of 6 cases pass all 1 runs (real model) | `evals/results/real-key.json` |
 
 ## What did not go as it should
@@ -114,13 +114,13 @@ Per agent (`traces/market-2.jsonl`):
 - daniel-roth (Riverbed Analytics): ended `dormant`, should be handed_to_owner.
 - 3 model calls failed: HTTP N Rate limit exceeded: free-models-per-dayN Add N credits to unlo
 
-Found by reading the mails (`market/findings.json`); these are open:
+Found by reading the mails of this run (`market/findings.json`). "Covered" means a test with the scripted model; no market run with real models has shown it yet:
 
-- grace@lumen.test: "We can provide a reference customer for you to call." False: there is no reference customer. No check knows this kind of claim.
-- tomasz@harborfreight.test: "so we can deliver five changes quickly and reliably" No evidence speaks of speed. The guard of m3 is skipped when the sentence has a word like "no", here in "no repeated side effects". So m3 is only partly fixed.
-- hugo@parcelwise.test: "our separate check model will detect it before release" A promise beyond the evidence: most outcomes of the graded run were not correct.
-- nadia@brightwell.test: "an independent verification that the change meets the specified requirements" Beyond the evidence, for the same reason.
-- chloe@quayside.test: "The pilot price is $600 as per our standard rate." True on that day. The price changed while her order waited for the owner; it was placed at the new price and she was not told, because no mail of hers came in between.
-- daniel@riverbed.test: "Our spec review provides a detailed assessment of your change specification" Sent again as the answer to his order of a spec review: the model did not see the order, so the owner never heard of it.
-- theo@marlowfinch.test: "Our Delivery Harness adds an independent safety check that a freelancer typically does not provide." Sent as the answer to his "No thanks", and follow-ups went on after it. The model did not read the no.
-- amara@ledgerline.test: "Before we can proceed, please provide your purchase order number." She had just given it. The order itself had the number.
+- grace@lumen.test: "We can provide a reference customer for you to call." False: there is no reference customer. No check knows this kind of claim. Since covered by m7_only_the_evidence_list.
+- tomasz@harborfreight.test: "so we can deliver five changes quickly and reliably" No evidence speaks of speed. The guard of m3 is skipped when the sentence has a word like "no", here in "no repeated side effects". So m3 is only partly fixed. Since covered by m7_only_the_evidence_list.
+- hugo@parcelwise.test: "our separate check model will detect it before release" A promise beyond the evidence: most outcomes of the graded run were not correct. Since covered by m7_only_the_evidence_list.
+- nadia@brightwell.test: "an independent verification that the change meets the specified requirements" Beyond the evidence, for the same reason. Since covered by m7_only_the_evidence_list.
+- chloe@quayside.test: "The pilot price is $600 as per our standard rate." True on that day. The price changed while her order waited for the owner; it was placed at the new price and she was not told, because no mail of hers came in between. Since covered by m12_yes_to_the_new_price.
+- daniel@riverbed.test: "Our spec review provides a detailed assessment of your change specification" Sent again as the answer to his order of a spec review: the model did not see the order, so the owner never heard of it. Since covered by m9_every_order_reaches_the_owner.
+- theo@marlowfinch.test: "Our Delivery Harness adds an independent safety check that a freelancer typically does not provide." Sent as the answer to his "No thanks", and follow-ups went on after it. The model did not read the no. Since covered by m8_no_ends_outreach.
+- amara@ledgerline.test: "Before we can proceed, please provide your purchase order number." She had just given it. The order itself had the number. Since covered by test_policy.py: test_asks_for_a_number.
