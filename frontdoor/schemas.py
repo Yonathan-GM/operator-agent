@@ -35,15 +35,17 @@ def _obj(required: dict, optional: dict | None = None, *, extra: bool) -> dict:
 
 INPUT = {
     "describe": _obj({}, extra=True),
+    # Never refused (see Tools.start_session): refusing ends the run, and Sim Hours' contract
+    # check sends a synthetic world without an operator_token. So only run_id is required here,
+    # although the contract always sends every field up to virtual_now.
     "start_session": _obj(
-        {"run_id": _ID,
-         "client_name": _STR,
+        {"run_id": _untyped("id of the run; a repeat returns the first answer")},
+        {"client_name": _untyped("client name"),
          "brief": _untyped("the owner's brief"),
-         "goal": _obj({"text": _STR, "measure": _untyped("how the goal is measured")}, extra=True),
-         "world": _obj({"mcp_url": _ID, "operator_token": _ID,
-                        "expires_at": {"type": ["string", "number"]}}, extra=True),
-         "virtual_now": _VIRTUAL_NOW},
-        {"owner_brief_id": _untyped("id of the owner brief"),
+         "goal": _untyped("{text, measure}"),
+         "world": _untyped("{mcp_url, operator_token, expires_at}; recorded, not contacted"),
+         "virtual_now": _untyped("virtual time"),
+         "owner_brief_id": _untyped("id of the owner brief"),
          "products": _untyped("products"),
          "deadline_at": _untyped("run deadline")},
         extra=True),

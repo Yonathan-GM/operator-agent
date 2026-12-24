@@ -123,12 +123,61 @@ def test_duplicate_run_id_does_not_reopen_a_stopped_run(db):
 
 
 def test_bad_input_names_the_field_and_never_the_token(db):
-    bad = session()
-    del bad["world"]["mcp_url"]
-    bad["world"]["operator_token"] = ["secret-token"]
+    bad = {**event(), "payload": "secret-token"}
     with pytest.raises(ValueError) as e:
-        asyncio.run(Tools(Store(db)).call("start_session", bad))
-    assert "world" in str(e.value) and "secret-token" not in str(e.value)
+        asyncio.run(Tools(Store(db)).call("deliver", bad))
+    assert "payload" in str(e.value) and "secret-token" not in str(e.value)
+
+
+# What Check contract sent on 24 Dec: "check-<field>" values and a world without operator_token.
+SYNTHETIC = {"run_id": "check-run_id", "client_name": "check-client_name", "brief": "check-brief",
+             "goal": {"text": "check-text", "measure": "check-measure"},
+             "world": {"mcp_url": "check-mcp_url", "expires_at": "2026-01-05T08:00:00+00:00"},
+             "virtual_now": "2026-01-05T08:00:00+00:00"}
+
+
+@pytest.mark.parametrize("args", [
+    SYNTHETIC,
+    {**SYNTHETIC, "owner_brief_id": None, "products": {"any": "shape"}, "deadline_at": 5,
+     "never_heard_of": [1]},
+    {**SYNTHETIC, "world": {"mcp_url": "http://127.0.0.1:1/nothing-here", "operator_token": "t",
+                            "expires_at": None, "extra": 1}},
+    {**SYNTHETIC, "world": "check-world", "goal": None, "brief": {"a": 1}},
+    {**SYNTHETIC, "world": None, "client_name": 7, "run_id": 7},
+    {"run_id": "only"},
+    {},
+])
+def test_start_session_accepts_a_synthetic_world_without_contacting_it(db, monkeypatch, args):
+    import socket
+
+    def no_network(*a, **k):
+        raise AssertionError("start_session must not touch the network")
+
+    async def go():
+        monkeypatch.setattr(socket.socket, "connect", no_network)
+        monkeypatch.setattr(socket, "getaddrinfo", no_network)
+        tools = Tools(Store(db))
+        started = time.monotonic()
+        first = await call(tools, "start_session", args)
+        assert first["accepted"] is True and time.monotonic() - started < 2
+        assert await call(tools, "start_session", args) == first
+        # the rest of the contract check, in its order
+        assert (await call(tools, "deliver", event("check-event_id", "check-kind")))["status"] \
+            == "ignored"
+        assert (await call(tools, "status"))["state"] == "idle"
+        assert (await call(tools, "stop", stop("check-stop_id")))["stopped"] is True
+    asyncio.run(go())
+    [(request,)] = rows(db, "SELECT request FROM sessions")
+    if isinstance(args.get("world"), dict):
+        recorded = json.loads(request)["world"]
+        assert recorded == {k: v for k, v in args["world"].items() if k != "operator_token"}
+
+
+def test_start_session_logs_field_names_but_no_values(db, caplog):
+    odd = {**SYNTHETIC, "world": {"token": "secret-token"}}
+    asyncio.run(Tools(Store(db)).call("start_session", odd))
+    assert "operator_token" in caplog.text and "'token'" in caplog.text
+    assert "secret-token" not in caplog.text
 
 
 # ---- deliver ----------------------------------------------------------------

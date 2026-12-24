@@ -264,6 +264,7 @@ class Relay:
             try:
                 return {"output": await self.tools.call(tool, args)}
             except ValueError as e:
+                log.warning("relay tool %s refused its input: %s", tool, e)
                 return {"error": {"code": "invalid_params", "message": str(e)[:500]}}
             except Exception as e:
                 log.exception("relay tool %s crashed", tool)

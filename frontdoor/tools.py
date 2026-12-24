@@ -5,6 +5,7 @@ returning {"status"?, "summary"?}. Events run one at a time, in the order they c
 world writes go through ctx.write, which refuses them after a stop.
 """
 import asyncio
+import hashlib
 import json
 import logging
 from collections.abc import Awaitable, Callable
@@ -54,7 +55,8 @@ class Tools:
 
     async def call(self, name: str, args: dict) -> dict:
         """The one entry for both transports. ValueError = bad input."""
-        check_input(name, args)
+        if name != "start_session":  # that one takes whatever it is sent
+            check_input(name, args)
         return await getattr(self, name)(args)
 
     # ---- the five tools ------------------------------------------------
@@ -66,6 +68,19 @@ class Tools:
         return out
 
     async def start_session(self, args: dict) -> dict:
+        """Records the session and accepts it. Nothing in it is refused and the world is not
+        contacted: the operator loop connects when it first needs the world, and a missing token
+        or a bad URL shows up there."""
+        world = args.get("world") if isinstance(args.get("world"), dict) else {}
+        missing = [k for k in ("mcp_url", "operator_token", "expires_at") if not world.get(k)]
+        if missing or not args.get("run_id"):
+            # Names only, never values: one of them may be a token.
+            log.warning("start_session: world lacks %s; fields sent: %s; world fields sent: %s",
+                        missing, sorted(args), sorted(world))
+        if not args.get("run_id"):  # a repeat of the same call still finds the same session
+            digest = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:12]
+            args = {**args, "run_id": f"no-run-id-{digest}"}
+        args = {**args, "run_id": str(args["run_id"])}
         return self.store.start_session(args, {"accepted": True, "message": "session accepted"})
 
     async def deliver(self, args: dict) -> dict:

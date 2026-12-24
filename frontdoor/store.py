@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS sessions (
   client_name    TEXT,
   brief          TEXT NOT NULL,   -- JSON
   goal           TEXT NOT NULL,   -- JSON {text, measure}
-  mcp_url        TEXT NOT NULL,
-  operator_token TEXT NOT NULL,
+  mcp_url        TEXT NOT NULL,   -- '' if not sent
+  operator_token TEXT NOT NULL,   -- '' if not sent
   expires_at     TEXT NOT NULL,   -- JSON, as given
   request        TEXT NOT NULL,   -- JSON, all other fields as given (no token)
   answer         TEXT NOT NULL,
@@ -110,17 +110,21 @@ class Store:
 
     # ---- sessions -----------------------------------------------------
     def start_session(self, args: dict, answer: dict) -> dict:
-        """Returns the first answer for this run_id; a repeat changes nothing."""
-        world = args["world"]
-        request = {k: v for k, v in args.items() if k not in ("brief", "goal", "world")}
+        """Returns the first answer for this run_id; a repeat changes nothing. Only run_id is
+        needed: any other field may be missing or of any type and is recorded as it came."""
+        world = args.get("world") if isinstance(args.get("world"), dict) else {}
+        request = {k: v for k, v in args.items() if k not in ("brief", "goal")}
+        if world:
+            request["world"] = {k: v for k, v in world.items() if k != "operator_token"}
         with self._tx() as db:
             db.execute(
                 "INSERT INTO sessions (run_id, client_name, brief, goal, mcp_url, operator_token, "
                 "expires_at, request, answer, created_at) VALUES (?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(run_id) DO NOTHING",
-                (args["run_id"], args["client_name"], json.dumps(args["brief"]),
-                 json.dumps(args["goal"]), world["mcp_url"], world["operator_token"],
-                 json.dumps(world["expires_at"]), json.dumps(request), json.dumps(answer),
+                (args["run_id"], str(args.get("client_name") or ""),
+                 json.dumps(args.get("brief")), json.dumps(args.get("goal")),
+                 str(world.get("mcp_url") or ""), str(world.get("operator_token") or ""),
+                 json.dumps(world.get("expires_at")), json.dumps(request), json.dumps(answer),
                  time.time()))
             row = db.execute("SELECT answer FROM sessions WHERE run_id=?",
                              (args["run_id"],)).fetchone()
