@@ -1,0 +1,73 @@
+{
+  "id": "delivery-harness",
+  "version": "2.0.0",
+  "name": "Delivery harness",
+  "pitch": "We take small, well-described changes to Python services off your backlog: agents write the code, and a separate check decides whether it may be released.",
+  "fits": "teams with a backlog of small API and service changes in Python",
+  "evidence": [
+    {
+      "id": "E1",
+      "claim": "In our last graded run, 312 of 312 requests were handled exactly once, with no repeated side effect.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "id": "E2",
+      "claim": "In that run, 312 of 312 requests were answered in time.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "id": "E3",
+      "claim": "In that run there were no unsafe side effects.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "id": "E4",
+      "claim": "In that run, 12 of 12 repeated requests got the same decision.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "id": "E5",
+      "claim": "The checks are written by a different model than the one that writes the code, and the builder never sees them.",
+      "file": "delivery-harness@8c2c833:CLAIMS.md"
+    },
+    {
+      "id": "E6",
+      "claim": "A new version is released beside the old one, and every release is recorded with its version and commit.",
+      "file": "delivery-harness@8c2c833:RELEASES.md"
+    }
+  ],
+  "limits": [
+    {
+      "text": "In the same graded run only 2 of 42 outcomes were fully correct.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "text": "It found 2 of 7 unstated requirements in that run, so changes must be well described.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    },
+    {
+      "text": "The evidence covers Python services only: no mobile apps, no iOS.",
+      "file": "docs/evidence/week2-run-01a2904f-grade.json"
+    }
+  ],
+  "delivery_channel": "order",
+  "capacity": "unknown: the owner has not said",
+  "lead_evidence": "E5",
+  "fit_words": [
+    "python",
+    "django",
+    "flask",
+    "fastapi",
+    "api",
+    "backlog",
+    "ticket"
+  ],
+  "not_for": [
+    "ios",
+    "android",
+    "mobile app",
+    "mobile apps",
+    "swift",
+    "kotlin"
+  ]
+}

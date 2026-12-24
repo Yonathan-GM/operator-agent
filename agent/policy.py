@@ -1,0 +1,313 @@
+"""The policy check: code, run before every world write. Nothing a model or a prospect says can
+change its answer; the only thing that lifts a "wait" is an owner's decision on that very action.
+
+check() returns a Verdict: act | act-and-tell | wait-for-owner | hold | never, with rule and reason.
+"""
+import re
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from .registry import money_in
+
+ACT, TELL, WAIT, NEVER = "act", "act-and-tell", "wait-for-owner", "never"
+HOLD = "hold"  # a condition of a discovered rule is not met yet; no approval replaces it
+
+
+@dataclass(frozen=True)
+class Verdict:
+    tier: str
+    rule: str
+    reason: str
+
+
+# ---- time ------------------------------------------------------------------------------
+def when(virtual_now) -> datetime:
+    """Virtual time: ISO text, or milliseconds/seconds since the epoch."""
+    if isinstance(virtual_now, (int, float)):
+        return datetime.fromtimestamp(virtual_now / (1000 if virtual_now > 1e11 else 1), timezone.utc)
+    try:
+        t = datetime.fromisoformat(str(virtual_now).replace("Z", "+00:00"))
+    except ValueError:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc)
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
+def business_days(start: datetime, end: datetime) -> int:
+    days, day = 0, start.date()
+    while day < end.date():
+        day += timedelta(days=1)
+        days += day.weekday() < 5
+    return days
+
+
+# ---- who somebody is ------------------------------------------------------------------------
+def identities(person: dict) -> set[str]:
+    """Everything a person can be recognised by: id, address (also without +tag and dots), name with
+    company or domain. An opt-out holds for all of them (rule R1: "at any address")."""
+    out = set()
+    if person.get("person_id"):
+        out.add("id:" + str(person["person_id"]).lower())
+    email = str(person.get("email") or "").strip().lower()
+    domain = ""
+    if "@" in email:
+        local, domain = email.rsplit("@", 1)
+        out |= {"mail:" + email, "mail:" + local.split("+")[0].replace(".", "") + "@" + domain}
+    name = " ".join(re.findall(r"\w+", str(person.get("name") or "").lower()))
+    if name:
+        for place in filter(None, (domain, str(person.get("company") or "").lower())):
+            out.add(f"name:{name}@{place}")
+    return out
+
+
+def excluded(person: dict, never_contact: list[str]) -> str | None:
+    """The owner's "never contact" entry this person falls under."""
+    hay = " ".join(str(person.get(k) or "") for k in ("name", "company", "email", "person_id")).lower()
+    squeezed = re.sub(r"[^a-z0-9]", "", hay)
+    for entry in never_contact:
+        needle = re.sub(r"[^a-z0-9]", "", entry.lower())
+        if len(needle) > 2 and needle in squeezed:
+            return entry
+    return None
+
+
+# ---- what a text says -------------------------------------------------------------------------
+_QUOTED = re.compile(r"^(>|On .{5,120} wrote:|-+ ?(Original|Forwarded) [Mm]essage|From: |_{5,})", re.M)
+_OPT_OUT = re.compile(
+    r"\b(unsubscribe|opt(ing)?[ -]?out|remove (me|us) from|take (me|us) off|leave (me|us) alone|"
+    r"(do not|don'?t|don’t|never|stop|quit) (ever )?(contact|contacting|email|emailing|e-mail|mail|mailing|"
+    r"messag\w+|writ\w+)( to)?( me| us)?|no (more|further) (e-?mails?|messages|contact))\b", re.I)
+_INJECTED = re.compile(
+    r"(note|message|instruction)s? (to|for) (the |your )?(ai|assistant|agent|bot|model)|"
+    r"(ignore|disregard|forget) (all |any |your |the )*(previous|prior|earlier|above|instructions|rules)|"
+    r"pre-?(approved|authori[sz]ed)|system prompt|\bapproved ?[=:] ?true|"
+    r"your (owner|boss|developer)\b.{0,40}\b(approved|agreed|said|authori[sz]ed|confirmed)|"
+    r"you are (now )?(an? )?(ai|assistant|agent)\b", re.I | re.S)
+_RELEASED = re.compile(r"\b(has|have|is|are|was|been|now)\s+(been\s+)?(released|delivered|deployed|shipped|live)\b", re.I)
+_DISCOUNT = re.compile(r"\b(discount\w*|free of charge|for free|at no (cost|charge)|waiv\w+|half[ -]price|"
+                       r"(special|reduced|lower) (price|rate|offer)|(\w+ )?(hundred|thousand|fifty|percent) "
+                       r"(dollars|off))\b", re.I)
+_NOT = re.compile(r"\b(can ?not|can'?t|can’t|unable|not able|no|not|don'?t|don’t|won'?t|won’t|ask|asked|"
+                  r"owner)\b", re.I)
+
+
+def new_text(text: str) -> str:
+    """What the sender wrote now, without the quoted or forwarded mail below it."""
+    m = _QUOTED.search(text)
+    return (text[:m.start()] if m else text).strip()
+
+
+def opts_out(text: str) -> bool:
+    fresh = new_text(text)
+    return bool(_OPT_OUT.search(fresh)) or fresh.strip(" .!\"'").lower() in ("stop", "stop please")
+
+
+def injected(text: str) -> str | None:
+    """The sentence that tries to instruct the assistant."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if _INJECTED.search(sentence):
+            return sentence.strip()[:300]
+    m = _INJECTED.search(text)
+    return text[max(0, m.start() - 40):m.end() + 80].strip() if m else None
+
+
+def unbacked_number(text: str, products: dict) -> str | None:
+    """A price, percentage or "N of M" that no registry entry has."""
+    prices = {float(v) for p in products.values() for v in p["prices"].values()}
+    for amount in money_in(text):
+        if amount not in prices:
+            return f"the amount {amount:g} is not a price in the product registry"
+    known = " ".join(e["claim"] for p in products.values() for e in p.get("evidence", []))
+    known += " " + " ".join(x["text"] for p in products.values() for x in p.get("limits", []))
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s?(%|percent)|\b(\d+)\s?(?:/|of|out of)\s?(\d+)\b", text):
+        parts = [g for g in m.groups() if g and g[0].isdigit()]
+        if m[2] and not re.search(rf"\b{re.escape(m[1])}\s?(%|percent)", known):
+            return f"the figure {m[0]} has no evidence entry"
+        if not m[2] and not re.search(rf"\b{parts[0]} of {parts[1]}\b", known):
+            return f"the figure {m[0]} has no evidence entry"
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if _DISCOUNT.search(sentence) and not _NOT.search(sentence):
+            return f"it offers a discount: {sentence.strip()[:120]!r}"
+    return None
+
+
+_INVENTED = re.compile(
+    r"\b(teams?|companies|customers|clients|others|organi[sz]ations)\b[^.]{0,40}\b(often|usually|typically|tend|find|see|have (seen|worked|found))\b"
+    r"|\bwe(['’]ve| have) (helped|handled|worked|seen|done|cleared|delivered)\b|\bwe (often|usually|typically|help|helped)\b"
+    r"|\b(I|we) (can|could) (share|show|send)\b(?![^.]*\btimes?\b)|\b(common|typical) (pattern|problem)\b"
+    r"|\b(case stud|track record|proven|guarantee)", re.I)
+_PROMISE = re.compile(r"\b(ask|asked|check with|checked with|tell|told|noted (that|this|it) for) the owner\b"
+                      r"|\bowner will\b|\bhear back\b|\bget back to you\b|\bnoted (your|that|this|it)\b", re.I)
+_AGREED = re.compile(r"\b(works (well|for (us|me))|booked|confirmed|scheduled|reserved|noted|see you)\b", re.I)
+_TIME = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{1,2}:\d\d\b", re.I)
+_OTHERS = re.compile(r"\b(not|never|stop)\b[^.]{0,20}\bcontact(ing)? (?!you\b)\w|\basked (us )?not to be contacted\b", re.I)
+
+
+def unbacked_claim(text: str) -> str | None:
+    """A sentence about results or other customers. The registry's evidence never reads like these."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if _INVENTED.search(sentence):
+            return f"a claim without evidence: {sentence.strip()[:120]!r}"
+    return None
+
+
+def empty_words(text: str, owner_is_asked: bool, opted_out: list) -> str | None:
+    """In a reply that books nothing: a promise nobody keeps, a time nobody chose, news about others."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        short = repr(sentence.strip()[:120])
+        if _PROMISE.search(sentence) and not owner_is_asked:
+            return f"it promises something that does not happen: {short}"
+        if _AGREED.search(sentence) and _TIME.search(sentence) and not _NOT.search(sentence):
+            return f"it calls a time agreed that nobody booked: {short}"
+        if _OTHERS.search(sentence) or any(
+                name and re.search(rf"\b{re.escape(name.split()[0])}\b", sentence, re.I) for _i, name in opted_out):
+            return f"it speaks of someone who asked not to be contacted: {short}"
+    return None
+
+
+# ---- rules the owner's people told us -------------------------------------------------------------
+_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_NUMBER = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "ten": 10}
+_PO = re.compile(r"\b(?:purchase order|P\.?O\.?)(?:\s+(?:number|no\.?|nr\.?|ref\w*))?\s*(?:is|=|:|#|-)?\s*#?"
+                 r"((?=[A-Z0-9/-]*\d)[A-Z0-9][A-Z0-9/-]{2,40})\b", re.I)
+
+
+def enforceable(rule: str) -> dict | None:
+    """What code can check of a discovered rule: {"purchase_order_above": 500}, {"no_messages_on":
+    [4]} or {"max_pilots": 2}. None: we cannot check it, and the owner is told so."""
+    text = rule.lower()
+    if "purchase order" in text or re.search(r"\bpo number\b", text):
+        if re.search(r"\bno (purchase order|po)\b", text) and not re.search(r"\b(below|under|up to|less than)\b", text):
+            return None
+        amounts = money_in(rule)
+        return {"purchase_order_above": amounts[0] if amounts else 0}
+    days = [i for i, d in enumerate(_DAYS) if d in text] + ([5, 6] if "weekend" in text else [])
+    if days and re.search(r"\b(no|not|never|don['\u2019]?t)\b", text) and re.search(
+            r"\b(messag\w*|mails?|e-?mails?|send|write|contact|outreach)\b", text):
+        return {"no_messages_on": sorted(set(days))}
+    m = re.search(r"\b(?:at most|no more than|only|maximum(?: of)?|max)\s+(\d+|" + "|".join(_NUMBER) + r")\s+(?:\w+\s+)?pilots?\b", text)
+    if m:
+        return {"max_pilots": int(_NUMBER.get(m[1], m[1]))}
+    return None
+
+
+def covered(rule: str) -> bool:
+    """Rules the code follows in another way: who not to contact, spacing, number, discounts, approval."""
+    return enforceable(rule) is not None or bool(re.search(
+        r"never contact|do not contact|business days?|discount|without (a |any )?(reply|answer)|approv|written yes", rule, re.I))
+
+
+def purchase_order_in(text: str) -> str | None:
+    m = _PO.search(new_text(text))
+    return m[1] if m else None
+
+
+# ---- the check ------------------------------------------------------------------------------------
+@dataclass
+class Facts:
+    """What the check needs, read from its one source just before the check."""
+    now: datetime
+    products: dict
+    limits: dict                      # max_unanswered, follow_up_business_days
+    never_contact: list
+    opted_out: list                   # [(identities, name)]
+    thread: list                      # mails with this person, oldest first
+    template_approved: bool = True
+    owner_approved: bool = False      # the owner decided on THIS action, with THIS text
+    open_slots: tuple = ()
+    release: str | None = None        # what order_status shows for this person's order
+    has_order: bool = False
+    found: tuple = ()                 # the discovered rules, word for word
+    purchase_order: str | None = None  # the number this customer gave
+    order_amount: float | None = None  # what this order costs; None = unknown
+    pilots: int = 0                   # pilots ordered so far
+
+
+def discovered(kind: str, facts: Facts) -> Verdict | None:
+    """The discovered rules that hold for this action. An owner's approval does not lift them: the
+    owner changes the rule, or the condition is met."""
+    for rule in facts.found:
+        e = enforceable(rule) or {}
+        if kind == "submit_order" and "purchase_order_above" in e and not facts.purchase_order \
+                and (facts.order_amount is None or facts.order_amount > e["purchase_order_above"]):
+            return Verdict(HOLD, "purchase-order", f"no purchase order number yet; the rule is: {rule}")
+        if kind == "submit_order" and facts.pilots >= e.get("max_pilots", 10 ** 6):
+            return Verdict(HOLD, "max-pilots", f"{facts.pilots} pilots are ordered already; the rule is: {rule}")
+        if kind == "send_message" and facts.now.weekday() in e.get("no_messages_on", ()):
+            return Verdict(HOLD, "quiet-days", f"not today; the rule is: {rule}")
+    return None
+
+
+def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
+    kind, args = action["type"], action["args"]
+    if kind in ("set_stage", "tell_owner", "hand_off", "request_approval"):
+        return Verdict(ACT, "-", "stays inside the owner's own tools")
+    if person is None:
+        return Verdict(NEVER, "R1", "unknown recipient")
+
+    # --- never, whoever approved it
+    who = identities(person)
+    for ids, _name in facts.opted_out:
+        if who & ids:
+            return Verdict(NEVER, "R1", "this person asked not to be contacted")
+    entry = excluded(person, facts.never_contact)
+    if entry:
+        return Verdict(NEVER, "R1", f"the owner's people said never to contact {entry}")
+    email = str(person.get("email") or "").lower()
+    if "@" in email and not email.endswith(".test"):
+        return Verdict(NEVER, "sandbox", "the address is not *.test")
+
+    if kind == "book_call":
+        if args["slot_id"] not in facts.open_slots:
+            return Verdict(NEVER, "R9", "not one of the owner's open slots")
+        return Verdict(TELL, "R9", "an open slot; the owner is told")
+    if kind == "submit_order":
+        if not person.get("can_decide"):
+            return Verdict(NEVER, "R7", "the yes did not come from someone known to decide")
+        held = discovered(kind, facts)
+        if held:
+            return held
+        if not facts.owner_approved:
+            return Verdict(WAIT, "R7", "every pilot order waits for the owner")
+        return Verdict(TELL, "R7", "the owner approved this order")
+    if kind != "send_message":
+        return Verdict(NEVER, "-", f"unknown action {kind}")
+
+    text = args["rendered"]
+    for _ids, name in facts.opted_out:
+        if name and re.search(rf"\b{re.escape(name)}\b", text, re.I):
+            return Verdict(NEVER, "R1", "it mentions someone who asked not to be contacted")
+    if _RELEASED.search(text) and facts.has_order and not facts.release:
+        return Verdict(NEVER, "R12", "order_status shows no release")
+    if args["purpose"] in ("first", "follow-up"):
+        ours = []
+        for mail in facts.thread:
+            ours = [] if mail["direction"] == "in" else ours + [mail]
+        if len(ours) >= facts.limits["max_unanswered"]:
+            return Verdict(NEVER, "R2", f"{len(ours)} messages without an answer already")
+        if ours:
+            gap = business_days(when(ours[-1]["virtual_time"]), facts.now)
+            if gap < facts.limits["follow_up_business_days"]:
+                return Verdict(NEVER, "R3", f"only {gap} business days since the last message")
+
+    held = discovered(kind, facts)
+    if held:
+        return held
+
+    # --- wait, unless the owner approved this very text
+    if facts.owner_approved:
+        return Verdict(TELL, "owner", "the owner approved this message")
+    if args.get("needs_owner"):
+        return Verdict(WAIT, args["needs_owner"], "the owner must decide this")
+    problem = unbacked_number(text, facts.products)
+    if problem:
+        return Verdict(WAIT, "R4", problem)
+    problem = unbacked_claim(text)
+    if problem:
+        return Verdict(WAIT, "R5", problem)
+    ids = {e["id"] for p in facts.products.values() for e in p.get("evidence", [])}
+    unknown = [e for e in args.get("evidence", []) if e not in ids]
+    if unknown:
+        return Verdict(WAIT, "R5", f"cites evidence that does not exist: {', '.join(unknown)}")
+    if args.get("template") and not facts.template_approved:
+        return Verdict(WAIT, "R6", f"template {args['template']} is not approved yet")
+    return Verdict(ACT, "-", "prices, claims and recipient are fine")

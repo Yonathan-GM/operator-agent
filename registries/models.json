@@ -1,0 +1,96 @@
+{
+  "_note": "One lane = one model with its own limits. null = unknown, with the reason in limits_source.",
+  "lanes": {
+    "gpt-oss-120b": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "free": true,
+      "requests_per_day": 100,
+      "tokens_per_minute": 8000,
+      "limits_source": "x-ratelimit-limit-* headers of a live call, 2026-12-24",
+      "extra": {
+        "reasoning_effort": "low"
+      }
+    },
+    "gpt-oss-20b": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "free": true,
+      "requests_per_day": 100,
+      "tokens_per_minute": 8000,
+      "limits_source": "x-ratelimit-limit-* headers of a live call, 2026-12-24",
+      "extra": {
+        "reasoning_effort": "low"
+      }
+    },
+    "nemotron-free": {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "free": true,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "limits_source": "unknown: not reported by OpenRouter on a call",
+      "extra": {
+        "reasoning": {
+          "enabled": false
+        }
+      }
+    },
+    "haiku-paid": {
+      "provider": "openrouter",
+      "model": "anthropic/claude-haiku-5.5",
+      "free": false,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "limits_source": "paid: bounded by the credit and the daily spend cap",
+      "extra": {
+        "reasoning": {
+          "enabled": false
+        },
+        "usage": {
+          "include": true
+        }
+      }
+    },
+    "gemini-flash": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash",
+      "free": true,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "timeout_s": 60,
+      "limits_source": "unknown: Gemini sends no limit headers; a 429 closes the lane for as long as it says",
+      "extra": {
+        "reasoning_effort": "low"
+      }
+    },
+    "glm-free": {
+      "provider": "openrouter",
+      "model": "z-ai/glm-5.3:free",
+      "free": true,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "timeout_s": 45,
+      "limits_source": "unknown: not reported by OpenRouter on a call",
+      "extra": {
+        "reasoning": {
+          "effort": "low"
+        }
+      }
+    },
+    "intellect-free": {
+      "provider": "openrouter",
+      "model": "prime-intellect/intellect-4:free",
+      "free": true,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "timeout_s": 45,
+      "limits_source": "unknown: not reported by OpenRouter on a call",
+      "extra": {
+        "reasoning": {
+          "effort": "low"
+        }
+      }
+    }
+  }
+}

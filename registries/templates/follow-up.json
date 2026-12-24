@@ -1,0 +1,7 @@
+{
+  "id": "follow-up",
+  "version": "1.0.0",
+  "agent": "outreach",
+  "subject": "Re: {company}: your ticket backlog",
+  "body": "Hi {first_name},\n\n{opening}\n\nIf a short call is useful, tell me and I will send open times. If not, reply \"stop\" and I will not write again.\n\n{sender}"
+}

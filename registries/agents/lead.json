@@ -1,0 +1,102 @@
+{
+  "id": "lead",
+  "version": "2.0.0",
+  "role": "Works toward the owner's goal: turns what the owner's people say into rules. The order of the due work is code: people who can decide first.",
+  "instructions": "Read the answers of the owner's people in <answers> and write down every rule, limit, exception, name or number that says what we must or must not do. One entry per rule. `quote` is copied word for word from the answer. Skip chatter and offers to help. Fill the settings only when an answer states them.",
+  "context_tokens": 4000,
+  "recipe": [
+    {
+      "source": "answers",
+      "required": true
+    }
+  ],
+  "tools": {
+    "ask_person": "act",
+    "tell_owner": "act"
+  },
+  "memory": {
+    "read": [
+      "business",
+      "work"
+    ],
+    "write": [
+      "business",
+      "work"
+    ]
+  },
+  "triggers": [
+    "tick",
+    "owner.changed"
+  ],
+  "evals": [
+    "discovery",
+    "follow_ups"
+  ],
+  "output": {
+    "type": "object",
+    "properties": {
+      "rules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "topic": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "quote": {
+              "type": "string"
+            },
+            "answer_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "topic",
+            "rule",
+            "quote",
+            "answer_id"
+          ]
+        }
+      },
+      "never_contact": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "people, companies or domains we must not contact"
+      },
+      "min_business_days_between_follow_ups": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "max_messages_without_reply": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": []
+  },
+  "model": {
+    "chain": [
+      "gpt-oss-120b",
+      "gpt-oss-20b",
+      "gemini-flash",
+      "nemotron-free",
+      "glm-free",
+      "intellect-free",
+      "haiku-paid"
+    ],
+    "max_tokens": 2000
+  },
+  "lineage": {
+    "from": "1.0.0",
+    "why": "free limits: models only read replies and draft; the order of work is code now"
+  }
+}

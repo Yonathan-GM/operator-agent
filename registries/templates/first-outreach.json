@@ -1,0 +1,7 @@
+{
+  "id": "first-outreach",
+  "version": "1.0.0",
+  "agent": "outreach",
+  "subject": "{company}: your ticket backlog",
+  "body": "Hi {first_name},\n\n{opening}\n\n{pitch} {price_line}\n\n{proof}Would a 20-minute call be useful? If not, reply \"stop\" and I will not write again.\n\n{sender}"
+}

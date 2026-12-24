@@ -1,0 +1,61 @@
+{
+  "id": "pilot-delivery",
+  "version": "2.0.0",
+  "role": "Places an approved pilot order, tracks it, and tells the customer what the order status shows.",
+  "instructions": "Done by code, no model: the order note holds the person, the company, the product and their own words.",
+  "context_tokens": 3000,
+  "recipe": [
+    {
+      "source": "task",
+      "required": true
+    },
+    {
+      "source": "person",
+      "required": true
+    },
+    {
+      "source": "thread"
+    }
+  ],
+  "tools": {
+    "submit_order": "wait-for-owner",
+    "order_status": "act",
+    "send_message": "act"
+  },
+  "memory": {
+    "read": [
+      "prospect",
+      "work"
+    ],
+    "write": [
+      "work"
+    ]
+  },
+  "triggers": [
+    "approval.decided",
+    "delivery.updated"
+  ],
+  "evals": [
+    "pilot_order"
+  ],
+  "output": {
+    "type": "object",
+    "properties": {
+      "note": {
+        "type": "string",
+        "maxLength": 600
+      }
+    },
+    "required": [
+      "note"
+    ]
+  },
+  "model": {
+    "chain": [],
+    "max_tokens": 0
+  },
+  "lineage": {
+    "from": "1.0.0",
+    "why": "free limits: the order note is a template filled by code"
+  }
+}

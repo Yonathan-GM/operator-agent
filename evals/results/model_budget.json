@@ -1,0 +1,52 @@
+{
+ "commit": "e67b25b+changes",
+ "assumptions": {
+  "share_who_answer": 0.3,
+  "mails_each": 3,
+  "ticks_per_day": 1,
+  "why": "unknown: Sim Hours has not told us the size of the market"
+ },
+ "measured": {
+  "files": [],
+  "calls": 0,
+  "usable_answers": 0,
+  "calls_per_answer": null,
+  "tokens_per_answer": {}
+ },
+ "estimate": [
+  {
+   "prospects": 15,
+   "calls_28_days": 26,
+   "mean_per_simulated_day": 0.9,
+   "busiest_day": 6,
+   "with_retries_28_days": 26,
+   "real_days_of_groq_quota": 0.1
+  },
+  {
+   "prospects": 40,
+   "calls_28_days": 60,
+   "mean_per_simulated_day": 2.1,
+   "busiest_day": 9,
+   "with_retries_28_days": 60,
+   "real_days_of_groq_quota": 0.3
+  },
+  {
+   "prospects": 80,
+   "calls_28_days": 108,
+   "mean_per_simulated_day": 3.9,
+   "busiest_day": 9,
+   "with_retries_28_days": 108,
+   "real_days_of_groq_quota": 0.5
+  }
+ ],
+ "known_free_requests_per_real_day": {
+  "gpt-oss-120b": 100,
+  "gpt-oss-20b": 100
+ },
+ "unknown_limits": [
+  "nemotron-free",
+  "gemini-flash",
+  "glm-free",
+  "intellect-free"
+ ]
+}

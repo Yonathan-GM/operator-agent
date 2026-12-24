@@ -21,18 +21,25 @@ class WriteUncertain(Exception):
     """This key was sent before and its outcome is not known: the write was not repeated."""
 
 
+class NotDone(Exception):
+    """Raised by `call` when the world surely did NOT do the write: the key may be used again."""
+
+
 class WorldGate:
     def __init__(self, store: Store):
         self.store = store
         self._on_the_wire: dict[str, set[asyncio.Future]] = defaultdict(set)
 
     async def write(self, run_id: str, tool: str, args: dict, idempotency_key: str,
-                    call: Callable[[str, dict], Awaitable]):
-        """Makes the write with `await call(tool, args)`, at most once per key."""
-        verdict, row = self.store.begin_write(run_id, idempotency_key, tool, args)
+                    call: Callable[[str, dict], Awaitable], *, repeat_safe: bool = False):
+        """Makes the write with `await call(tool, args)`, at most once per key.
+
+        repeat_safe: the world itself deduplicates on this key, so a write whose outcome is
+        unknown is sent again under the same key instead of refused."""
+        verdict, row = self.store.begin_write(run_id, idempotency_key, tool, args, repeat_safe)
         if verdict == "stopped":
             raise Stopped(f"run {run_id} is stopped: {tool} not sent")
-        if row:
+        if verdict == "exists":
             if row["state"] == "done":
                 return json.loads(row["result"])
             raise WriteUncertain(f"{tool} with this key is {row['state']}")
@@ -41,6 +48,9 @@ class WorldGate:
         try:
             try:
                 result = await call(tool, args)
+            except NotDone:
+                self.store.end_write(run_id, idempotency_key, "refused")
+                raise
             except BaseException:
                 self.store.end_write(run_id, idempotency_key, "unknown")
                 raise

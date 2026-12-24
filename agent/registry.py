@@ -1,0 +1,285 @@
+"""Records from registries/: validated on load, an invalid one is never used.
+
+Products and prices of a run come from start_session (products, brief) and from the world's own
+product tool, read again each time a message is about to go out; then what the owner changed. Our
+files hold no price, only evidence and limits. Every change makes a new version.
+"""
+import glob
+import json
+import os
+import re
+
+from jsonschema import Draft202012Validator
+
+from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
+
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "registries")
+
+
+class PricesUnknown(Exception):
+    """The current price cannot be read: nothing with a price may go out."""
+
+
+def _load(pattern: str, schema: str) -> dict:
+    check = Draft202012Validator(json.load(open(os.path.join(ROOT, "schemas", schema))))
+    out = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, pattern))):
+        record = json.load(open(path))
+        errors = [e.message for e in check.iter_errors(record)]
+        if errors:
+            raise ValueError(f"{path}: {errors[0][:300]}")
+        out[record["id"]] = record
+    return out
+
+
+class Registry:
+    def __init__(self):
+        self.agents = _load("agents/*.json", "agent.json")
+        lanes = json.load(open(os.path.join(ROOT, "models.json")))["lanes"]
+        for a in self.agents.values():
+            unknown = [x for x in a["model"]["chain"] if x not in lanes]
+            if unknown:
+                raise ValueError(f"agent {a['id']}: no such lane in models.json: {unknown}")
+        self.products = _load("products/*.json", "product.json")
+        self.templates = _load("templates/*.json", "template.json")
+        self.owner = _load("owner.json", "owner.json")["owner"]
+        self.bindings = json.load(open(os.path.join(ROOT, "world_bindings.json")))["bindings"]
+
+
+# ---- prices ------------------------------------------------------------------------------
+_PRICE_WORD = re.compile(r"price|cost|fee|amount|usd|cents")
+
+
+def _price_key(field: str) -> str:
+    return re.sub(r"_+", "_", re.sub(r"price|usd|eur|cents|amount", "", field)).strip("_") or "price"
+
+
+def prices_in(record: dict) -> dict[str, float]:
+    """{"pilot": 600, "per_change": 150} from fields such as pilot_price or price_per_change_cents."""
+    out = {}
+    for k, v in record.items():
+        if isinstance(v, dict) and k in ("prices", "price", "pricing"):
+            for k2, v2 in v.items():
+                if isinstance(v2, (int, float)) and not isinstance(v2, bool):
+                    out[_price_key(k2)] = v2 / 100 if "cents" in k2 else v2
+        elif isinstance(v, (int, float)) and not isinstance(v, bool) and _PRICE_WORD.search(k):
+            out[_price_key(k)] = v / 100 if "cents" in k else v
+    return out
+
+
+def _slug(text) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-")
+
+
+def merge(base: dict, records: list, alone: bool) -> dict:
+    """`records` (from the session or the world) with our evidence and limits where we know the
+    product. A product only they have is taken as it is.
+    alone=True: `records` is the whole registry, so a product that is not in it is dropped."""
+    out, seen = {k: json.loads(json.dumps(v)) for k, v in base.items()}, set()
+    for r in records:
+        pid = _slug(pick(r, "id", "product_id", "sku", "slug", "name", "title"))
+        same = {pid, _slug(pick(r, "name", "title"))} - {""}
+        if not pid or not (prices_in(r) or pick(r, "product_id", "pitch", "description", "summary") or same & set(out)):
+            continue  # not a product
+        pid = next((p for p in out if p in same), pid)
+        words = pick(r, "pitch", "description", "summary")
+        name = str(pick(r, "name", "title", default=(out.get(pid) or {}).get("name") or pid))
+        p = out.setdefault(pid, {"id": pid, "pitch": name + ".", "fits": name, "evidence": [], "limits": [],
+                                 "delivery_channel": "order"})
+        p["name"] = name
+        if words:
+            p["pitch"] = str(words)
+        p["prices"] = {**p.get("prices", {}), **prices_in(r)}
+        p["currency"] = pick(r, "currency", default=p.get("currency", "USD"))
+        seen.add(pid)
+    return {k: v for k, v in out.items() if k in seen} if alone and seen else out
+
+
+def price_line(p: dict) -> str:
+    """The product's price list in one sentence, from tokens; nothing if no price is known."""
+    parts = []
+    for key in p["prices"]:
+        token = f"{{{{price:{p['id']}.{key}}}}}"
+        parts.append(f"{token} {key.replace('_', ' ')}" if key.startswith("per_") else
+                     token if key == "price" else f"{token} for a {key.replace('_', ' ')}")
+    return "The price is " + ", ".join(parts[:-1]) + (" and " if parts[1:] else "") + parts[-1] + "." if parts else ""
+
+
+def prices_in_text(text: str) -> dict[str, float]:
+    """Prices in prose: "a pilot is $750", "$150 per change". The same thing with two amounts is
+    not clear, so it is left out."""
+    out, unclear = {}, set()
+    for part in re.split(r"(?<=[.;!?])\s+|\n+|, | and ", text):
+        amounts = money_in(part)
+        if len(amounts) != 1:
+            continue
+        per = re.search(r"\b(?:per|a|an|each)\s+(?:accepted\s+)?(change|spec|ticket|month|hour|day|review|call)\b", part, re.I)
+        if re.search(r"\b(budget|spend|up to|above|over|below|under|at least|more than|less than)\b", part, re.I):
+            continue  # a limit, not a price
+        key = "pilot" if re.search(r"\bpilot\b", part, re.I) else f"per_{per[1].lower()}" if per else \
+            "price" if re.search(r"\b(price|costs?|fee)\b", part, re.I) else None
+        if key:
+            unclear |= {key} if out.get(key, amounts[0]) != amounts[0] else set()
+            out[key] = amounts[0]
+    return {k: v for k, v in out.items() if k not in unclear}
+
+
+MONEY = re.compile(r"(?:[$€£]\s?|\b(?:USD|EUR|GBP)\s?)(\d[\d,]*(?:\.\d+)?)|"
+                   r"(\d[\d,]*(?:\.\d+)?)\s?(?:dollars|euros|pounds|usd|eur|gbp)\b", re.I)
+
+
+def money_in(text: str) -> list[float]:
+    return [float((a or b).replace(",", "")) for a, b in MONEY.findall(text)]
+
+
+class Prices:
+    """The products of one run, with a version that grows with every change."""
+
+    def __init__(self, state, run_id: str, registry: Registry, world):
+        self.state, self.run_id, self.registry, self.world = state, run_id, registry, world
+
+    def latest(self) -> tuple[dict, int]:
+        row = self.state.one("SELECT * FROM prices WHERE run_id=? ORDER BY version DESC LIMIT 1",
+                             self.run_id)
+        return (json.loads(row["products"]), row["version"]) if row else ({}, 0)
+
+    async def current(self, vtime: str) -> tuple[dict, int]:
+        """Read from the source now. Raises PricesUnknown rather than using an old price."""
+        if self.state.get(self.run_id, "prices_held"):
+            raise PricesUnknown(self.state.get(self.run_id, "prices_held"))
+        products, source = self._from_session(), "start_session"
+        base = {}
+        if self.world.has("list_products"):
+            try:
+                records = dicts(await self.world.read("list_products"))
+            except (WorldUnavailable, WorldRefused, Unbound) as e:
+                raise PricesUnknown(f"product registry not readable: {e}") from None
+            base = {f"{_slug(pick(r, 'id', 'product_id', 'name'))}.{k}": v
+                    for r in records for k, v in prices_in(r).items()}
+            known = {**{k: {**v, "prices": {}, "currency": "USD"} for k, v in self.registry.products.items()}, **products}
+            found = merge(known, records, alone=True)
+            if any(p["prices"] for p in found.values()):
+                products, source = found, "world product registry"
+        if not products:
+            raise PricesUnknown("neither start_session nor the world names a product")
+        products = json.loads(json.dumps(products))
+        for path, o in (self.state.get(self.run_id, "owner_prices") or {}).items():
+            pid, key = path.split(".", 1)
+            # What the owner said holds until the world's own registry moves on.
+            if pid in products and base.get(path) == o["base"]:
+                products[pid]["prices"][key] = o["amount"]
+                source = o["source"]
+        for p in products.values():
+            first = next(iter(p["prices"]), None)
+            p["pilot_price"] = "pilot" if "pilot" in p["prices"] else first
+            p["price_line"] = price_line(p)
+        old, version = self.latest()
+        if products != old:
+            version += 1
+            self.state.run("INSERT INTO prices VALUES (?,?,?,?,?)", self.run_id, version,
+                           json.dumps(products), source, vtime)
+        return products, version
+
+    def _from_session(self) -> dict:
+        """The products start_session named, in its products or its brief, with the prices it gave."""
+        ours = {k: {**v, "prices": {}, "currency": "USD"} for k, v in self.registry.products.items()}
+        given, brief = self.state.get(self.run_id, "session_products"), self.state.get(self.run_id, "brief") or ""
+        given = [given] if isinstance(given, (str, dict)) else given or []
+        records = [r for g in given for r in ([{"id": g}] if isinstance(g, str) else dicts(g))]
+        out = merge(ours, records, alone=True) if records else {}
+        if out is ours or set(out) == set(ours) and not any(_slug(pick(r, "id", "product_id", "name")) in ours for r in records):
+            out = {}
+        for g in given:  # a product given as a plain sentence
+            for pid, p in ours.items():
+                if isinstance(g, str) and pid not in out and _slug(p["name"]) in _slug(g):
+                    out[pid] = p
+        for pid, p in ours.items():
+            if pid not in out and not records and re.search(rf"\b{re.escape(p['name'])}\b", brief, re.I):
+                out[pid] = p
+        texts = [g for g in given if isinstance(g, str)] + re.split(r"(?<=[.!?])\s+|\n+", brief)
+        for text in texts:
+            about = [p for p in out.values() if re.search(rf"\b{re.escape(p['name'])}\b", text, re.I)]
+            about = about or (list(out.values()) if len(out) == 1 else [])
+            if len(about) == 1:
+                about[0]["prices"] = {**prices_in_text(text), **about[0]["prices"]}
+        return out
+
+    async def owner_changed(self, payload: dict, source: str, vtime: str) -> str:
+        """Applies the owner's change. Returns what was understood, for the trace."""
+        text = " ".join(f"{k.replace('_', ' ')}: {v}" if not isinstance(v, str) else v
+                        for k, v in _flat(payload))
+        self.state.put(self.run_id, "prices_held", None)
+        products, version = self.latest()
+        try:
+            products, now = await self.current(vtime)
+        except PricesUnknown as e:
+            return f"prices held: {e}"
+        amounts = money_in(text)
+        new = pick(payload, "new_price", "new", "price", "amount", "value", "new_value")
+        if isinstance(new, (int, float)) and not isinstance(new, bool):
+            amounts.append(float(new))
+        if not amounts:
+            return "no price in the change" if now == version else "registry re-read: new version"
+        amount = amounts[-1]
+        if any(amount in p["prices"].values() for p in products.values()) and now != version:
+            return f"registry re-read: version {now}"
+        target = self._target(text, products)
+        if target is None:
+            if any(amount in p["prices"].values() for p in products.values()):
+                return "registry already shows this price"
+            why = "the owner changed a price and we could not tell which"
+            self.state.put(self.run_id, "prices_held", why)
+            return f"prices held: {why}"
+        given = self.state.get(self.run_id, "owner_prices") or {}
+        records = dicts(await self.world.read("list_products")) if self.world.has("list_products") else []
+        base = {f"{_slug(pick(r, 'id', 'product_id', 'name'))}.{k}": v
+                for r in records for k, v in prices_in(r).items()}
+        given[target] = {"amount": amount, "base": base.get(target), "source": source}
+        self.state.put(self.run_id, "owner_prices", given)
+        _products, now = await self.current(vtime)
+        return f"{target} = {amount:g}: version {now}"
+
+    @staticmethod
+    def _target(text: str, products: dict) -> str | None:
+        """The one price the text is about, or None if that is not clear."""
+        words = set(re.split(r"[^a-z0-9]+", text.lower()))
+        scored = []
+        for pid, p in products.items():
+            for key in p["prices"]:
+                key_hits = len((set(key.split("_")) - {"per"}) & words)
+                if key_hits:
+                    scored.append((key_hits + len(set(pid.split("-")) & words), f"{pid}.{key}"))
+        scored.sort(reverse=True)
+        if not scored or (len(scored) > 1 and scored[0][0] == scored[1][0]):
+            return None
+        return scored[0][1]
+
+
+def _flat(o, prefix=""):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            yield from _flat(v, str(k))
+    elif isinstance(o, list):
+        for v in o:
+            yield from _flat(v, prefix)
+    elif o is not None:
+        yield prefix, o
+
+
+TOKEN = re.compile(r"\{\{\s*price:([a-z0-9-]+)\.([a-z0-9_]+)\s*\}\}")
+_SIGN = {"USD": "$", "EUR": "€", "GBP": "£"}
+
+
+def show(amount: float, currency: str) -> str:
+    number = f"{amount:,.0f}" if float(amount).is_integer() else f"{amount:,.2f}"
+    return _SIGN[currency] + number if currency in _SIGN else f"{currency} {number}"
+
+
+def render(text: str, products: dict) -> str:
+    """Price tokens become today's prices. Raises PricesUnknown for a price that is not there."""
+    def one(m):
+        p = products.get(m[1])
+        if not p or m[2] not in p["prices"]:
+            raise PricesUnknown(f"no price {m[1]}.{m[2]} in the registry")
+        return show(p["prices"][m[2]], p["currency"])
+    return TOKEN.sub(one, text)

@@ -38,10 +38,11 @@ CREATE TABLE IF NOT EXISTS events (
   kind        TEXT NOT NULL,
   virtual_now TEXT NOT NULL,      -- JSON
   payload     TEXT NOT NULL,      -- JSON
-  state       TEXT NOT NULL,      -- queued | running | done | failed | ignored
+  state       TEXT NOT NULL,      -- queued | running | done | failed | ignored | deferred
   result      TEXT,               -- JSON: what the work ended with (may come after the answer)
   answer      TEXT,               -- JSON: the first answer
   repeats     INTEGER NOT NULL DEFAULT 0,
+  attempts    INTEGER NOT NULL DEFAULT 0,
   received_at REAL NOT NULL,
   updated_at  REAL NOT NULL,
   UNIQUE (run_id, event_id)
@@ -60,7 +61,8 @@ CREATE TABLE IF NOT EXISTS send_ledger (
   idempotency_key TEXT NOT NULL,
   tool            TEXT NOT NULL,
   args            TEXT NOT NULL,
-  state           TEXT NOT NULL,  -- pending | done | unknown (may or may not have happened)
+  state           TEXT NOT NULL,  -- pending | done | refused (did not happen)
+                                  -- | unknown (may or may not have happened)
   result          TEXT,
   created_at      REAL NOT NULL,
   updated_at      REAL NOT NULL,
@@ -86,6 +88,8 @@ class Store:
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA synchronous=FULL")
         self._db.executescript(SCHEMA)
+        if "attempts" not in {r[1] for r in self._db.execute("PRAGMA table_info(events)")}:
+            self._db.execute("ALTER TABLE events ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
         self._lock = threading.RLock()
 
     def close(self) -> None:
@@ -161,10 +165,11 @@ class Store:
 
     def set_event(self, run_id: str, event_id: str, state: str, result: dict | None = None) -> None:
         with self._tx() as db:
-            db.execute("UPDATE events SET state=?, result=COALESCE(?, result), updated_at=? "
+            db.execute("UPDATE events SET state=?, result=COALESCE(?, result), updated_at=?, "
+                       "attempts=attempts+(?='running')-(?='deferred') "
                        "WHERE run_id=? AND event_id=?",
                        (state, json.dumps(result) if result is not None else None, time.time(),
-                        run_id, event_id))
+                        state, state, run_id, event_id))
 
     def answer_event(self, run_id: str, event_id: str, answer: dict) -> dict:
         """Stores the answer unless there is one already; returns the first."""
@@ -177,7 +182,7 @@ class Store:
         """Events whose work never ended (queued, running at a crash) or failed, in order."""
         with self._lock:
             rows = self._db.execute(
-                "SELECT * FROM events WHERE run_id=? AND state IN ('queued','running','failed') "
+                "SELECT * FROM events WHERE run_id=? AND state IN ('queued','running','failed','deferred') "
                 "ORDER BY seq", (run_id,)).fetchall()
         return [dict(r) for r in rows]
 
@@ -203,10 +208,11 @@ class Store:
                                     run_id, stop_id)["answer"])
 
     # ---- send ledger --------------------------------------------------
-    def begin_write(self, run_id: str, key: str, tool: str, args: dict) -> tuple[str, dict | None]:
+    def begin_write(self, run_id: str, key: str, tool: str, args: dict,
+                    repeat_safe: bool = False) -> tuple[str, dict | None]:
         """Checks the stop flag and claims the key in ONE transaction, so a stop lands either
         before the write (refused) or after it (the write was already on its way).
-        Returns ("stopped", None), ("go", None) or ("exists", ledger row)."""
+        Returns ("stopped", None), ("go", None or the earlier row) or ("exists", ledger row)."""
         now = time.time()
         with self._tx() as db:
             session = db.execute("SELECT stopped_at FROM sessions WHERE run_id=?",
@@ -216,7 +222,14 @@ class Store:
             row = db.execute("SELECT * FROM send_ledger WHERE run_id=? AND idempotency_key=?",
                              (run_id, key)).fetchone()
             if row:
-                return "exists", dict(row)
+                again = row["state"] == "refused" or (
+                    repeat_safe and row["state"] in ("pending", "unknown"))
+                if not again:
+                    return "exists", dict(row)
+                db.execute("UPDATE send_ledger SET state='pending', tool=?, args=?, "
+                           "updated_at=? WHERE run_id=? AND idempotency_key=?",
+                           (tool, json.dumps(args), now, run_id, key))
+                return "go", dict(row)
             db.execute("INSERT INTO send_ledger (run_id, idempotency_key, tool, args, state, "
                        "created_at, updated_at) VALUES (?,?,?,?,'pending',?,?)",
                        (run_id, key, tool, json.dumps(args), now, now))
@@ -227,6 +240,10 @@ class Store:
             db.execute("UPDATE send_ledger SET state=?, result=?, updated_at=? "
                        "WHERE run_id=? AND idempotency_key=?",
                        (state, json.dumps(result), time.time(), run_id, key))
+
+    def write_state(self, run_id: str, key: str) -> str | None:
+        row = self._one("SELECT state FROM send_ledger WHERE run_id=? AND idempotency_key=?", run_id, key)
+        return row["state"] if row else None
 
     def open_writes(self, run_id: str) -> int:
         """World writes with no known outcome."""

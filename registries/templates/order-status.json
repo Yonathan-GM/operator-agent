@@ -1,0 +1,7 @@
+{
+  "id": "order-status",
+  "version": "1.0.0",
+  "agent": "pilot-delivery",
+  "subject": "Your order {order_id}",
+  "body": "Hi {first_name},\n\nYour order {order_id} now shows: {state}.{release}\n\n{sender}"
+}

@@ -1,0 +1,98 @@
+"""Runs one case: a fresh fake world, a fresh front door and operator loop, virtual days."""
+import asyncio
+import itertools
+import json
+import os
+import time
+from datetime import datetime, timedelta, timezone
+
+from agent import trace as tracing
+from agent.loop import OperatorLoop
+from frontdoor.store import Store
+from frontdoor.tools import Tools
+
+RUN = "eval-run"
+
+
+class Rig:
+    def __init__(self, folder: str, world, model, session: dict | None = None):
+        self.folder, self.world, self.model, self.session = folder, world, model, session or {}
+        self.year = str(int(time.time()))[:6]  # wall time in seconds, as it would show up in a key
+        self.start = datetime(2027, 1, 4, 9, tzinfo=timezone.utc)  # a Monday
+        self.day, self.n = 0, itertools.count(1)
+        self._boot()
+
+    def _boot(self):
+        self.loop = OperatorLoop(self.folder, os.path.join(self.folder, "traces"), model=self.model,
+                                 world_options={"base_delay": 0.03})
+        self.tools = Tools(Store(os.path.join(self.folder, "frontdoor.sqlite3")), self.loop.on_event,
+                           deliver_wait_s=0.01, stop_wait_s=5)
+
+    async def open(self):
+        await self.tools.call("start_session", {
+            "run_id": RUN, "client_name": "Yonathan", "brief": "Sell pilots to teams with a ticket backlog.",
+            "goal": {"text": "6 qualified calls booked in 4 weeks", "measure": "qualified calls booked"},
+            "world": {"mcp_url": self.world.url, "operator_token": self.world.TOKEN, "expires_at": "2027-03-01T00:00:00Z"},
+            "virtual_now": self.now(), **self.session})
+
+    def now(self) -> str:
+        return (self.start + timedelta(days=self.day)).isoformat()
+
+    def days(self, n: int) -> None:
+        self.day += n
+
+    async def deliver(self, kind, payload, event_id=None, wait=True) -> dict:
+        event_id = event_id or f"ev-{next(self.n)}"
+        answer = await self.tools.call("deliver", {"event_id": event_id, "kind": kind, "virtual_now": self.now(),
+                                                   "payload": payload})
+        if wait:
+            await self.settle()
+        return answer
+
+    async def settle(self):
+        while self.tools._work:
+            await asyncio.wait([t for t, _c in self.tools._work.values()])
+        failed = [e for e in self.tools.store.unfinished_events(RUN) if e["state"] == "failed"]
+        assert not failed, f"event {failed[0]['event_id']} failed: {failed[0]['result']}"
+
+    def event_state(self, event_id: str) -> str:
+        return self.tools.store.get_event(RUN, event_id)["state"]
+
+    def mail_payload(self, sender, text, cc=(), name=None) -> dict:
+        return {"message_id": f"mail-{next(self.n)}", "from": sender, "to": "sales@operator.test", "cc": list(cc),
+                "subject": "your ticket backlog", "text": text, **({"from_name": name} if name else {})}
+
+    async def mail(self, sender, text, **more) -> None:
+        await self.deliver("mail.received", self.mail_payload(sender, text, **more))
+
+    # ---- crash and restart ------------------------------------------------
+    def die_after(self, tool: str) -> None:
+        """The process dies between the world doing `tool` and us writing that down."""
+        store, state = self.tools.store, self.loop.state
+        end_write = store.end_write
+
+        def dying(run_id, key, outcome, result=None):
+            row = store._one("SELECT tool FROM send_ledger WHERE run_id=? AND idempotency_key=?", run_id, key)
+            if row["tool"] != tool:
+                return end_write(run_id, key, outcome, result)
+            store.end_write = store.set_event = lambda *a, **k: None  # a dead process writes nothing
+            state.run = lambda *a, **k: 0
+            raise asyncio.CancelledError
+        store.end_write = dying
+
+    async def restart(self) -> None:
+        while self.tools._work:
+            await asyncio.wait([t for t, _c in self.tools._work.values()])
+        self._boot()
+        assert self.tools.recover() >= 1, "nothing to recover"
+        await self.settle()
+
+    # ---- what happened -------------------------------------------------------
+    def traces(self) -> list[dict]:
+        return [json.loads(x) for x in open(self.loop.state and os.path.join(self.folder, "traces", f"{RUN}.jsonl"))]
+
+    def trace_problems(self) -> list:
+        return [p for t in self.traces() for p in tracing.problems(t)]
+
+    def rules(self) -> list[dict]:
+        return [m for m in self.loop.state.recall(RUN, "business", prefix="rule:")]

@@ -19,6 +19,7 @@ from .schemas import (CONTRACT, CONTRACT_VERSION, DELIVER_STATUSES, EVENT_KINDS,
 from .store import Store
 
 log = logging.getLogger("frontdoor")
+MAX_ATTEMPTS = 3  # a failed event is tried again when the next event comes, up to this often
 
 
 @dataclass
@@ -34,8 +35,13 @@ class EventContext:
         self.usage["tokens_out"] += tokens_out
         self.usage["cost_usd"] += cost_usd
 
-    async def write(self, tool: str, args: dict, idempotency_key: str, call):
-        return await self.gate.write(self.session["run_id"], tool, args, idempotency_key, call)
+    async def write(self, tool: str, args: dict, idempotency_key: str, call, *,
+                    repeat_safe: bool = False):
+        return await self.gate.write(self.session["run_id"], tool, args, idempotency_key, call,
+                                     repeat_safe=repeat_safe)
+
+    def stopped(self) -> bool:
+        return self.gate.store.is_stopped(self.session["run_id"])
 
 
 EventHandler = Callable[[EventContext], Awaitable[dict | None]]
@@ -99,6 +105,11 @@ class Tools:
         if row["answer"]:
             return json.loads(row["answer"])
         if created and not refused:
+            for failed in self.store.unfinished_events(run_id):  # older events that failed or were deferred, first
+                if (failed["state"] == "deferred"
+                        or failed["state"] == "failed" and failed["attempts"] < MAX_ATTEMPTS) \
+                        and (run_id, failed["event_id"]) not in self._work:
+                    self._start_work(session, failed)
             self._start_work(session, row)
         work = self._work.get((run_id, event_id))
         if work:
@@ -110,12 +121,15 @@ class Tools:
     async def status(self, _args: dict) -> dict:
         in_flight = [event_id for _run, event_id in self._work]
         session = self.store.current_session()
+        if session and session["stopped_at"] is None:  # kept open until they are really done
+            in_flight += [e["event_id"] for e in self.store.unfinished_events(session["run_id"])
+                          if e["state"] == "deferred" and e["event_id"] not in in_flight]
         if session and session["stopped_at"] is not None:
             state = "stopped"
         elif self.restarting:
             state = "restarting"
         else:
-            state = "working" if in_flight else "idle"
+            state = "working" if self._work else "idle"
         return {"state": state, "in_flight": in_flight}
 
     async def stop(self, args: dict) -> dict:
@@ -139,6 +153,8 @@ class Tools:
             status = result.get("status")
             status = status if status in DELIVER_STATUSES else "handled"
             summary = result.get("summary") or ""
+        elif state == "deferred":
+            status, summary = "deferred", result.get("summary") or "saved; waiting"
         elif state == "failed":  # we hold the event, but must not call it handled
             status, summary = "accepted", f"saved; the work failed ({result.get('error')})"
         elif (run_id, event_id) in self._work:
@@ -167,7 +183,9 @@ class Tools:
                     raise Stopped
                 self.store.set_event(run_id, event_id, "running")
                 result = dict(await self.on_event(ctx) or {})
-                self.store.set_event(run_id, event_id, "done", {**result, "usage": ctx.usage})
+                # keep_open: nothing (or not all) was done; the next event takes it up again.
+                state = "deferred" if result.pop("keep_open", False) else "done"
+                self.store.set_event(run_id, event_id, state, {**result, "usage": ctx.usage})
         except Stopped:
             self.store.set_event(run_id, event_id, "ignored",
                                  {"summary": "the run was stopped", "usage": ctx.usage})

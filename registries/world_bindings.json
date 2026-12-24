@@ -1,0 +1,4 @@
+{
+  "_about": "Optional overrides, operation -> exact tool name, for when tools/list is ambiguous. A name that is not in tools/list is ignored. Empty until a real run shows the names.",
+  "bindings": {}
+}

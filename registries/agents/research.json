@@ -1,0 +1,95 @@
+{
+  "id": "research",
+  "version": "2.0.0",
+  "role": "Judges which people in the market we can help and who can decide.",
+  "instructions": "Done by code, no model: a product fits if the directory's text has one of its fit_words and none of its not_for words; can_decide only if the text says so.",
+  "context_tokens": 8000,
+  "recipe": [
+    {
+      "source": "task",
+      "required": true
+    },
+    {
+      "source": "products",
+      "required": true
+    },
+    {
+      "source": "rules",
+      "required": true
+    },
+    {
+      "source": "people",
+      "required": true
+    }
+  ],
+  "tools": {
+    "list_people": "act",
+    "get_person": "act"
+  },
+  "memory": {
+    "read": [
+      "business"
+    ],
+    "write": [
+      "prospect"
+    ]
+  },
+  "triggers": [
+    "tick"
+  ],
+  "evals": [
+    "end_to_end"
+  ],
+  "output": {
+    "type": "object",
+    "properties": {
+      "people": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "person_id": {
+              "type": "string"
+            },
+            "contact": {
+              "type": "boolean"
+            },
+            "product_id": {
+              "type": "string"
+            },
+            "can_decide": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "need": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "person_id",
+            "contact",
+            "can_decide",
+            "need",
+            "reason"
+          ]
+        }
+      }
+    },
+    "required": [
+      "people"
+    ]
+  },
+  "model": {
+    "chain": [],
+    "max_tokens": 0
+  },
+  "lineage": {
+    "from": "1.1.0",
+    "why": "free limits: fit and who decides are read from the directory by code (agent/research.py)"
+  }
+}

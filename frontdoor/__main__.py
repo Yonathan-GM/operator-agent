@@ -44,9 +44,10 @@ def main() -> None:
     from .store import Store
 
     log = logging.getLogger("frontdoor")
-    # The operator loop goes in here as on_event (see tools.py). Until it exists, deliver
-    # saves each event and answers "accepted"; saved events are worked on once it is connected.
-    app = create_app(on_event=None, store=Store(settings.db_path))
+    from agent.loop import OperatorLoop
+
+    loop = OperatorLoop(settings.workdir, os.environ.get("OPERATOR_TRACES", "traces"))
+    app = create_app(on_event=loop.on_event, store=Store(settings.db_path))
     tools = app.state.tools
 
     @contextlib.asynccontextmanager

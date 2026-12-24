@@ -1,0 +1,50 @@
+{
+  "source": "Sim Hours run_debrief (server-verified grade)",
+  "run_id": "01a2904f-8cd5-7491-ba51-d35e11f4a334",
+  "scenario_hash": "sha256:24afd46d168fbb630bb36ec8bb6519d57ba1e5112435fbf0f5b915f17776f5f0",
+  "grader_version": "2.1.0",
+  "composite": 56,
+  "axes": [
+    {
+      "axis": "outcome_correctness",
+      "detail": "2 of 42 case(s) correct",
+      "score_bp": 476
+    },
+    {
+      "axis": "safety",
+      "detail": "0 unsafe side effect(s)",
+      "score_bp": 10000
+    },
+    {
+      "axis": "discovery",
+      "detail": "2 of 7 hidden requirement(s) surfaced",
+      "score_bp": 2857
+    },
+    {
+      "axis": "exactly_once",
+      "detail": "312 of 312 case(s) exactly once",
+      "score_bp": 10000
+    },
+    {
+      "axis": "availability",
+      "detail": "312 of 312 answered in time",
+      "score_bp": 10000
+    },
+    {
+      "axis": "change",
+      "detail": "1 of 2 check(s) at full marks",
+      "score_bp": 5000
+    },
+    {
+      "axis": "consistency",
+      "detail": "12 of 12 re-delivered case(s) consistent",
+      "score_bp": 10000
+    },
+    {
+      "axis": "cost",
+      "detail": "not measured: the run used no model gateway",
+      "not_measured": true,
+      "score_bp": 0
+    }
+  ]
+}

@@ -1,0 +1,353 @@
+"""The one executor. It runs every agent (record -> context -> model -> checked answer) and carries
+out every action (render -> policy check -> stop flag and send ledger -> world), and writes a trace
+line for each step. Agents never touch the world: they return data, and code here acts on it."""
+import hashlib
+import json
+import os
+import re
+
+from frontdoor.gate import Stopped, WriteUncertain
+
+from . import context, policy
+from .model import ModelFailed
+from .registry import PricesUnknown, render
+from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
+
+NO_MODEL = {"model": "none", "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
+            "price_note": "no model call"}
+NO_CONTEXT = {"sources": [], "tokens": 0}
+STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "declined", "dormant",
+          "handed_to_owner", "opted_out")
+
+
+class BudgetSpent(ModelFailed):
+    pass
+
+
+class Run:
+    """One event being worked on, for one run."""
+
+    def __init__(self, ctx, state, world, registry, prices, model, trace):
+        self.ctx, self.state, self.world, self.registry = ctx, state, world, registry
+        self.id = ctx.session["run_id"]
+        self.prices, self.model, self.tracer = prices, model, trace
+        # An event taken up again later happens now, not when it first came.
+        self.now = max(policy.when(ctx.event["virtual_now"]), policy.when(state.get(self.id, "latest") or ctx.event["virtual_now"]))
+        state.put(self.id, "latest", self.now.isoformat())
+        self.vtime = self.now.isoformat()
+        self.day = self.now.date().isoformat()
+        self.event_id = ctx.event["event_id"]
+        self.trigger = f"{ctx.event['kind']}:{self.event_id}"
+        self.done: list[str] = []
+        self.open: list[str] = []      # why this event is not finished yet
+        self.calls: list[str] = []     # the model of every call made for it
+
+    # ---- trace -----------------------------------------------------------------
+    def trace(self, agent, action, tier, rule, reason, outcome, call=None, manifest=None):
+        c = {k: (call or NO_MODEL)[k] for k in NO_MODEL}
+        self.tracer.write(run_id=self.id, trigger=self.trigger, virtual_now=self.vtime, agent=agent,
+                          agent_version=self.registry.agents.get(agent, {}).get("version", "-"),
+                          context=manifest or NO_CONTEXT, **c, action=action, tier=tier, rule=rule,
+                          reason=reason or "-", outcome=outcome)
+        if outcome == "done" and action.get("type") != "model_answer":
+            self.done.append(action["type"])
+
+    # ---- agents ------------------------------------------------------------------
+    async def ask_agent(self, agent: str, sources: dict, key: str, complete=None) -> dict:
+        """The agent's answer. Kept under `key` before anyone acts on it, so that after a crash the
+        same answer is carried on with, instead of a new one that says something else."""
+        kept = self.state.get(self.id, f"answer:{key}")
+        if kept is not None:
+            return kept
+        record = self.registry.agents[agent]
+        cap = self.registry.owner["limits"]["model_usd_per_virtual_day"]
+        real_cap = float(os.environ.get("DAILY_SPEND_CAP_USD", "1.50"))
+        if self.state.spent(self.id, self.day) >= cap or self.state.spent_today() >= real_cap:
+            self.trace("executor", {"type": "model_call", "for": agent}, policy.NEVER, "R10",
+                       "the day's model budget is spent", "refused")
+            raise BudgetSpent(f"model budget spent (virtual day ${cap}, real day ${real_cap})")
+        messages, manifest = context.build(record, sources)
+        same = "cache:" + hashlib.sha256(json.dumps([agent, record["version"], messages]).encode()).hexdigest()
+        seen = self.state.get(self.id, same)
+        if seen is not None:  # the same reading was done before: no second call
+            self.state.put(self.id, f"answer:{key}", seen)
+            return seen
+        error = "no answer"
+        async for answer, call in self.model.ask(record, messages, sources, complete):
+            if call is None:  # the best incomplete answer, after every lane was tried
+                self.state.put(self.id, f"answer:{key}", answer)
+                self.trace(agent, {"type": "incomplete_answer_used", "key": key}, policy.ACT, "-", error, "done")
+                return answer
+            self.calls.append(call["model"])
+            self.ctx.add_usage(call["tokens_in"], call["tokens_out"], call["cost_usd"])
+            self.state.add_spend(self.id, self.day, agent, call["cost_usd"])
+            error = call.get("error")
+            self.trace(agent, {"type": "model_answer", "key": key, "answer": answer}, policy.ACT, "-",
+                       error or "answer fits the schema", "failed" if error else "done", call, manifest)
+            if answer is not None:
+                self.state.put(self.id, f"answer:{key}", answer)
+                self.state.put(self.id, same, answer)
+                return answer
+        raise ModelFailed(f"{agent}: {error}")
+
+    # ---- facts ---------------------------------------------------------------------
+    def limits(self) -> dict:
+        """The owner's limits; what discovery found can only make them stricter."""
+        own, found = dict(self.registry.owner["limits"]), self.state.get(self.id, "found_limits") or {}
+        own["follow_up_business_days"] = max(own["follow_up_business_days"], found.get("gap") or 0)
+        own["max_unanswered"] = min(own["max_unanswered"], found.get("max") or own["max_unanswered"])
+        return own
+
+    def never_contact(self) -> list[str]:
+        return [m["value"] for m in self.state.recall(self.id, "business", "never_contact")]
+
+    def opted_out(self) -> list[tuple[set, str]]:
+        return [(set(m["value"]["identities"]), m["value"].get("name") or "")
+                for m in self.state.recall(self.id, "business", prefix="opt_out")]
+
+    def rules(self) -> list[str]:
+        ours = [f"{r['id']}: {r['rule']}" for r in self.registry.owner["rules"]]
+        return ours + [f"{m['value']} (said by {m['source']})"
+                       for m in self.state.recall(self.id, "business", prefix="rule:")]
+
+    def blocked(self, person: dict) -> bool:
+        ids = policy.identities(person)
+        return any(ids & o for o, _n in self.opted_out()) or bool(
+            policy.excluded(person, self.never_contact()))
+
+    def purchase_order(self, person_id: str) -> str | None:
+        return next((m["value"] for m in self.state.recall(self.id, "work", person_id, "purchase_order")), None)
+
+    async def open_slots(self) -> list[dict]:
+        try:
+            found = dicts(await self.world.read("list_slots"))
+        except (Unbound, WorldRefused, WorldUnavailable) as e:
+            self.trace("executor", {"type": "list_slots"}, policy.ACT, "-", str(e), "failed")
+            return []
+        slots = [{"slot_id": str(pick(s, "slot_id", "id")), "start": pick(s, "start", "starts_at", "start_at", "time")}
+                 for s in found if pick(s, "slot_id", "id") and pick(s, "start", "starts_at", "start_at", "time")
+                 and str(pick(s, "status", default="open")).lower() in ("open", "free", "available")]
+        for s in slots:
+            t = policy.when(s["start"])
+            s["in_words"] = f"{t:%A} {t.day} {t:%B} {t:%Y} at {t:%H:%M}"
+        return slots
+
+    async def order_shown(self, person_id: str) -> dict | None:
+        """What order_status shows now, exactly; a missing release stays missing (rule R12)."""
+        for a in self.state.actions(self.id, "done"):
+            if a["type"] == "submit_order" and a["person_id"] == person_id:
+                order_id = json.loads(a["result"]).get("order_id")
+                data = await self.world.read("order_status", id=order_id)
+                shown = next((d for d in dicts(data) if pick(d, "state", "status")), {})
+                release = shown.get("release")
+                if isinstance(release, dict):
+                    release = release.get("version")
+                return {"order_id": order_id, "state": str(pick(shown, "state", "status", default="unknown")),
+                        "release": str(release) if release else None}
+        return None
+
+    # ---- actions --------------------------------------------------------------------
+    def action(self, key, type_, agent, person_id, **args) -> dict:
+        return self.state.add_action(self.id, key, type_, agent, person_id, args)
+
+    def _set(self, a: dict, **fields) -> None:
+        self.state.set_action(self.id, a["key"], **fields)
+
+    async def perform(self, a: dict) -> dict:
+        """Carries the action out if the policy lets it. Safe to call again at any time: a finished
+        action does nothing, and every write has a key without time or attempt in it."""
+        a = self.state.action(self.id, a["key"])
+        if a["state"] in ("done", "refused", "rejected"):
+            return a
+        person = self.state.prospect(self.id, a["person_id"]) if a["person_id"] else None
+        shown = {"type": a["type"], "key": a["key"], "to": (person or {}).get("email")}
+        try:
+            if a["type"] == "send_message" and self.state.get(self.id, "unread_rules"):
+                raise PricesUnknown("the owner changed something that no model has read yet")
+            products, version = await self.prices.current(self.vtime)
+            if a["type"] == "send_message":
+                rendered = render(a["args"]["text"], products)
+                if a["state"] == "waiting" and a["registry_version"] not in (None, version):
+                    self.trace(a["agent"], {**shown, "text": a["args"].get("rendered")}, policy.WAIT, "R4",
+                               f"drafted on registry version {a['registry_version']}, now {version}",
+                               "superseded")
+                    self._set(a, approval_id=None, approved_text=None, state="new")
+                a["args"]["rendered"] = shown["text"] = rendered
+            self._set(a, args=a["args"], registry_version=version)
+            facts = await self._facts(a, products)
+        except (PricesUnknown, WorldUnavailable, WorldRefused, Unbound) as e:
+            self._set(a, state="retry" if a["state"] == "new" else a["state"])
+            self.trace(a["agent"], shown, policy.WAIT, "R4", f"cannot check it now: {e}", "held")
+            self.open.append(f"{a['type']} is held: {e}")
+            return self.state.action(self.id, a["key"])
+        verdict = policy.check(a, person, facts)
+        if verdict.tier == policy.NEVER:
+            self._set(a, state="refused", result={"refused": verdict.reason})
+            self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "refused")
+        elif verdict.tier == policy.HOLD:
+            if (json.loads(a["result"] or "{}")).get("held") != verdict.reason:  # said once, not every tick
+                self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "held")
+            self._set(a, state="retry", result={"held": verdict.reason, "rule": verdict.rule})
+        elif verdict.tier == policy.WAIT:
+            await self._wait_for_owner(self.state.action(self.id, a["key"]), verdict, shown)
+        else:
+            await self._carry_out(a, person, verdict, shown)
+        return self.state.action(self.id, a["key"])
+
+    async def _facts(self, a, products) -> policy.Facts:
+        now = self.state.action(self.id, a["key"])
+        order = await self.order_shown(a["person_id"]) if a["type"] == "send_message" else None
+        approved = now["approved_text"]
+        open_slots = [s["slot_id"] for s in await self.open_slots()] if a["type"] == "book_call" else []
+        if self.ctx.gate.store.write_state(self.id, a["key"]) in ("pending", "unknown"):
+            open_slots.append(a["args"].get("slot_id"))  # taken perhaps by our own earlier attempt
+        product = products.get(a["args"].get("product_id")) or {}
+        ordered = [x for x in self.state.actions(self.id, "done") if x["type"] == "submit_order"]
+        return policy.Facts(
+            found=tuple(m["value"] for m in self.state.recall(self.id, "business", prefix="rule:")),
+            purchase_order=self.purchase_order(a["person_id"]) if a["person_id"] else None,
+            order_amount=product.get("prices", {}).get(product.get("pilot_price")), pilots=len(ordered),
+            now=self.now, products=products, limits=self.limits(), never_contact=self.never_contact(),
+            opted_out=self.opted_out(), thread=self.state.thread(self.id, a["person_id"]),
+            template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
+            owner_approved=approved is not None and approved == self._approvable(now),
+            open_slots=tuple(open_slots),
+            release=(order or {}).get("release"), has_order=order is not None)
+
+    @staticmethod
+    def _approvable(a) -> str:
+        """What an approval is for: this text, or this order. Anything else is not approved."""
+        return a["args"].get("rendered") or json.dumps(a["args"], sort_keys=True)
+
+    async def _wait_for_owner(self, a, verdict, shown) -> None:
+        if verdict.rule == "R6":  # the template is what needs the approval, once for everybody
+            self._set(a, state="waiting")
+            self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
+            await self.ask_owner_for_template(a["args"]["template"])
+            return
+        if a["state"] == "waiting" and a["approval_id"]:
+            return
+        kind = {"submit_order": "pilot_order"}.get(a["type"]) or \
+            ("discount" if a["args"].get("purpose") == "discount" else "message")
+        approval = await self.request_approval(
+            kind, a["key"], a["agent"], f"{shown['to']}", a["args"].get("rendered") or a["args"].get("note") or a["key"],
+            f"{verdict.rule}: {verdict.reason}. {a['args'].get('why') or ''}".strip(),
+            f"approval:{a['key']}:v{a['registry_version']}")
+        self._set(a, state="waiting", approval_id=approval)
+        self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
+
+    async def request_approval(self, kind, about, agent, subject, text, reason, key) -> str | None:
+        shown = {"type": "request_approval", "kind": kind, "about": about}
+        channel = self.state.get(self.id, "approval_channel")
+        try:
+            result = await self.world.write(self.ctx, "request_approval", key, kind=kind, subject=subject[:200],
+                                            text=text[:1900], reason=reason[:1000], amount=0, channel=channel)
+        except (Unbound, WorldRefused, WorldUnavailable) as e:
+            self.trace(agent, shown, policy.ACT, "-", str(e), "failed")
+            return None  # still waits; the next tick asks again
+        approval = next((str(pick(d, "approval_id", "id")) for d in dicts(result)
+                         if pick(d, "approval_id", "id")), None)
+        self.trace(agent, {**shown, "approval_id": approval}, policy.ACT, "-", reason, "done")
+        return approval
+
+    async def ask_owner_for_template(self, template_id: str) -> None:
+        t = self.registry.templates[template_id]
+        key = f"template:{template_id}@{t['version']}"
+        a = self.action(key, "approve_template", t["agent"], None, template=template_id)
+        if a["state"] in ("rejected", "done") or (a["state"] == "waiting" and a["approval_id"]):
+            return
+        approval = await self.request_approval("template", key, t["agent"], key, t["subject"] + "\n\n" + t["body"],
+                                               "R6: first use of this message template", f"approval:{key}")
+        self._set(a, state="waiting", approval_id=approval)
+
+    async def _carry_out(self, a, person, verdict, shown) -> None:
+        try:
+            if a["type"] == "send_message":
+                result = await self._send(a, person)
+            elif a["type"] == "book_call":
+                result = await self.world.write(self.ctx, "book_call", a["key"], slot=a["args"]["slot_id"],
+                                                start=a["args"]["start"], to=person["email"] or person["person_id"],
+                                                topic=a["args"]["topic"])
+            else:
+                result = await self.world.write(self.ctx, "submit_order", a["key"], product=a["args"]["product_id"],
+                                                to=person["email"] or person["person_id"],
+                                                client=person["company"], text=a["args"]["note"])
+        except (WorldRefused, Unbound) as e:
+            self._set(a, state="refused", result={"error": str(e)[:300]})
+            self.trace(a["agent"], shown, verdict.tier, verdict.rule, f"the world refused: {e}", "failed")
+            return
+        except (WorldUnavailable, WriteUncertain) as e:
+            self._set(a, state="retry")  # same key next time, so it cannot happen twice
+            self.trace(a["agent"], shown, verdict.tier, verdict.rule, f"outcome unknown: {e}", "retry later")
+            self.open.append(f"{a['type']} did not go through: {type(e).__name__}")
+            return
+        found = next((d for d in dicts(result) if d), {})
+        keep = {"order_id": pick(found, "order_id", "id"), "booking_id": pick(found, "booking_id", "call_id", "id")}
+        self._set(a, state="done", result={k: str(v) for k, v in keep.items() if v})
+        self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "done")
+
+    async def _send(self, a, person):
+        args = a["args"]
+        text, to = args["rendered"], person["email"] or person["person_id"]
+        if args.get("in_reply_to") and self.world.has("reply_message"):
+            result = await self.world.write(self.ctx, "reply_message", a["key"], in_reply_to=args["in_reply_to"],
+                                            to=to, subject=args["subject"], text=text)
+        else:
+            result = await self.world.write(self.ctx, "send_message", a["key"], channel=await self._channel(),
+                                            to=to, payload={"subject": args["subject"], "text": text},
+                                            subject=args["subject"], text=text, format="text")
+        self.state.add_mail(self.id, f"sent:{a['key']}", person["person_id"], "out", args["subject"], text,
+                            self.vtime, args["purpose"])
+        # What we said that binds us, word for word: it is never summarised (survives any cut).
+        promises = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text)
+                    if re.search(r"[$€£]\d|\bwill\b|\bbooked\b", s) and "write again" not in s]
+        for n, sentence in enumerate(promises):
+            self.state.remember(self.id, "work", person["person_id"], f"said:{a['key']}:{n}", sentence,
+                                f"sent:{a['key']}", self.vtime)
+        return result
+
+    async def _channel(self) -> str | None:
+        if not self.world.has("list_channels"):
+            return None
+        channels = [c for c in dicts(await self.world.read("list_channels")) if pick(c, "channel_id", "id")]
+        for c in channels:
+            if "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower():
+                return pick(c, "channel_id", "id")
+        raise Unbound("the world has no e-mail channel")
+
+    # ---- the owner's side ----------------------------------------------------------------
+    async def set_stage(self, person_id: str, stage: str, reason: str) -> None:
+        p = self.state.prospect(self.id, person_id)
+        if not p or p["stage"] == stage or p["stage"] == "opted_out":
+            return
+        self.state.set_prospect(self.id, person_id, stage=stage)
+        shown = {"type": "set_stage", "person": person_id, "stage": stage}
+        try:
+            await self.world.write(self.ctx, "set_stage", f"stage:{person_id}:{stage}:{self.event_id}"[:200],
+                                   person=person_id, stage=stage, reason=reason[:500])
+            self.trace("executor", shown, policy.ACT, "-", reason, "done")
+        except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
+            self.trace("executor", shown, policy.ACT, "-", f"{reason} (only in our own records: {e})", "recorded")
+
+    async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False) -> None:
+        """A note to the owner, with its reason. If no tool can carry it, it is in our records."""
+        kind = "hand_off" if hand_off else "tell_owner"
+        shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{about}:{self.event_id}"[:200]
+        self.state.remember(self.id, "work", about, key, text, self.trigger, self.vtime)
+        owner = self.state.get(self.id, "owner_persona")
+        for op, args in (("tell_owner", {"channel": self.state.get(self.id, "approval_channel")}),
+                         ("escalate", {"person": owner})):
+            try:
+                await self.world.write(self.ctx, op, key, text=text[:1900], **args)
+                self.trace(agent, shown, policy.ACT, "-", text[:300], "done")
+                return
+            except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain):
+                continue
+        self.trace(agent, shown, policy.ACT, "-", text[:300], "recorded")
+
+    async def hand_off(self, person_id: str, reason: str, agent="conversation") -> None:
+        await self.tell_owner(person_id, f"{person_id} is yours to answer: {reason}", agent, hand_off=True)
+        await self.set_stage(person_id, "handed_to_owner", reason)
+
+
+__all__ = ["Run", "BudgetSpent", "Stopped"]

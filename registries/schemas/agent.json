@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "role": {
+      "type": "string"
+    },
+    "instructions": {
+      "type": "string",
+      "minLength": 20
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chain",
+        "max_tokens"
+      ],
+      "properties": {
+        "chain": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "lanes of models.json in order; empty = this agent's work is done by code"
+        },
+        "max_tokens": {
+          "type": "integer"
+        }
+      }
+    },
+    "context_tokens": {
+      "type": "integer",
+      "minimum": 500
+    },
+    "recipe": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "act",
+          "act-and-tell",
+          "wait-for-owner",
+          "never"
+        ]
+      }
+    },
+    "memory": {
+      "type": "object",
+      "required": [
+        "read",
+        "write"
+      ]
+    },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "evals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "required": [
+        "from",
+        "why"
+      ]
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "type",
+        "properties"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "role",
+    "instructions",
+    "model",
+    "context_tokens",
+    "recipe",
+    "tools",
+    "memory",
+    "triggers",
+    "evals",
+    "lineage",
+    "output"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "spec-review",
+  "version": "2.0.0",
+  "name": "Spec review",
+  "pitch": "A fixed-price review of a change spec before it is built.",
+  "fits": "teams that write change specs and want them checked before anyone builds, in any language",
+  "evidence": [],
+  "limits": [
+    {
+      "text": "There are no records of past reviews yet, so nothing may be claimed about results.",
+      "file": "registries/products/spec-review.json"
+    }
+  ],
+  "delivery_channel": "email",
+  "capacity": "unknown: the owner has not said",
+  "fit_words": [
+    "spec",
+    "specs",
+    "specification",
+    "specifications",
+    "requirements"
+  ],
+  "not_for": []
+}

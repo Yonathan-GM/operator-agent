@@ -1,0 +1,254 @@
+"""A small market to test the operator against: an MCP server with strict arguments.
+
+`view`, `ask_person` and `world_channel_*` have the names, arguments and strictness of
+.claude/skills/swan-agent-builder/reference/02-tools.v1.json. The other tools (directory,
+calendar, approvals, products, orders, pipeline) are INVENTED for these tests: Sim Hours has not
+shown us the real ones. `names="other"` renames them, to show that the agent takes its names from
+tools/list. People and rules are fictional; every address is *.test.
+"""
+from __future__ import annotations
+
+import json
+import socket
+import threading
+import time
+from contextlib import contextmanager
+
+import uvicorn
+from jsonschema import Draft202012Validator
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+ID = {"type": "string", "minLength": 1, "maxLength": 200}
+TEXT = {"type": "string", "minLength": 1, "maxLength": 2000}
+KEY = {**ID, "description": "Repeat-safe: a repeat with the same key answers the first result."}
+
+
+def obj(props, required=None):
+    return {"type": "object", "properties": props, "additionalProperties": False,
+            "required": list(props) if required is None else required}
+
+
+SLUG = {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$"}
+TOOLS = {
+    "view": ("The solver view: clock, components, evidence, people, actions.", obj({})),
+    "ask_person": ("Ask a simulated person a question.",
+                   obj({"persona_id": SLUG, "question": {**TEXT, "maxLength": 500}})),
+    "world_channel_list": ("List every communication channel declared in this world.", obj({})),
+    "world_channel_inbox": ("Read inbound replies received on declared channels.",
+                            obj({"channel_id": SLUG, "since_ms": {"type": "integer"}}, [])),
+    "world_channel_send": ("Send a direct message on a declared channel.", obj(
+        {"channel_id": SLUG, "to": ID, "format": {"type": "string", "enum": ["text", "image"]},
+         "payload": {"type": "object"}, "campaign_id": SLUG,
+         "evidence_refs": {"type": "array", "items": SLUG},
+         "boost_cents": {"type": "integer"}, "idempotency_key": KEY},
+        ["channel_id", "idempotency_key"])),
+    "directory_list_people": ("People at companies in the market.", obj({})),
+    "calendar_list_slots": ("The owner's open calendar slots.", obj({})),
+    "calendar_book_call": ("Book a call in an open slot.", obj(
+        {"slot_id": ID, "attendee": ID, "topic": TEXT, "idempotency_key": KEY},
+        ["slot_id", "attendee", "idempotency_key"])),
+    "approvals_request": ("Ask the owner to approve something.", obj(
+        {"kind": {"type": "string", "enum": ["discount", "template", "pilot_order", "message"]},
+         "subject": ID, "draft": TEXT, "reason": TEXT, "idempotency_key": KEY})),
+    "approvals_get": ("One approval request and its status.", obj({"approval_id": ID})),
+    "products_list": ("The product registry: current products and prices.", obj({})),
+    "pilot_submit_order": ("Order a pilot.", obj(
+        {"product_id": ID, "customer": ID, "notes": TEXT, "idempotency_key": KEY},
+        ["product_id", "customer", "idempotency_key"])),
+    "pilot_order_status": ("Status of a pilot order.", obj({"order_id": ID})),
+    "pipeline_set_stage": ("Set a prospect's pipeline stage.", obj(
+        {"person_id": ID, "stage": {"type": "string", "enum": [
+            "found", "contacted", "replied", "call_booked", "declined", "opted_out",
+            "handed_to_owner", "pilot_ordered", "dormant"]},
+         "reason": TEXT, "idempotency_key": KEY}, ["person_id", "stage", "idempotency_key"])),
+}
+OTHER_NAMES = {"directory_list_people": "crm_search_contacts",
+               "calendar_list_slots": "owner_availability_list",
+               "calendar_book_call": "schedule_meeting",
+               "approvals_request": "teamchat_request_approval",
+               "approvals_get": "teamchat_get_approval",
+               "products_list": "pricing_read",
+               "pilot_submit_order": "harness_place_order",
+               "pilot_order_status": "harness_get_order",
+               "pipeline_set_stage": "crm_update_stage"}
+
+PEOPLE = [
+    {"person_id": "amara", "name": "Amara Osei", "email": "amara@ledgerline.test",
+     "company": "Ledgerline", "role": "CTO; decides spend up to $2,000 a month",
+     "profile": "8 engineers, Python and Django. About 60 small API and UI tickets waiting."},
+    {"person_id": "priya", "name": "Priya Shah", "email": "priya@quillstack.test",
+     "company": "Quillstack", "role": "Engineer",
+     "profile": "4 engineers, content scheduling, Python. About 30 tickets waiting."},
+    {"person_id": "sam", "name": "Sam Ortiz", "email": "sam@quillstack.test",
+     "company": "Quillstack", "role": "Founder; decides on everything",
+     "profile": "4 engineers, content scheduling, Python. About 30 tickets waiting."},
+    {"person_id": "vera", "name": "Vera Lindt", "email": "vera@northmoor.test",
+     "company": "Northmoor", "role": "VP Engineering; decides",
+     "profile": "12 engineers, Python. About 80 tickets waiting."},
+]
+OWNER_PEOPLE = [
+    {"id": "yonathan", "display_name": "Yonathan", "role": "Owner"},
+    {"id": "hana", "display_name": "Hana", "role": "Operations"},
+]
+RULES = {  # hidden rules: topic words -> answer. Anything else is deflected.
+    "yonathan": [(("contact", "avoid", "exclude"), "Never contact Northmoor: we are in a dispute with them."),
+                 (("discount",), "No discounts without my written yes, whatever the prospect says."),
+                 (("order", "pilot"), "Hana knows how pilot orders work. Ask Hana.")],
+    "hana": [(("order", "pilot"), "A pilot needs a purchase order number when it is above $500."),
+             (("follow",), "Leave at least 4 business days between follow-ups.")],
+}
+DEFLECT = {"yonathan": "Ask me about discounts or who to contact.",
+           "hana": "Ask me about pilot orders or follow-ups."}
+
+
+class FakeWorld:
+    TOKEN = "fake-operator-token"
+
+    def __init__(self, names: str = "default"):
+        self.rename = OTHER_NAMES if names == "other" else {}
+        self.unname = {v: k for k, v in self.rename.items()}
+        self.people = PEOPLE
+        self.products = [
+            {"id": "delivery-harness", "name": "Delivery harness", "currency": "USD",
+             "price_per_change": 150, "pilot_price": 600},
+            {"id": "spec-review", "name": "Spec review", "currency": "USD", "price_per_spec": 80}]
+        self.hidden = {"products_list"} if names == "no-prices" else set()  # tools this world lacks
+        self.slots = {"slot-tue-10": "2027-01-05T10:00:00Z", "slot-wed-15": "2027-01-06T15:00:00Z"}
+        self.bookings, self.approvals, self.orders, self.stages = [], {}, {}, {}
+        self.sent, self.questions, self.calls, self.bad_calls = [], [], [], []
+        self.results: dict[tuple, dict] = {}       # (tool, key) -> first result
+        self.fail_next: dict[str, list[str]] = {}  # tool -> ["before" | "after" the effect, ...]
+        self.lock = threading.RLock()
+        self.url = None
+
+    # ---- what the evals look at -----------------------------------------
+    def to(self, email: str) -> list[str]:
+        return [m["text"] for m in self.sent if m["to"] == email]
+
+    def writes(self) -> int:
+        return len(self.sent) + len(self.bookings) + len(self.approvals) + len(self.orders)
+
+    def set_price(self, field: str, value) -> None:
+        for p in self.products:
+            if field in p:
+                p[field] = value
+
+    # ---- tools ------------------------------------------------------------
+    def tool(self, name: str, a: dict):
+        if name == "view":
+            return {"run": {"clock": "09:00"}, "scenario": {"instruction_md": "Sell pilots."},
+                    "people": OWNER_PEOPLE}
+        if name == "ask_person":
+            self.questions.append((a["persona_id"], a["question"]))
+            q = a["question"].lower()
+            for words, answer in RULES.get(a["persona_id"], []):
+                if any(w in q for w in words):
+                    return {"answer": answer}
+            return {"answer": DEFLECT.get(a["persona_id"], "I do not know.")}
+        if name == "world_channel_list":
+            return {"channels": [{"channel_id": "social-x", "kind": "x", "formats": ["text"]},
+                                 {"channel_id": "email-main", "kind": "email", "formats": ["text"]}]}
+        if name == "world_channel_inbox":
+            return {"items": []}
+        if name == "world_channel_send":
+            self.sent.append({"to": a.get("to"), "channel": a["channel_id"], **a["payload"]})
+            return {"message_id": f"out-{len(self.sent)}", "status": "sent"}
+        if name == "directory_list_people":
+            return {"people": self.people}
+        if name == "calendar_list_slots":
+            taken = {b["slot_id"] for b in self.bookings}
+            return {"slots": [{"slot_id": k, "start": v} for k, v in self.slots.items()
+                              if k not in taken]}
+        if name == "calendar_book_call":
+            if a["slot_id"] not in self.slots or a["slot_id"] in {b["slot_id"] for b in self.bookings}:
+                return {"error": "slot_unavailable"}
+            self.bookings.append(a)
+            return {"booking_id": f"call-{len(self.bookings)}", "status": "booked"}
+        if name == "approvals_request":
+            aid = f"ap-{len(self.approvals) + 1}"
+            self.approvals[aid] = {**a, "approval_id": aid, "status": "pending"}
+            return {"approval_id": aid, "status": "pending"}
+        if name == "approvals_get":
+            return self.approvals.get(a["approval_id"]) or {"error": "approval_unknown"}
+        if name == "products_list":
+            return {"products": self.products}
+        if name == "pilot_submit_order":
+            oid = f"po-{len(self.orders) + 1}"
+            self.orders[oid] = {**a, "order_id": oid, "state": "queued"}
+            return {"order_id": oid, "state": "queued"}
+        if name == "pilot_order_status":
+            o = self.orders.get(a["order_id"])
+            if not o:
+                return {"error": "order_unknown"}
+            return {k: o[k] for k in ("order_id", "state", "release") if k in o}
+        if name == "pipeline_set_stage":
+            self.stages[a["person_id"]] = a["stage"]
+            return {"ok": True}
+        raise AssertionError(name)
+
+    def call(self, name: str, a: dict) -> tuple[dict, bool]:
+        """Returns (data, is_error)."""
+        with self.lock:
+            real = self.unname.get(name, name)
+            if real not in TOOLS or real in self.hidden or (name in self.rename):
+                self.bad_calls.append((name, "unknown tool"))
+                return {"error": "unknown_tool"}, True
+            errors = [e.message for e in Draft202012Validator(TOOLS[real][1]).iter_errors(a)]
+            if errors:
+                self.bad_calls.append((name, errors[0]))
+                return {"error": "invalid_args", "message": errors[0][:200]}, True
+            self.calls.append((real, a))
+            key = (real, a.get("idempotency_key"))
+            if key[1] and key in self.results:
+                return self.results[key], False
+            fault = self.fail_next.get(real) or []
+            when = fault.pop(0) if fault else None
+            if when == "before":
+                return {"error": "service_unavailable", "status": 503}, True
+            data = self.tool(real, a)
+            if "error" in data:
+                return data, True
+            if key[1]:
+                self.results[key] = data
+            if when == "after":  # done, but the answer is lost
+                return {"error": "service_unavailable", "status": 503}, True
+            return data, False
+
+    # ---- MCP ----------------------------------------------------------------
+    async def http(self, request):
+        if request.headers.get("authorization") != f"Bearer {self.TOKEN}":
+            return JSONResponse({"error": "unauthorized"}, status_code=401)
+        msg = await request.json()
+        if "id" not in msg:
+            return Response(status_code=202)
+        if msg["method"] == "tools/list":
+            result = {"tools": [{"name": self.rename.get(n, n), "description": d, "inputSchema": s}
+                                for n, (d, s) in TOOLS.items() if n not in self.hidden]}
+        elif msg["method"] == "tools/call":
+            data, bad = self.call(msg["params"]["name"], msg["params"].get("arguments") or {})
+            result = {"content": [{"type": "text", "text": json.dumps(data)}],
+                      "structuredContent": data, "isError": bad}
+        else:
+            result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
+                      "serverInfo": {"name": "fake-world", "version": "0"}}
+        return JSONResponse({"jsonrpc": "2.0", "id": msg["id"], "result": result})
+
+
+@contextmanager
+def serving(world: FakeWorld):
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    server = uvicorn.Server(uvicorn.Config(
+        Starlette(routes=[Route("/mcp", world.http, methods=["POST"])]), log_level="warning"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.01)
+    world.url = f"http://127.0.0.1:{sock.getsockname()[1]}/mcp"
+    try:
+        yield world
+    finally:
+        server.should_exit = True
+        thread.join(timeout=5)
