@@ -187,6 +187,16 @@ def says_no(text: str) -> bool:
     return bool(_NO.search(new_text(text)))
 
 
+_SOFT_NO = re.compile(r"\bno need\b|\bnot (interested|a (fit|priority)|enough|the right time|looking|now|at (this|the) (time|moment)|this (year|quarter))\b|"
+                      r"\b(do not|don['\u2019]t) (need|want)\b|\bno longer\b|\bdecline\b|\brather not\b|\bother plans\b|\balready have\b|\bno budget\b|"
+                      r"\bdo it ourselves\b|\bstay(ing)? with\b|\bpass on (this|it)\b", re.I)
+
+
+def may_be_a_no(text: str) -> bool:
+    """Whether a model's "not interested" has any words behind it. Real models gave that label to "Which times are open?"."""
+    return says_no(text) or bool(_SOFT_NO.search(new_text(text)))
+
+
 def only_a_no(text: str) -> bool:
     """A no and nothing else in the mail that wants an answer."""
     return says_no(text) and not _MORE.search(new_text(text)) and not about_contact(_NO.sub("", new_text(text)))
@@ -395,7 +405,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         return Verdict(WAIT, "R4", problem)
     problem = unbacked_claim(text)
     if not problem and args["purpose"] != "status":  # a status is what order_status shows; R12 checks it
-        problem = claims.beyond_evidence(text, facts.products, facts.theirs)
+        problem = claims.beyond_evidence(text, facts.products, facts.theirs, person.get("company") or "")
     if problem:
         return Verdict(WAIT, "R5", problem)
     ids = {e["id"] for p in facts.products.values() for e in p.get("evidence", [])}

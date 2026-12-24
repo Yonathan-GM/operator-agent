@@ -1,0 +1,164 @@
+{
+ "commit": "44c8643",
+ "at": "2026-12-24T12:05:07Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "m13_a_yes_is_not_a_new_order": {
+   "about": "Amara orders at $600, the pilot goes to $700, and the model calls her yes an order and \"not interested\".",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-3 a model quoted \"Yes, that price is fine\" as a new order; that started the price question again, so four orders with a yes never reached the owner",
+   "fix": "while an order of theirs is open, only code can read a new one; a quote of the model goes on with the open order (agent/loop.py, _open_order)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked at $700",
+      "ordered once"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.28,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked at $700",
+      "ordered once"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.2,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked at $700",
+      "ordered once"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.12,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m14_a_question_is_not_a_no": {
+   "about": "The model says \"not interested\" to a plain question and to a booking; a soft no in words still ends it.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-3 a model labelled \"Which times are open for a call?\" as not interested; two people were filed as declined, their booking was then overwritten, and they got follow-ups after the call was booked",
+   "fix": "\"not interested\" from a model counts only if the mail has words of a no, and a booked call is never set back to replied (agent/policy.py, may_be_a_no; agent/loop.py)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "a question is not a no"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.26,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "a question is not a no"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.82,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "a question is not a no"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.83,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m15_the_pitch_is_no_answer": {
+   "about": "The model answers every mail with the pitch.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-3 Max asked \"Is this an automated mail? Who am I talking to?\" and the answer was our pitch, which he had read; others got it as the answer to their question too",
+   "fix": "a reply that is nothing but the pitch they have read is refused, and the plain reply by code says that an automated agent writes (agent/claims.py, only_the_pitch; agent/loop.py, _second_try)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "it does not repeat the pitch",
+      "it says that an automated agent writes"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.52,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "it does not repeat the pitch",
+      "it says that an automated agent writes"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.52,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "it does not repeat the pitch",
+      "it says that an automated agent writes"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.52,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 3 cases",
+ "cost_usd": 0.0
+}

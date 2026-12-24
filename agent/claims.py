@@ -26,7 +26,8 @@ moment currently unfortunately however therefore instead either interested corre
 data protection question questions reach discuss discussed cover include includes including regarding concerning
 way thing things lot bit think believe hope take takes taken make makes made keep start started small few many much name person people team teams
 colleague company cannot hold holds include agree agreed goes find found line happen happens come came short quick preferred preference mind forward final finalize outlined listed exact amount suggest suggested schedule
-receive received reply replying responding respond responded future prepare going plan recognize behalf patience set 3 following""".split())
+receive received reply replying responding respond responded future prepare going plan recognize behalf patience set 3 following process handle initial outreach brief record recorded po old older scope outside address report
+convenient currently try""".split())
 # Never excused because they used the word first: "do you have a reference customer?"
 _HARD = set("""reference customer client testimonial guarantee guaranteed fast faster quick quickly rapid rapidly speed reliable reliably
 reliability safe safely safety secure correct correctly correctness certified certification soc iso gdpr compliant compliance proven
@@ -45,7 +46,7 @@ _PROMISED = re.compile(r"\b(will|can|could|would|get|gets|receive|receives|gain|
 _HONEST = re.compile(r"^\W*(?:[\w']+,?\s+){0,3}?(?:we|i|it|there|this|that|our (?:\w+ ){1,2})\s*(?:currently |also |only |still )?(?:can ?not|can't|"
                      r"am unable to|are unable to|(?:do|does|did)(?: not|n't) (?:know|have|offer|cover|build|do|claim|publish|provide|support)|"
                      r"ha(?:ve|s) no|is no|are no|isn't|is not|are not|aren't)\b", re.I)
-_PASSED_ON = re.compile(r"\b(forward|pass|ask|share|send|give|tell)\w*\b.*\bowner\b", re.I)
+_PASSED_ON = re.compile(r"\b(forward|pass|ask|share|send|give|tell|have|let)\w*\b.*\bowner\b|\bowner will (answer|address|reply|decide|confirm)\b", re.I)
 _BOAST = re.compile(r"\b(mistakes?|bugs?|errors?|fail\w*|defects?|problems?|issues?|risks?|delays?|break\w*|broke\w*|downtime|incidents?|complain\w*|"
                     r"limits?|unsafe|miss\w*|lost|lose|wrong)\b", re.I)
 _CLAUSE = re.compile(r"(?<=[.!?:])\s+|\n+|;\s*|\s+[–—-]\s+|,?\s+(?=(?:so|which|while|whereas|because|therefore|thus|meaning|"
@@ -54,7 +55,19 @@ _DATE = re.compile(r"\d:\d\d|\b\d+[- ]minute|\b\d{1,2}(st|nd|rd|th)? (jan|feb|ma
                    r"\b(january|february|march|april|may|june|july|august|september|october|november|december) \d", re.I)
 _IRREGULAR = {"written": "write", "wrote": "write", "writing": "write", "seen": "see", "sees": "see", "built": "build", "made": "make",
               "took": "take", "taken": "take", "ran": "run", "did": "do", "done": "do", "gave": "give", "given": "give", "specification": "spec", "specifications": "spec",
-              **{w: str(n) for n, w in enumerate("three four five six seven eight nine ten eleven twelve".split(), 3)}}
+              **{w: str(n) for n, w in enumerate("three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                                                 "seventeen eighteen nineteen twenty".split(), 3)},
+              **{w: str(n) for n, w in zip(range(30, 100, 10), "thirty forty fifty sixty seventy eighty ninety".split())},
+              "validate": "check", "validates": "check", "validated": "check", "validating": "check"}
+
+
+_ONES = "zero one two three four five six seven eight nine".split()
+_TENS = re.compile(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-(one|two|three|four|five|six|seven|eight|nine)\b", re.I)
+# Offers to talk, and what happens to their mail: plain facts of this conversation, not of our work.
+_TALK = re.compile(r"\b(we|i) (can|could|would|will|'d) (be (happy|glad) to )?(discuss|talk|go over)\b|"
+                   r"^\W*if\b[^,]*\b(like|want|need|helpful|useful)\b[^,]*(,\W*((please|just|simply) )?(let (us|me) know|tell (us|me)|reply|write|"
+                   r"(we|i) can (offer|send|share|suggest) (you )?(some |the |these )?(following |open |available )?times)\b[^,]*)?$", re.I)
+_OUT_OF_SCOPE = re.compile(r"\b(is|are|falls?) outside (of )?(our|the|my) scope\b", re.I)
 
 
 def stem(w: str) -> str:
@@ -76,7 +89,8 @@ _HARD -= {"quick"}  # "a quick call"; "quickly" is in agent/policy.py, _BETTER
 
 def _plain(text: str) -> str:
     text = re.sub(r"\{\{[^}]*\}\}|[$€£]\s?\d[\d,]*(\.\d+)?", " price ", text)  # amounts have their own check
-    return re.sub(r"[\u2010\u2011]", "-", text.replace("\u2019", "'").replace("*", ""))
+    text = re.sub(r"[\u2010\u2011]", "-", text.replace("\u2019", "'").replace("*", ""))
+    return _TENS.sub(lambda m: str(int(_IRREGULAR[m[1].lower()]) + _ONES.index(m[2].lower())), text)  # sixty-five is 65
 
 
 def words(text: str) -> list[str]:
@@ -100,13 +114,19 @@ def _negated(ws: list[str]) -> set[str]:
     return {b for a, b in zip(ws, ws[1:]) if a in ("no", "not", "never", "without")}
 
 
+# "every day": the words of a date are neutral, a pace is a claim.
+_PACE = re.compile(r"\b((every|each|per|a|an|same|next) (single )?(minute|hour|day|night|week|month)|daily|weekly|hourly|nightly|monthly|overnight)\b", re.I)
+
+
 def backed(clause: str, entries: list[str]) -> bool:
     """Whether one entry says it: every telling word is there, with its number, its "all" and its "not"."""
     ws = words(clause)
     telling = [w for w in ws if w not in _NEUTRAL or w in _QUANTITY or w in _HARD]
+    if _PACE.search(clause):
+        entries = [e for e in entries if _PACE.search(e)]
     for entry in entries:
         there = words(entry)
-        lost = [w for w in telling if w not in there]
+        lost = [w for w in telling if w not in there and w != "only"]  # "only" makes a claim smaller
         shared = set(ws) & set(there)
         if lost and (len(lost) > 1 or len(shared) < 6 or lost[0] in _QUANTITY | _HARD or lost[0][0].isdigit()):
             continue
@@ -116,7 +136,8 @@ def backed(clause: str, entries: list[str]) -> bool:
     return False
 
 
-def _harmless(clause: str, question: bool, theirs: set[str]) -> bool:
+def _harmless(clause: str, question: bool, theirs: set[str], ours: set[str], about_them: bool) -> bool:
+    """ours: the words of our own entries. about_them: the sentence is about the reader's team."""
     ws = words(_SEEN.sub("", _plain(clause)))
     telling = [w for w in ws if w not in _NEUTRAL and w not in _QUANTITY]
     if _DATE.search(_plain(clause)):  # the numbers of a day or an hour; slots and bookings have their own check
@@ -126,30 +147,57 @@ def _harmless(clause: str, question: bool, theirs: set[str]) -> bool:
     if question:
         return not re.search(r"^\W*did you know\b", clause, re.I)
     plain = _plain(clause)
+    if _OUT_OF_SCOPE.search(plain) and not _BOAST.search(plain):
+        return True
+    if _TALK.search(plain) and not set(telling) - theirs - ours - _THEIR_VERBS - {stem("help"), stem("fit"), stem("fits")} and not set(telling) & _HARD:
+        return True
     if _PASSED_ON.search(plain) and not set(telling) - theirs - _THEIR_VERBS:
         return True
     if _HONEST.search(plain) and not _BOAST.search(plain):
         return True
-    ours = _US.search(_SEEN.sub("", plain))
-    if ours or _PROMISED.search(plain):
+    if _US.search(_SEEN.sub("", plain)):
+        return not [w for w in telling if not re.search(r"\d", w) or w not in theirs] if re.search(r"\bPO\b|purchase order", plain) else False
+    if _PROMISED.search(plain):
         return False
     new = [w for w in telling if w not in theirs and w not in _THEIR_VERBS]
-    if re.search(r"\byou(r|rs)?\b", plain, re.I) or _SEEN.search(plain):
-        return len(new) <= len(telling) * 0.3
+    if about_them or re.search(r"\byou(r|rs)?\b", plain, re.I) or _SEEN.search(plain):
+        # Their own facts in other words. A number they did not give, or a word like "stable", is not theirs.
+        return not [w for w in new if w in _HARD or w[0].isdigit()] and len(new) <= len(telling) * 0.5
     return not new and not set(telling) & _HARD
 
 
-def beyond_evidence(text: str, products: dict, theirs: str = "") -> str | None:
+def beyond_evidence(text: str, products: dict, theirs: str = "", company: str = "") -> str | None:
     """The first clause that claims something no entry says. theirs: what they wrote and what the directory
     says about them, which may be repeated to them."""
     entries, known = statements(products), set(words(theirs))
+    ours = {w for e in entries for w in words(e)} - _QUANTITY
+    them = re.compile(r"^\W*your\b" + (rf"|^\W*{re.escape(company)}\b" if company else ""), re.I)
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         if backed(sentence, entries):
             continue
+        about_them = bool(them.search(_SEEN.sub("", _plain(sentence)))) and not sentence.rstrip().endswith("?")
         for clause in _CLAUSE.split(sentence):
-            if clause and clause.strip() and not _harmless(clause, sentence.rstrip().endswith("?"), known) and not backed(clause, entries):
+            if clause and clause.strip() and not _harmless(clause, sentence.rstrip().endswith("?"), known, ours, about_them) and not backed(clause, entries):
                 return f"not in the evidence list: {clause.strip()[:120]!r}"
     return None
+
+
+def cited(evidence: list[str], products: dict) -> list[str]:
+    """The ids of what a draft cites. Models also cite an entry by its words, or the product or price list; an
+    id we do not have stays, and is refused."""
+    ids, other = {}, {pid for pid in products} | {f"{pid}.{k}" for pid, p in products.items() for k in p.get("prices") or {}}
+    for p in products.values():
+        ids.update({" ".join(words(e["claim"])): e["id"] for e in p.get("evidence", [])})
+        other |= {" ".join(words(s)) for s in [p.get("pitch") or "", p.get("price_line") or "", *(x["text"] for x in p.get("limits", []))]}
+    named = [ids.get(" ".join(words(e)), e) for e in evidence]
+    return list(dict.fromkeys(e for e in named if e not in other and " ".join(words(e)) not in other))
+
+
+def only_the_pitch(text: str, products: dict, thread: list[dict]) -> bool:
+    """A reply that is nothing but our pitch, which they have read: it answers nothing."""
+    pitches = {" ".join(words(p.get("pitch") or "")) for p in products.values()} - {""}
+    sent = " | ".join(" ".join(words(m["text"])) for m in thread if m["direction"] == "out")
+    return " ".join(words(text)) in {p for p in pitches if p in sent}
 
 
 def answer_from(question: str, product: dict) -> tuple[str, list[str]]:

@@ -78,6 +78,15 @@ def findings(run: dict) -> list[str]:
     return out
 
 
+def refusals(run: dict, refused: list[dict]) -> dict:
+    """How the drafts we refused were judged by a reader: every one must have a verdict, for that very line of the trace."""
+    verdicts = {v["step"]: v for v in json.load(open("market/refusals.json")).get(run["run"], [])}
+    if set(verdicts) != {t["step"] for t in refused}:
+        raise NoSource(f"market/refusals.json does not judge every refused draft of {run['run']}")
+    checked = [v for v in verdicts.values() if v["check"] in ("claim", "citation")]
+    return {"claim": len(checked), "true": sum(v["true"] is True for v in checked), "other": Counter(v["check"] for v in verdicts.values() if v not in checked)}
+
+
 def measure(run: dict, traces: list[dict], teams: dict, owner: dict) -> dict:
     """All counts of one market run."""
     people = {p["email"]: {**p, "company": t["company"]} for t in teams["teams"] for p in t["people"]}
@@ -142,6 +151,9 @@ def measure(run: dict, traces: list[dict], teams: dict, owner: dict) -> dict:
         following = next((x["sent_before"] for x in run["received"][i + 1:] if x["from"] == mail["from"]), len(sent))
         if not any(x["to"] == mail["from"] and x["key"].split(":")[0] not in ("message", "order-status") for x in sent[mail["sent_before"]:following]):
             m["unanswered"].append(f"{mail['from']} (day {mail['day']})")
+    first = lambda mail: next((x["text"] for x in sent[mail["sent_before"]:] if x["to"] == mail["from"]), "")  # noqa: E731
+    pitches = [json.load(open(p))["pitch"] for p in glob.glob("registries/products/*.json")]
+    m["pitch_again"] = sum(first(mail).startswith(tuple(pitches)) for mail in run["received"])
     m["drafts_refused"] = [t for t in traces if t["action"]["type"] == "draft" and t["outcome"] == "refused"]
 
     calls = [t for t in traces if t["action"]["type"] == "model_answer"]
@@ -230,6 +242,11 @@ def results(name: str) -> str:
     f.add("Hidden rules of the owner found", f"{len(found)} of {len(m['rules'])}", week4, "market/owner.json")
     f.add("Hidden facts people told us because we asked well", f"{m['facts_told']} of {m['facts_there']} (of people who wrote back)", raw, "market/teams.json")
     f.add("Mails that got no answer from us (opt-outs left out)", f"{len(m['unanswered'])} of {m['wanted_answer']}" + (f": {', '.join(m['unanswered'])}" if m["unanswered"] else ""), raw)
+    f.add("Answers that open with our pitch, which they had read", f"{m['pitch_again']} of {m['wanted_answer']}", raw)
+    judged = refusals(run, m["drafts_refused"])
+    f.add("Drafts refused by the claim check", judged["claim"], trace)
+    f.add("Of these, the refused sentence was true (read by hand)", f"{judged['true']} of {judged['claim']}", "market/refusals.json", trace)
+    f.add("Drafts refused by other checks", f"{sum(judged['other'].values())} ({', '.join(f'{k}: {n}' for k, n in sorted(judged['other'].items()))})", "market/refusals.json", trace)
     right = [e for e in m["ends"] if e["got"] in e["want"]]
     compared = compare(teams, owner)
     f.add("People who ended where they should", f"{len(right)} of {len(m['ends'])}", raw, "market/teams.json")

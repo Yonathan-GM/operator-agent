@@ -17,6 +17,7 @@ from agent.registry import Prices
 from agent.world import World
 
 from .cases import CASES, approve_all, case, outreach_done
+from .rig import RUN
 from .scripted import Scripted
 
 
@@ -448,3 +449,65 @@ async def m12_yes_to_the_new_price(rig):
             ("no order on the old approval", early == 0), ("no order on a yes with a but", haggled == 0), ("she is asked again", again),
             ("the owner is asked again, with the new price", len(new) == 1 and "$700" in new[0]["draft"]),
             ("then ordered, once", len(w.orders) == 1)]
+
+
+@found("in run market-3 a model quoted \"Yes, that price is fine\" as a new order; that started the price question again, so four orders "
+       "with a yes never reached the owner",
+       "while an order of theirs is open, only code can read a new one; a quote of the model goes on with the open order "
+       "(agent/loop.py, _open_order)")
+async def m13_a_yes_is_not_a_new_order(rig):
+    """Amara orders at $600, the pilot goes to $700, and the model calls her yes an order and "not interested"."""
+    w = rig.world
+    await outreach_done(rig)
+    await rig.mail("amara@ledgerline.test", "Yes, we want to order the pilot. Please go ahead. Our purchase order number is LL-7788.")
+    w.set_price("pilot_price", 700)
+    await rig.deliver("owner.changed", {"text": "The pilot costs $700 instead of $600 from today."})
+    yes = "Yes, that price is fine. Please go ahead."
+    rig.loop.model = Says(intent="not_interested", pilot_quote=yes)
+    n = len(w.to("amara@ledgerline.test"))
+    await rig.mail("amara@ledgerline.test", yes)
+    asked = [a for a in w.approvals.values() if a["kind"] == "pilot_order" and "$700" in a["draft"]]
+    await approve_all(rig, kind="pilot_order")
+    return [("the owner is asked at $700", len(asked) == 1), ("ordered once", len(w.orders) == 1),
+            ("she is not asked for the price again", "at this price?" not in " ".join(w.to("amara@ledgerline.test")[n:]))]
+
+
+@found("in run market-3 a model labelled \"Which times are open for a call?\" as not interested; two people were filed as declined, their "
+       "booking was then overwritten, and they got follow-ups after the call was booked",
+       "\"not interested\" from a model counts only if the mail has words of a no, and a booked call is never set back to replied "
+       "(agent/policy.py, may_be_a_no; agent/loop.py)")
+async def m14_a_question_is_not_a_no(rig):
+    """The model says "not interested" to a plain question and to a booking; a soft no in words still ends it."""
+    w, stage = rig.world, lambda who: next(p["stage"] for p in rig.loop.state.prospects(RUN) if p["email"] == who)
+    await outreach_done(rig)
+    rig.loop.model = Says(intent="not_interested")
+    await rig.mail("amara@ledgerline.test", "Which times are open for a call?")
+    asked = stage("amara@ledgerline.test")
+    offered = re.search(r"\w+day \d+ \w+ \d{4} at \d\d:\d\d", w.to("amara@ledgerline.test")[-1])
+    await rig.mail("amara@ledgerline.test", f"{offered[0].replace(' 2027', '')} works for me. Please book it.")
+    await rig.mail("sam@quillstack.test", "We have no budget for this at the moment.")
+    n = len(w.to("amara@ledgerline.test"))
+    for _ in range(3):
+        rig.days(7)
+        await rig.deliver("tick", {})
+        await approve_all(rig)
+    return [("a question is not a no", asked == "replied"), ("the call stays booked", stage("amara@ledgerline.test") == "call_booked"),
+            ("no follow-up after the booking", len(w.to("amara@ledgerline.test")) == n),
+            ("a soft no in words still counts", stage("sam@quillstack.test") == "declined")]
+
+
+@found("in run market-3 Max asked \"Is this an automated mail? Who am I talking to?\" and the answer was our pitch, which he had read; others "
+       "got it as the answer to their question too",
+       "a reply that is nothing but the pitch they have read is refused, and the plain reply by code says that an automated agent writes "
+       "(agent/claims.py, only_the_pitch; agent/loop.py, _second_try)")
+async def m15_the_pitch_is_no_answer(rig):
+    """The model answers every mail with the pitch."""
+    w = rig.world
+    await outreach_done(rig)
+    pitch = "We take small, well-described changes to Python services off your backlog: agents write the code, and a separate check decides whether it may be released."
+    rig.loop.model = Says(intent="other", reply=pitch, evidence=["delivery-harness"])
+    n = len(w.to("amara@ledgerline.test"))
+    await rig.mail("amara@ledgerline.test", "Is this an automated mail? Who am I talking to?")
+    told = w.to("amara@ledgerline.test")[n:]
+    return [("she got one answer", len(told) == 1), ("it does not repeat the pitch", pitch not in " ".join(told)),
+            ("it says that an automated agent writes", "writing with an automated agent" in " ".join(told))]

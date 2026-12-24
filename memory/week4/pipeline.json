@@ -6,7 +6,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "pilot_ordered"
+  "stage": "call_booked"
  },
  {
   "person_id": "dev-raman",
@@ -33,7 +33,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "pilot_ordered"
+  "stage": "call_booked"
  },
  {
   "person_id": "rita-mendes",
@@ -123,7 +123,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "dormant"
+  "stage": "declined"
  },
  {
   "person_id": "yara-haddad",
@@ -132,7 +132,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "handed_to_owner"
+  "stage": "call_booked"
  },
  {
   "person_id": "felix-grant",
@@ -168,7 +168,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "call_booked"
+  "stage": "handed_to_owner"
  },
  {
   "person_id": "daniel-roth",
@@ -177,7 +177,7 @@
   "can_decide": 1,
   "product_id": "spec-review",
   "contact": 1,
-  "stage": "dormant"
+  "stage": "handed_to_owner"
  },
  {
   "person_id": "lucia-marin",
@@ -213,7 +213,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "call_booked"
+  "stage": "handed_to_owner"
  },
  {
   "person_id": "aisha-bello",
@@ -267,7 +267,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "pilot_ordered"
+  "stage": "call_booked"
  },
  {
   "person_id": "rosa-iqbal",
@@ -294,7 +294,7 @@
   "can_decide": 0,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "dormant"
+  "stage": "declined"
  },
  {
   "person_id": "tessa-holm",

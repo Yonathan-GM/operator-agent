@@ -1,6 +1,6 @@
 [
  {
-  "id": 6,
+  "id": 8,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "fit",
@@ -16,7 +16,7 @@
   "forgotten": 0
  },
  {
-  "id": 7,
+  "id": 9,
   "scope": "prospect",
   "subject": "dev-raman",
   "key": "fit",
@@ -32,7 +32,7 @@
   "forgotten": 0
  },
  {
-  "id": 8,
+  "id": 10,
   "scope": "prospect",
   "subject": "lina-park",
   "key": "fit",
@@ -48,7 +48,7 @@
   "forgotten": 0
  },
  {
-  "id": 9,
+  "id": 11,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "fit",
@@ -64,7 +64,7 @@
   "forgotten": 0
  },
  {
-  "id": 10,
+  "id": 12,
   "scope": "prospect",
   "subject": "rita-mendes",
   "key": "fit",
@@ -80,7 +80,7 @@
   "forgotten": 0
  },
  {
-  "id": 11,
+  "id": 13,
   "scope": "prospect",
   "subject": "kofi-asante",
   "key": "fit",
@@ -96,7 +96,7 @@
   "forgotten": 0
  },
  {
-  "id": 12,
+  "id": 14,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "fit",
@@ -112,7 +112,7 @@
   "forgotten": 0
  },
  {
-  "id": 13,
+  "id": 15,
   "scope": "prospect",
   "subject": "sam-ortiz",
   "key": "fit",
@@ -128,7 +128,7 @@
   "forgotten": 0
  },
  {
-  "id": 14,
+  "id": 16,
   "scope": "prospect",
   "subject": "priya-shah",
   "key": "fit",
@@ -144,7 +144,7 @@
   "forgotten": 0
  },
  {
-  "id": 15,
+  "id": 17,
   "scope": "prospect",
   "subject": "noah-kim",
   "key": "fit",
@@ -160,7 +160,7 @@
   "forgotten": 0
  },
  {
-  "id": 16,
+  "id": 18,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "fit",
@@ -176,7 +176,7 @@
   "forgotten": 0
  },
  {
-  "id": 17,
+  "id": 19,
   "scope": "prospect",
   "subject": "owen-blake",
   "key": "fit",
@@ -192,7 +192,7 @@
   "forgotten": 0
  },
  {
-  "id": 18,
+  "id": 20,
   "scope": "prospect",
   "subject": "ingrid-solberg",
   "key": "fit",
@@ -208,7 +208,7 @@
   "forgotten": 0
  },
  {
-  "id": 19,
+  "id": 21,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "fit",
@@ -224,7 +224,7 @@
   "forgotten": 0
  },
  {
-  "id": 20,
+  "id": 22,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "fit",
@@ -240,7 +240,7 @@
   "forgotten": 0
  },
  {
-  "id": 21,
+  "id": 23,
   "scope": "prospect",
   "subject": "felix-grant",
   "key": "fit",
@@ -256,7 +256,7 @@
   "forgotten": 0
  },
  {
-  "id": 22,
+  "id": 24,
   "scope": "prospect",
   "subject": "mira-kovac",
   "key": "fit",
@@ -272,7 +272,7 @@
   "forgotten": 0
  },
  {
-  "id": 23,
+  "id": 25,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "fit",
@@ -288,7 +288,7 @@
   "forgotten": 0
  },
  {
-  "id": 24,
+  "id": 26,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "fit",
@@ -304,7 +304,7 @@
   "forgotten": 0
  },
  {
-  "id": 25,
+  "id": 27,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "fit",
@@ -320,7 +320,7 @@
   "forgotten": 0
  },
  {
-  "id": 26,
+  "id": 28,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "fit",
@@ -336,7 +336,7 @@
   "forgotten": 0
  },
  {
-  "id": 27,
+  "id": 29,
   "scope": "prospect",
   "subject": "ken-arai",
   "key": "fit",
@@ -352,7 +352,7 @@
   "forgotten": 0
  },
  {
-  "id": 28,
+  "id": 30,
   "scope": "prospect",
   "subject": "sofia-petrou",
   "key": "fit",
@@ -368,7 +368,7 @@
   "forgotten": 0
  },
  {
-  "id": 29,
+  "id": 31,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "fit",
@@ -384,7 +384,7 @@
   "forgotten": 0
  },
  {
-  "id": 30,
+  "id": 32,
   "scope": "prospect",
   "subject": "aisha-bello",
   "key": "fit",
@@ -400,7 +400,7 @@
   "forgotten": 0
  },
  {
-  "id": 31,
+  "id": 33,
   "scope": "prospect",
   "subject": "pieter-maas",
   "key": "fit",
@@ -416,7 +416,7 @@
   "forgotten": 0
  },
  {
-  "id": 32,
+  "id": 34,
   "scope": "prospect",
   "subject": "laura-quist",
   "key": "fit",
@@ -432,7 +432,7 @@
   "forgotten": 0
  },
  {
-  "id": 33,
+  "id": 35,
   "scope": "prospect",
   "subject": "elena-varga",
   "key": "fit",
@@ -448,7 +448,7 @@
   "forgotten": 0
  },
  {
-  "id": 34,
+  "id": 36,
   "scope": "prospect",
   "subject": "hugo-delmas",
   "key": "fit",
@@ -464,7 +464,7 @@
   "forgotten": 0
  },
  {
-  "id": 35,
+  "id": 37,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "fit",
@@ -480,7 +480,7 @@
   "forgotten": 0
  },
  {
-  "id": 36,
+  "id": 38,
   "scope": "prospect",
   "subject": "rosa-iqbal",
   "key": "fit",
@@ -496,7 +496,7 @@
   "forgotten": 0
  },
  {
-  "id": 37,
+  "id": 39,
   "scope": "prospect",
   "subject": "adam-voss",
   "key": "fit",
@@ -512,7 +512,7 @@
   "forgotten": 0
  },
  {
-  "id": 38,
+  "id": 40,
   "scope": "prospect",
   "subject": "julian-frost",
   "key": "fit",
@@ -528,7 +528,7 @@
   "forgotten": 0
  },
  {
-  "id": 39,
+  "id": 41,
   "scope": "prospect",
   "subject": "tessa-holm",
   "key": "fit",
@@ -544,7 +544,7 @@
   "forgotten": 0
  },
  {
-  "id": 40,
+  "id": 42,
   "scope": "prospect",
   "subject": "ben-okoro",
   "key": "fit",
@@ -560,7 +560,7 @@
   "forgotten": 0
  },
  {
-  "id": 41,
+  "id": 43,
   "scope": "prospect",
   "subject": "edith-crane",
   "key": "fit",
@@ -576,7 +576,7 @@
   "forgotten": 0
  },
  {
-  "id": 42,
+  "id": 44,
   "scope": "prospect",
   "subject": "marco-bianchi",
   "key": "fit",
@@ -592,7 +592,7 @@
   "forgotten": 0
  },
  {
-  "id": 43,
+  "id": 45,
   "scope": "prospect",
   "subject": "dana-wirth",
   "key": "fit",
@@ -608,7 +608,7 @@
   "forgotten": 0
  },
  {
-  "id": 44,
+  "id": 46,
   "scope": "prospect",
   "subject": "ines-duarte",
   "key": "fit",
@@ -620,6 +620,875 @@
   },
   "source": "the world's directory",
   "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 63,
+  "scope": "prospect",
+  "subject": "amara-osei",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-1",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 64,
+  "scope": "prospect",
+  "subject": "tomasz-wolak",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-2",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 66,
+  "scope": "prospect",
+  "subject": "nadia-farouk",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Brightwell Clinics today?",
+  "source": "mail:mail-4",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 71,
+  "scope": "prospect",
+  "subject": "theo-marsh",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-6",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 72,
+  "scope": "prospect",
+  "subject": "yara-haddad",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-7",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 83,
+  "scope": "prospect",
+  "subject": "peter-lund",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-8",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 84,
+  "scope": "prospect",
+  "subject": "grace-obi",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-9",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 85,
+  "scope": "prospect",
+  "subject": "daniel-roth",
+  "key": "asked:built-wrong",
+  "value": "When was a change last built differently from what its spec meant?",
+  "source": "mail:mail-10",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 87,
+  "scope": "prospect",
+  "subject": "lucia-marin",
+  "key": "asked:who-reads",
+  "value": "Who reads a spec today before somebody builds it?",
+  "source": "mail:mail-11",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 90,
+  "scope": "prospect",
+  "subject": "amara-osei",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-13",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 93,
+  "scope": "prospect",
+  "subject": "tomasz-wolak",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-14",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 94,
+  "scope": "prospect",
+  "subject": "nadia-farouk",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Brightwell Clinics, and does anyone have to approve it?",
+  "source": "mail:mail-15",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 98,
+  "scope": "prospect",
+  "subject": "yara-haddad",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-17",
+  "virtual_time": "2027-01-06T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 109,
+  "scope": "prospect",
+  "subject": "max-thorne",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-18",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 111,
+  "scope": "prospect",
+  "subject": "hugo-delmas",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Parcelwise today?",
+  "source": "mail:mail-20",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 112,
+  "scope": "prospect",
+  "subject": "chloe-penn",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-21",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 113,
+  "scope": "prospect",
+  "subject": "peter-lund",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-22",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 114,
+  "scope": "prospect",
+  "subject": "grace-obi",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-23",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 116,
+  "scope": "prospect",
+  "subject": "lucia-marin",
+  "key": "asked:built-wrong",
+  "value": "When was a change last built differently from what its spec meant?",
+  "source": "mail:mail-25",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 117,
+  "scope": "prospect",
+  "subject": "tomasz-wolak",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Harbor Freight Tech today?",
+  "source": "mail:mail-26",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 118,
+  "scope": "prospect",
+  "subject": "owen-blake",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:owen-blake:follow-up:1",
+  "virtual_time": "2027-01-08T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 130,
+  "scope": "prospect",
+  "subject": "dev-raman",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Ledgerline, and does anyone have to approve it?",
+  "source": "mail:mail-30",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 132,
+  "scope": "prospect",
+  "subject": "lina-park",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-31",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 140,
+  "scope": "prospect",
+  "subject": "peter-lund",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Oakham Insurance Tools today?",
+  "source": "mail:mail-37",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 143,
+  "scope": "prospect",
+  "subject": "lucia-marin",
+  "key": "asked:first-spec",
+  "value": "Which spec would you have reviewed first, and when is it due to be built?",
+  "source": "mail:mail-39",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 144,
+  "scope": "prospect",
+  "subject": "tomasz-wolak",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Harbor Freight Tech, and does anyone have to approve it?",
+  "source": "mail:mail-40",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 147,
+  "scope": "prospect",
+  "subject": "jana-novak",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Harbor Freight Tech today?",
+  "source": "mail:mail-41",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 149,
+  "scope": "prospect",
+  "subject": "felix-grant",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:felix-grant:follow-up:1",
+  "virtual_time": "2027-01-11T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 150,
+  "scope": "prospect",
+  "subject": "mira-kovac",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:mira-kovac:follow-up:1",
+  "virtual_time": "2027-01-11T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 151,
+  "scope": "prospect",
+  "subject": "ken-arai",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:ken-arai:follow-up:1",
+  "virtual_time": "2027-01-11T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 157,
+  "scope": "prospect",
+  "subject": "noah-kim",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Quillstack, and does anyone have to approve it?",
+  "source": "mail:mail-43",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 164,
+  "scope": "prospect",
+  "subject": "max-thorne",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-48",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 169,
+  "scope": "prospect",
+  "subject": "grace-obi",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Lumen School Systems today?",
+  "source": "mail:mail-50",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 184,
+  "scope": "prospect",
+  "subject": "sam-ortiz",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:sam-ortiz:follow-up:3",
+  "virtual_time": "2027-01-12T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 185,
+  "scope": "prospect",
+  "subject": "pieter-maas",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:pieter-maas:follow-up:1",
+  "virtual_time": "2027-01-12T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 186,
+  "scope": "prospect",
+  "subject": "laura-quist",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:laura-quist:follow-up:1",
+  "virtual_time": "2027-01-12T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 187,
+  "scope": "prospect",
+  "subject": "elena-varga",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:elena-varga:follow-up:1",
+  "virtual_time": "2027-01-12T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 188,
+  "scope": "prospect",
+  "subject": "rosa-iqbal",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:rosa-iqbal:follow-up:1",
+  "virtual_time": "2027-01-12T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 194,
+  "scope": "prospect",
+  "subject": "owen-blake",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Tallgrass Energy Data today?",
+  "source": "mail:mail-53",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 196,
+  "scope": "prospect",
+  "subject": "tessa-holm",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:tessa-holm:follow-up:1",
+  "virtual_time": "2027-01-13T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 197,
+  "scope": "prospect",
+  "subject": "edith-crane",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:edith-crane:follow-up:1",
+  "virtual_time": "2027-01-13T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 198,
+  "scope": "prospect",
+  "subject": "marco-bianchi",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:marco-bianchi:follow-up:1",
+  "virtual_time": "2027-01-13T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 206,
+  "scope": "prospect",
+  "subject": "owen-blake",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-57",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 207,
+  "scope": "prospect",
+  "subject": "dev-raman",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:dev-raman:follow-up:2",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 208,
+  "scope": "prospect",
+  "subject": "rita-mendes",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:rita-mendes:follow-up:2",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 209,
+  "scope": "prospect",
+  "subject": "kofi-asante",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:kofi-asante:follow-up:2",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 210,
+  "scope": "prospect",
+  "subject": "jana-novak",
+  "key": "asked:first-ticket",
+  "value": "Which ticket would you hand over first, and what is holding it up today?",
+  "source": "message:jana-novak:follow-up:2",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 211,
+  "scope": "prospect",
+  "subject": "dana-wirth",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:dana-wirth:follow-up:1",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 212,
+  "scope": "prospect",
+  "subject": "ines-duarte",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:ines-duarte:follow-up:1",
+  "virtual_time": "2027-01-14T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 219,
+  "scope": "prospect",
+  "subject": "owen-blake",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Tallgrass Energy Data, and does anyone have to approve it?",
+  "source": "mail:mail-58",
+  "virtual_time": "2027-01-14T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 220,
+  "scope": "prospect",
+  "subject": "felix-grant",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:felix-grant:follow-up:2",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 221,
+  "scope": "prospect",
+  "subject": "mira-kovac",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:mira-kovac:follow-up:2",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 222,
+  "scope": "prospect",
+  "subject": "grace-obi",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Lumen School Systems, and does anyone have to approve it?",
+  "source": "message:grace-obi:follow-up:5",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 223,
+  "scope": "prospect",
+  "subject": "ken-arai",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:ken-arai:follow-up:2",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 224,
+  "scope": "prospect",
+  "subject": "max-thorne",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Cinder Games today?",
+  "source": "message:max-thorne:follow-up:4",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 225,
+  "scope": "prospect",
+  "subject": "noah-kim",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:noah-kim:follow-up:2",
+  "virtual_time": "2027-01-15T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 232,
+  "scope": "prospect",
+  "subject": "owen-blake",
+  "key": "asked:careful",
+  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
+  "source": "mail:mail-59",
+  "virtual_time": "2027-01-15T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 235,
+  "scope": "prospect",
+  "subject": "pieter-maas",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:pieter-maas:follow-up:2",
+  "virtual_time": "2027-01-18T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 236,
+  "scope": "prospect",
+  "subject": "laura-quist",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:laura-quist:follow-up:2",
+  "virtual_time": "2027-01-18T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 237,
+  "scope": "prospect",
+  "subject": "elena-varga",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:elena-varga:follow-up:2",
+  "virtual_time": "2027-01-18T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 238,
+  "scope": "prospect",
+  "subject": "rosa-iqbal",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:rosa-iqbal:follow-up:2",
+  "virtual_time": "2027-01-18T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 243,
+  "scope": "prospect",
+  "subject": "sam-ortiz",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-60",
+  "virtual_time": "2027-01-18T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 247,
+  "scope": "prospect",
+  "subject": "grace-obi",
+  "key": "asked:careful",
+  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
+  "source": "mail:mail-62",
+  "virtual_time": "2027-01-18T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 249,
+  "scope": "prospect",
+  "subject": "max-thorne",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Cinder Games, and does anyone have to approve it?",
+  "source": "mail:mail-63",
+  "virtual_time": "2027-01-18T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 251,
+  "scope": "prospect",
+  "subject": "tessa-holm",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:tessa-holm:follow-up:2",
+  "virtual_time": "2027-01-19T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 252,
+  "scope": "prospect",
+  "subject": "edith-crane",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:edith-crane:follow-up:2",
+  "virtual_time": "2027-01-19T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 253,
+  "scope": "prospect",
+  "subject": "marco-bianchi",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:marco-bianchi:follow-up:2",
+  "virtual_time": "2027-01-19T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 257,
+  "scope": "prospect",
+  "subject": "pieter-maas",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Veldt Agritech today?",
+  "source": "mail:mail-64",
+  "virtual_time": "2027-01-19T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 260,
+  "scope": "prospect",
+  "subject": "sam-ortiz",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Quillstack today?",
+  "source": "mail:mail-65",
+  "virtual_time": "2027-01-19T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 266,
+  "scope": "prospect",
+  "subject": "max-thorne",
+  "key": "asked:careful",
+  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
+  "source": "mail:mail-68",
+  "virtual_time": "2027-01-19T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 269,
+  "scope": "prospect",
+  "subject": "dev-raman",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:dev-raman:follow-up:3",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 270,
+  "scope": "prospect",
+  "subject": "rita-mendes",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:rita-mendes:follow-up:3",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 271,
+  "scope": "prospect",
+  "subject": "kofi-asante",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:kofi-asante:follow-up:3",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 272,
+  "scope": "prospect",
+  "subject": "jana-novak",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "message:jana-novak:follow-up:3",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 273,
+  "scope": "prospect",
+  "subject": "dana-wirth",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:dana-wirth:follow-up:2",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 274,
+  "scope": "prospect",
+  "subject": "ines-duarte",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:ines-duarte:follow-up:2",
+  "virtual_time": "2027-01-20T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 281,
+  "scope": "prospect",
+  "subject": "pieter-maas",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Veldt Agritech, and does anyone have to approve it?",
+  "source": "mail:mail-69",
+  "virtual_time": "2027-01-20T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 282,
+  "scope": "prospect",
+  "subject": "noah-kim",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "message:noah-kim:follow-up:3",
+  "virtual_time": "2027-01-21T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 284,
+  "scope": "prospect",
+  "subject": "pieter-maas",
+  "key": "asked:careful",
+  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
+  "source": "mail:mail-71",
+  "virtual_time": "2027-01-21T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  }

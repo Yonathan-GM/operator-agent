@@ -164,3 +164,28 @@ def test_prices_in_prose():
 
 def test_our_files_hold_no_price():
     assert not any("$" in str(p) or "prices" in p for p in Registry().products.values())
+
+
+THEIRS = "Noah 12 engineers Python, Flask about 60 tickets event ticketing. We need a data protection agreement and your SOC 2 report."
+
+
+@pytest.mark.parametrize("text", [  # true sentences that were refused in run market-3
+    "I will have the owner address your data protection agreement and SOC 2 report request.",
+    "We only handle small, well-described changes to Python services; iOS apps are outside our scope.",
+    "We can discuss how the Delivery harness fits your Python backlog.",
+    "Your 12-engineer team creates event ticketing platforms with Python and Flask, and you have about sixty tickets pending.",
+    "Our process includes a separate check that validates the changes before release.",
+    "If a brief call would be helpful, I can offer the following times:", "Thanks for letting us know, Noah.",
+    "If Sam would like to discuss how we can help with your Python ticket backlog, just let us know."])
+def test_plain_facts_of_the_process_may_be_said(text):
+    assert claims.beyond_evidence(text, PRODUCTS, THEIRS) is None
+
+
+@pytest.mark.parametrize("text", [
+    "We can discuss how we cut your costs by half.", "If you like, we guarantee zero bugs.", "If you want, our check finds every bug.",
+    "If you need it, we release changes every day.", "We release changes weekly.", "If you like, let us know, our code never breaks.", "We are SOC 2 certified.", "We can discuss the outages we prevent for banks.",
+    "The owner will confirm that we are ISO certified.", "iOS is outside our scope, but we guarantee Java.",
+    "Your code will be stable after our changes.", "Your 12 engineers will save 40 hours.",
+    "Our process includes a check that finds every bug.", "We have handled purchase orders for 40 clients."])
+def test_the_looser_check_still_blocks_claims(text):
+    assert claims.beyond_evidence(text, PRODUCTS, THEIRS)

@@ -1,0 +1,281 @@
+{
+ "_about": "Every draft that our own checks refused in a market run, read by hand and judged by Claude Code (not by the owner): was the refused sentence true? step = the line of traces/<run>.jsonl. scripts/make_results.py counts them and refuses a list that misses one.",
+ "market-3": [
+  {
+   "step": 107,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 127,
+   "check": "price",
+   "true": null,
+   "why": "names their $50 to refuse it; the price rule allows only our own amounts"
+  },
+  {
+   "step": 135,
+   "check": "citation",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 137,
+   "check": "claim",
+   "true": false,
+   "why": "no entry says that a change is validated against the ticket description"
+  },
+  {
+   "step": 142,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 144,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 166,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 232,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 235,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 245,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 254,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 280,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 311,
+   "check": "claim",
+   "true": false,
+   "why": "nobody said that a purchase order must be signed by someone with signing authority"
+  },
+  {
+   "step": 313,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 318,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 320,
+   "check": "citation",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 325,
+   "check": "claim",
+   "true": false,
+   "why": "she did not say so: she asked us to talk to Tomasz"
+  },
+  {
+   "step": 327,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 389,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 391,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 396,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 398,
+   "check": "citation",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 408,
+   "check": "owner has not decided",
+   "true": null,
+   "why": "the owner had not decided"
+  },
+  {
+   "step": 410,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 465,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 467,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 470,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 484,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 499,
+   "check": "owner has not decided",
+   "true": null,
+   "why": "the owner had not decided"
+  },
+  {
+   "step": 501,
+   "check": "citation",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 513,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 518,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 520,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 529,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 532,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 534,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 537,
+   "check": "claim",
+   "true": true,
+   "why": "true: the directory or their own mail says it"
+  },
+  {
+   "step": 571,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 573,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 619,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 621,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 624,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 626,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 628,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 672,
+   "check": "claim",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  },
+  {
+   "step": 674,
+   "check": "citation",
+   "true": true,
+   "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
+  }
+ ]
+}
