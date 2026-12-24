@@ -68,3 +68,12 @@ Claim only what the Week 2 debrief/records show: safety 100, exactly once 312/31
 
 ## Every evening (10 min)
 Run `make check` and `scripts/rubric_audit.py`. Fix anything red before starting new features. Add one line to DECISIONS.md. Pick one trace and explain it out loud (interview practice).
+
+
+## Week 3 final additions
+- Front door: operator@1.0.0, contract in docs/operator-contract-v1.pdf. Tools: describe, start_session, deliver, status, stop. Relay transport.
+- One world MCP URL + operator_token from start_session (expires at expires_at); read tool names from its tools/list.
+- deliver: save the event durably BEFORE answering; answer "deferred" if work continues; never act twice on an event_id; return usage.
+- stop: no more world writes after it; the executor checks the stop flag before every world write.
+- Models: OpenRouter primary (cost from its response), free tiers as fallback, daily spend cap.
+- Evidence files record the commit they ran on; if HEAD moved, the claim is unverified until re-run.

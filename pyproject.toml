@@ -1,0 +1,17 @@
+[project]
+name = "operator-agent"
+version = "0.1.0"
+description = "TRP2 Week 3 operator agent: operator contract v1 front door"
+requires-python = ">=3.11"
+dependencies = [
+  "jsonschema>=4.20",
+  "starlette>=0.40",
+  "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.27", "pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
