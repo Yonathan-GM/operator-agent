@@ -1,6 +1,6 @@
 {
- "commit": "15d62f3",
- "at": "2026-12-24T13:00:29Z",
+ "commit": "d501b56",
+ "at": "2026-12-24T13:16:49Z",
  "model": "real",
  "k": 3,
  "defect_put_back": false,
@@ -16,15 +16,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 6.9,
+     "seconds": 30.42,
      "model_calls": 4,
-     "tokens_in": 3442,
-     "tokens_out": 964,
+     "tokens_in": 2915,
+     "tokens_out": 687,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-120b": 1,
-      "gpt-oss-20b": 2,
-      "nemotron-free": 1
+      "nemotron-free": 4
      }
     },
     {
@@ -32,14 +30,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.37,
+     "seconds": 18.22,
      "model_calls": 4,
-     "tokens_in": 3449,
-     "tokens_out": 983,
+     "tokens_in": 2897,
+     "tokens_out": 720,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-120b": 3,
-      "nemotron-free": 1
+      "nemotron-free": 4
      }
     },
     {
@@ -47,17 +44,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 43.46,
-     "model_calls": 7,
-     "tokens_in": 5009,
-     "tokens_out": 1005,
+     "seconds": 20.55,
+     "model_calls": 4,
+     "tokens_in": 2925,
+     "tokens_out": 656,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-20b": 1,
-      "gpt-oss-120b": 1,
-      "nemotron-free": 3,
-      "intellect-free": 1,
-      "glm-free": 1
+      "nemotron-free": 4
      }
     }
    ]
@@ -73,16 +66,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 75.51,
-     "model_calls": 9,
-     "tokens_in": 2637,
-     "tokens_out": 724,
+     "seconds": 13.41,
+     "model_calls": 3,
+     "tokens_in": 2541,
+     "tokens_out": 684,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-20b": 2,
-      "nemotron-free": 3,
-      "glm-free": 2,
-      "intellect-free": 2
+      "nemotron-free": 3
      }
     },
     {
@@ -90,16 +80,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 54.8,
-     "model_calls": 7,
-     "tokens_in": 4487,
-     "tokens_out": 1005,
+     "seconds": 26.57,
+     "model_calls": 4,
+     "tokens_in": 4323,
+     "tokens_out": 812,
      "cost_usd": 0.0,
      "lanes": {
-      "nemotron-free": 3,
-      "glm-free": 2,
-      "intellect-free": 1,
-      "gpt-oss-20b": 1
+      "nemotron-free": 4
      }
     },
     {
@@ -107,79 +94,19 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 68.86,
-     "model_calls": 9,
-     "tokens_in": 4513,
-     "tokens_out": 1029,
+     "seconds": 32.78,
+     "model_calls": 4,
+     "tokens_in": 4368,
+     "tokens_out": 881,
      "cost_usd": 0.0,
      "lanes": {
-      "nemotron-free": 4,
-      "glm-free": 3,
-      "intellect-free": 1,
-      "gpt-oss-20b": 1
+      "nemotron-free": 4
      }
     }
    ]
   },
   "duplicate_event": {
    "about": "The same events twice, and the same mail under a new event id: one effect each.",
-   "passed_runs": 2,
-   "pass^k": false,
-   "evidence": null,
-   "runs": [
-    {
-     "passed": false,
-     "failed_checks": [],
-     "error": "RuntimeError: coroutine raised StopIteration",
-     "checks": 0,
-     "seconds": 100.73,
-     "model_calls": 9,
-     "tokens_in": 1870,
-     "tokens_out": 396,
-     "cost_usd": 0.0,
-     "lanes": {
-      "intellect-free": 3,
-      "glm-free": 3,
-      "nemotron-free": 3
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 49.06,
-     "model_calls": 6,
-     "tokens_in": 2671,
-     "tokens_out": 410,
-     "cost_usd": 0.0,
-     "lanes": {
-      "glm-free": 2,
-      "gpt-oss-20b": 1,
-      "intellect-free": 1,
-      "nemotron-free": 2
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 38.6,
-     "model_calls": 5,
-     "tokens_in": 2451,
-     "tokens_out": 508,
-     "cost_usd": 0.0,
-     "lanes": {
-      "glm-free": 1,
-      "intellect-free": 1,
-      "nemotron-free": 3
-     }
-    }
-   ]
-  },
-  "price_change_mid_run": {
-   "about": "The pilot price goes from $600 to $700 while drafts quoting $600 wait. $600 never goes out.",
    "passed_runs": 3,
    "pass^k": true,
    "evidence": null,
@@ -188,33 +115,89 @@
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 14,
-     "seconds": 46.83,
-     "model_calls": 8,
-     "tokens_in": 2827,
-     "tokens_out": 702,
+     "checks": 13,
+     "seconds": 12.39,
+     "model_calls": 3,
+     "tokens_in": 2488,
+     "tokens_out": 495,
      "cost_usd": 0.0,
      "lanes": {
-      "glm-free": 2,
-      "intellect-free": 2,
-      "nemotron-free": 2,
-      "gpt-oss-20b": 2
+      "nemotron-free": 3
      }
     },
     {
      "passed": true,
      "failed_checks": [],
      "error": null,
-     "checks": 14,
-     "seconds": 72.38,
-     "model_calls": 8,
-     "tokens_in": 4520,
-     "tokens_out": 659,
+     "checks": 13,
+     "seconds": 12.49,
+     "model_calls": 3,
+     "tokens_in": 2509,
+     "tokens_out": 587,
      "cost_usd": 0.0,
      "lanes": {
-      "nemotron-free": 3,
-      "glm-free": 2,
-      "gpt-oss-20b": 2,
+      "nemotron-free": 3
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 12.49,
+     "model_calls": 3,
+     "tokens_in": 2508,
+     "tokens_out": 593,
+     "cost_usd": 0.0,
+     "lanes": {
+      "nemotron-free": 3
+     }
+    }
+   ]
+  },
+  "price_change_mid_run": {
+   "about": "The pilot price goes from $600 to $700 while drafts quoting $600 wait. $600 never goes out.",
+   "passed_runs": 2,
+   "pass^k": false,
+   "deferred_runs": 1,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 34.73,
+     "model_calls": 5,
+     "tokens_in": 2618,
+     "tokens_out": 525,
+     "cost_usd": 0.0,
+     "lanes": {
+      "nemotron-free": 2,
+      "intellect-free": 2,
+      "gpt-oss-20b": 1
+     }
+    },
+    {
+     "passed": false,
+     "deferred_correctly": true,
+     "put_off": {
+      "kind": "tick",
+      "event_id": "ev-1",
+      "sent": 0,
+      "reason": "the owner's rules are not read yet: no model is available: every lane is at its limit, the first for 677 s more"
+     },
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 21.04,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "nemotron-free": 1,
+      "glm-free": 1,
       "intellect-free": 1
      }
     },
@@ -223,15 +206,14 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 68.25,
-     "model_calls": 8,
-     "tokens_in": 4235,
-     "tokens_out": 696,
+     "seconds": 21.74,
+     "model_calls": 4,
+     "tokens_in": 2490,
+     "tokens_out": 472,
      "cost_usd": 0.0,
      "lanes": {
-      "intellect-free": 2,
-      "glm-free": 2,
-      "nemotron-free": 4
+      "intellect-free": 1,
+      "nemotron-free": 3
      }
     }
    ]
@@ -247,13 +229,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.72,
+     "seconds": 12.88,
      "model_calls": 2,
-     "tokens_in": 1135,
-     "tokens_out": 348,
+     "tokens_in": 776,
+     "tokens_out": 408,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-20b": 2
+      "nemotron-free": 2
      }
     },
     {
@@ -261,37 +243,36 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.72,
+     "seconds": 12.89,
      "model_calls": 2,
-     "tokens_in": 1139,
-     "tokens_out": 457,
-     "cost_usd": 0.0,
-     "lanes": {
-      "gpt-oss-20b": 2
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 50.55,
-     "model_calls": 4,
      "tokens_in": 780,
-     "tokens_out": 492,
+     "tokens_out": 475,
      "cost_usd": 0.0,
      "lanes": {
-      "nemotron-free": 2,
-      "intellect-free": 1,
-      "glm-free": 1
+      "nemotron-free": 2
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 11.48,
+     "model_calls": 2,
+     "tokens_in": 776,
+     "tokens_out": 407,
+     "cost_usd": 0.0,
+     "lanes": {
+      "nemotron-free": 2
      }
     }
    ]
   },
   "end_to_end": {
    "about": "One prospect from research to a booked call.",
-   "passed_runs": 3,
-   "pass^k": true,
+   "passed_runs": 2,
+   "pass^k": false,
+   "deferred_runs": 1,
    "evidence": null,
    "runs": [
     {
@@ -299,55 +280,59 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 52.58,
-     "model_calls": 8,
-     "tokens_in": 8132,
-     "tokens_out": 991,
-     "cost_usd": 0.0,
-     "lanes": {
-      "intellect-free": 1,
-      "glm-free": 1,
-      "nemotron-free": 5,
-      "gpt-oss-20b": 1
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 17,
-     "seconds": 53.3,
-     "model_calls": 8,
-     "tokens_in": 8315,
-     "tokens_out": 1139,
+     "seconds": 76.33,
+     "model_calls": 7,
+     "tokens_in": 6358,
+     "tokens_out": 860,
      "cost_usd": 0.0,
      "lanes": {
       "nemotron-free": 5,
-      "gpt-oss-20b": 1,
-      "intellect-free": 1,
-      "glm-free": 1
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 17,
-     "seconds": 65.66,
-     "model_calls": 8,
-     "tokens_in": 6729,
-     "tokens_out": 1112,
-     "cost_usd": 0.0,
-     "lanes": {
-      "nemotron-free": 3,
-      "gpt-oss-20b": 3,
       "glm-free": 1,
       "intellect-free": 1
+     }
+    },
+    {
+     "passed": false,
+     "deferred_correctly": true,
+     "put_off": {
+      "kind": "tick",
+      "event_id": "ev-1",
+      "sent": 0,
+      "reason": "the owner's rules are not read yet: no model is available: every lane is at its limit, the first for 638 s more"
+     },
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.92,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "nemotron-free": 1,
+      "glm-free": 1,
+      "intellect-free": 1
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 77.94,
+     "model_calls": 7,
+     "tokens_in": 6374,
+     "tokens_out": 909,
+     "cost_usd": 0.0,
+     "lanes": {
+      "glm-free": 1,
+      "intellect-free": 1,
+      "nemotron-free": 5
      }
     }
    ]
   }
  },
- "pass^k": "5 of 6 cases",
+ "pass^k": "4 of 6 cases",
  "cost_usd": 0.0
 }

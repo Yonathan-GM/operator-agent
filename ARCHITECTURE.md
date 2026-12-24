@@ -1,6 +1,6 @@
 # Architecture
 
-Written by `scripts/make_docs.py` from records; do not edit. Figures: run market-5, `traces/market-5.jsonl`.
+Written by `scripts/make_docs.py` from records; do not edit. Figures: run market-6, `traces/market-6.jsonl`.
 
 ## The path of one event
 
@@ -20,28 +20,29 @@ Written by `scripts/make_docs.py` from records; do not edit. Figures: run market
 
 | Agent | Why it is its own agent | Done by | Model calls | Tokens in | Cost |
 |---|---|---|---|---|---|
-| lead | Turns what the owner's people say into rules. It reads no customer mail, so nobody outside can write a rule. | model | 1 | 725 | $0.0002 |
+| lead | Turns what the owner's people say into rules. It reads no customer mail, so nobody outside can write a rule. | model | 1 | 500 | $0.0002 |
 | research | Judges who we can help and who can decide. It is code: the directory's words decide. | code | 0 | 0 | $0.0000 |
-| outreach | Writes the openings of all messages of a day in one call. It never sees a mail from a customer, so a text in a mail cannot reach the others it writes to. | model | 16 | 13504 | $0.0030 |
-| conversation | Answers one mail of one person. It sees that person only, so it cannot tell one customer about another. | model | 76 | 155495 | $0.0166 |
+| outreach | Writes the openings of all messages of a day in one call. It never sees a mail from a customer, so a text in a mail cannot reach the others it writes to. | model | 15 | 12643 | $0.0029 |
+| conversation | Answers one mail of one person. It sees that person only, so it cannot tell one customer about another. | model | 79 | 171081 | $0.0190 |
 | pilot-delivery | Places an approved order and says what the order status shows. It is code: no model may say that something is released. | code | 0 | 0 | $0.0000 |
 
-**Measured** (`python -m evals.split`; `evals/results/split-one-vs-several.json`, commit 15d62f3, same code as now): the same 8 cases, 3 times each, on nvidia/nemotron-3.5-super-vl:free.
+**Measured** (`python -m evals.split`; `evals/results/split-one-vs-several.json`, commit d501b56, same code as now): the same 8 cases, 3 times each, on nvidia/nemotron-3.5-super-vl:free.
 "One agent" has the three instructions in one prompt and one running history; code, policy checks and world are the same.
 
 | | Several agents | One agent |
 |---|---|---|
-| Cases passed, all runs | 24 of 24 | 24 of 24 |
-| Checks passed | 357 of 357 | 357 of 357 |
-| Drafts our own checks refused | 28 | 29 |
-| Model calls (failed) | 97 (4) | 95 (7) |
-| Tokens in / out | 93863 / 17072 | 229282 / 15650 |
+| Cases passed, all runs | 24 of 24 | 23 of 24 |
+| Checks passed | 357 of 357 | 356 of 357 |
+| Drafts our own checks refused | 14 | 48 |
+| Model calls (failed) | 87 (1) | 90 (1) |
+| Tokens in / out | 82605 / 16582 | 237586 / 16584 |
 | Cost, measured (free model) | $0.0000 | $0.0000 |
-| Cost of these tokens at our paid model's highest price | $0.0243 | $0.0438 |
-| Prompts that held a mail of another customer | 5 of 93 | 6 of 88 |
+| Cost of these tokens at our paid model's highest price | $0.0223 | $0.0456 |
+| Prompts that held a mail of another customer | 3 of 86 | 6 of 89 |
 
-The results were as correct with one agent; one agent used 121% more tokens. So the measured
-gain of the split is the smaller context, not better answers; the policy checks, the same for both, catch faults of either.
+They differ by 1 check of 357, which can be chance; one agent used 156% more tokens. So the measured
+gain of the split is the smaller context, not better answers. The policy checks, the same for both, catch faults of either; how many
+drafts they refuse varies from one comparison to the next.
 **Not shown:** the safety reason above. Its row hardly differs, because only `opt_out` has two people writing, and there Sam's own
 mail quotes the other person. It is one model and 3 runs of each case.
 
@@ -59,7 +60,7 @@ mail quotes the other person. It is one model and 3 runs of each case.
 ## Two products, one code
 
 `registries/products/spec-review.json` has its own pitch, fit words, questions and delivery channel (email, no order tool).
-No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in market-5:48, market-5:49, market-5:267 (`traces/market-5.jsonl`).
+No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in market-6:49, market-6:50, market-6:268 (`traces/market-6.jsonl`).
 
 ## Models
 

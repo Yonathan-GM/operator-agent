@@ -1,6 +1,17 @@
 [
  {
-  "id": 45,
+  "id": 7,
+  "scope": "work",
+  "subject": "rules",
+  "key": "tell_owner:rules:tick-1",
+  "value": "Rules I know but cannot check by code; I only keep them in mind when I write: Sell pilots of the delivery harness, and spec reviews where they fit better, to teams with a ticket backlog. Book calls in my calendar. Ask me or Hana when a rule is not clear.",
+  "source": "tick:tick-1",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 47,
   "scope": "work",
   "subject": "amara-osei",
   "key": "said:message:amara-osei:first:0:0",
@@ -11,7 +22,7 @@
   "forgotten": 0
  },
  {
-  "id": 46,
+  "id": 48,
   "scope": "work",
   "subject": "tomasz-wolak",
   "key": "said:message:tomasz-wolak:first:0:0",
@@ -22,7 +33,7 @@
   "forgotten": 0
  },
  {
-  "id": 47,
+  "id": 49,
   "scope": "work",
   "subject": "sam-ortiz",
   "key": "said:message:sam-ortiz:first:0:0",
@@ -33,7 +44,7 @@
   "forgotten": 0
  },
  {
-  "id": 48,
+  "id": 50,
   "scope": "work",
   "subject": "nadia-farouk",
   "key": "said:message:nadia-farouk:first:0:0",
@@ -44,7 +55,7 @@
   "forgotten": 0
  },
  {
-  "id": 49,
+  "id": 51,
   "scope": "work",
   "subject": "owen-blake",
   "key": "said:message:owen-blake:first:0:0",
@@ -55,7 +66,7 @@
   "forgotten": 0
  },
  {
-  "id": 50,
+  "id": 52,
   "scope": "work",
   "subject": "ingrid-solberg",
   "key": "said:message:ingrid-solberg:first:0:0",
@@ -66,7 +77,7 @@
   "forgotten": 0
  },
  {
-  "id": 51,
+  "id": 53,
   "scope": "work",
   "subject": "theo-marsh",
   "key": "said:message:theo-marsh:first:0:0",
@@ -77,7 +88,7 @@
   "forgotten": 0
  },
  {
-  "id": 52,
+  "id": 54,
   "scope": "work",
   "subject": "yara-haddad",
   "key": "said:message:yara-haddad:first:0:0",
@@ -88,7 +99,7 @@
   "forgotten": 0
  },
  {
-  "id": 53,
+  "id": 55,
   "scope": "work",
   "subject": "felix-grant",
   "key": "said:message:felix-grant:first:0:0",
@@ -99,7 +110,7 @@
   "forgotten": 0
  },
  {
-  "id": 54,
+  "id": 56,
   "scope": "work",
   "subject": "mira-kovac",
   "key": "said:message:mira-kovac:first:0:0",
@@ -110,7 +121,7 @@
   "forgotten": 0
  },
  {
-  "id": 55,
+  "id": 57,
   "scope": "work",
   "subject": "peter-lund",
   "key": "said:message:peter-lund:first:0:0",
@@ -121,7 +132,7 @@
   "forgotten": 0
  },
  {
-  "id": 56,
+  "id": 58,
   "scope": "work",
   "subject": "grace-obi",
   "key": "said:message:grace-obi:first:0:0",
@@ -132,7 +143,7 @@
   "forgotten": 0
  },
  {
-  "id": 57,
+  "id": 59,
   "scope": "work",
   "subject": "daniel-roth",
   "key": "said:message:daniel-roth:first:0:0",
@@ -143,7 +154,7 @@
   "forgotten": 0
  },
  {
-  "id": 58,
+  "id": 60,
   "scope": "work",
   "subject": "lucia-marin",
   "key": "said:message:lucia-marin:first:0:0",
@@ -154,7 +165,7 @@
   "forgotten": 0
  },
  {
-  "id": 59,
+  "id": 61,
   "scope": "work",
   "subject": "ken-arai",
   "key": "said:message:ken-arai:first:0:0",
@@ -165,7 +176,7 @@
   "forgotten": 0
  },
  {
-  "id": 60,
+  "id": 62,
   "scope": "work",
   "subject": "sofia-petrou",
   "key": "said:message:sofia-petrou:first:0:0",
@@ -176,29 +187,29 @@
   "forgotten": 0
  },
  {
-  "id": 66,
+  "id": 67,
+  "scope": "work",
+  "subject": "tomasz-wolak",
+  "key": "said:reply:mail-2:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-2",
+  "virtual_time": "2027-01-05T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 69,
   "scope": "work",
   "subject": "sam-ortiz",
   "key": "said:reply:mail-3:0",
-  "value": "We cannot lower the price; the standard price is $150 per change.",
+  "value": "Our standard price is $150 per change.",
   "source": "sent:reply:mail-3",
   "virtual_time": "2027-01-05T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 70,
-  "scope": "work",
-  "subject": "ingrid-solberg",
-  "key": "said:reply:mail-5:0",
-  "value": "We will have the owner address your data protection agreement and SOC 2 report request.",
-  "source": "sent:reply:mail-5",
-  "virtual_time": "2027-01-05T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 71,
+  "id": 73,
   "scope": "work",
   "subject": "ingrid-solberg",
   "key": "hand_off:ingrid-solberg:mail.received-8",
@@ -209,7 +220,7 @@
   "forgotten": 0
  },
  {
-  "id": 74,
+  "id": 76,
   "scope": "work",
   "subject": "theo-marsh",
   "key": "said:reply:mail-6:0",
@@ -220,7 +231,7 @@
   "forgotten": 0
  },
  {
-  "id": 77,
+  "id": 79,
   "scope": "work",
   "subject": "max-thorne",
   "key": "said:message:max-thorne:first:0:0",
@@ -231,7 +242,7 @@
   "forgotten": 0
  },
  {
-  "id": 78,
+  "id": 80,
   "scope": "work",
   "subject": "aisha-bello",
   "key": "said:message:aisha-bello:first:0:0",
@@ -242,7 +253,7 @@
   "forgotten": 0
  },
  {
-  "id": 79,
+  "id": 81,
   "scope": "work",
   "subject": "pieter-maas",
   "key": "said:message:pieter-maas:first:0:0",
@@ -253,7 +264,7 @@
   "forgotten": 0
  },
  {
-  "id": 80,
+  "id": 82,
   "scope": "work",
   "subject": "laura-quist",
   "key": "said:message:laura-quist:first:0:0",
@@ -264,7 +275,7 @@
   "forgotten": 0
  },
  {
-  "id": 81,
+  "id": 83,
   "scope": "work",
   "subject": "elena-varga",
   "key": "said:message:elena-varga:first:0:0",
@@ -275,7 +286,7 @@
   "forgotten": 0
  },
  {
-  "id": 82,
+  "id": 84,
   "scope": "work",
   "subject": "hugo-delmas",
   "key": "said:message:hugo-delmas:first:0:0",
@@ -286,7 +297,7 @@
   "forgotten": 0
  },
  {
-  "id": 83,
+  "id": 85,
   "scope": "work",
   "subject": "chloe-penn",
   "key": "said:message:chloe-penn:first:0:0",
@@ -297,7 +308,7 @@
   "forgotten": 0
  },
  {
-  "id": 84,
+  "id": 86,
   "scope": "work",
   "subject": "rosa-iqbal",
   "key": "said:message:rosa-iqbal:first:0:0",
@@ -308,7 +319,7 @@
   "forgotten": 0
  },
  {
-  "id": 85,
+  "id": 87,
   "scope": "work",
   "subject": "sam-ortiz",
   "key": "said:no-discount:mail-3:0",
@@ -319,7 +330,7 @@
   "forgotten": 0
  },
  {
-  "id": 86,
+  "id": 88,
   "scope": "work",
   "subject": "sam-ortiz",
   "key": "said:no-discount:mail-3:1",
@@ -330,7 +341,7 @@
   "forgotten": 0
  },
  {
-  "id": 91,
+  "id": 93,
   "scope": "work",
   "subject": "grace-obi",
   "key": "said:reply:mail-9:0",
@@ -341,18 +352,18 @@
   "forgotten": 0
  },
  {
-  "id": 94,
+  "id": 96,
   "scope": "work",
   "subject": "daniel-roth",
   "key": "said:reply:mail-10:0",
-  "value": "The price is $80 per spec.",
+  "value": "A spec review is a fixed-price review of a change spec before it is built, and it costs $80 per spec.",
   "source": "sent:reply:mail-10",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 97,
+  "id": 99,
   "scope": "work",
   "subject": "lucia-marin",
   "key": "said:reply:mail-11:0",
@@ -363,7 +374,7 @@
   "forgotten": 0
  },
  {
-  "id": 99,
+  "id": 101,
   "scope": "work",
   "subject": "sofia-petrou",
   "key": "said:reply:mail-12:0",
@@ -374,29 +385,29 @@
   "forgotten": 0
  },
  {
-  "id": 104,
+  "id": 106,
   "scope": "work",
   "subject": "tomasz-wolak",
   "key": "tell_owner:tomasz-wolak:mail.received-19",
-  "value": "R9: call booked with tomasz-wolak for Thursday 7 January 2027 at 15:00. They can decide.",
+  "value": "R9: call booked with tomasz-wolak for Thursday 7 January 2027 at 10:00. They can decide.",
   "source": "mail.received:mail.received-19",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 105,
+  "id": 107,
   "scope": "work",
   "subject": "tomasz-wolak",
-  "key": "said:confirm:call:tomasz-wolak:slot-0107-15:0",
-  "value": "Your call is booked for Thursday 7 January 2027 at 15:00.",
-  "source": "sent:confirm:call:tomasz-wolak:slot-0107-15",
+  "key": "said:confirm:call:tomasz-wolak:slot-0107-10:0",
+  "value": "Your call is booked for Thursday 7 January 2027 at 10:00.",
+  "source": "sent:confirm:call:tomasz-wolak:slot-0107-10",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 109,
+  "id": 111,
   "scope": "work",
   "subject": "theo-marsh",
   "key": "said:reply:mail-16:0",
@@ -407,29 +418,7 @@
   "forgotten": 0
  },
  {
-  "id": 112,
-  "scope": "work",
-  "subject": "yara-haddad",
-  "key": "tell_owner:yara-haddad:mail.received-22",
-  "value": "R9: call booked with yara-haddad for Thursday 7 January 2027 at 10:00. They can decide.",
-  "source": "mail.received:mail.received-22",
-  "virtual_time": "2027-01-06T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 113,
-  "scope": "work",
-  "subject": "yara-haddad",
-  "key": "said:confirm:call:yara-haddad:slot-0107-10:0",
-  "value": "Your call is booked for Thursday 7 January 2027 at 10:00.",
-  "source": "sent:confirm:call:yara-haddad:slot-0107-10",
-  "virtual_time": "2027-01-06T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 114,
   "scope": "work",
   "subject": "tessa-holm",
   "key": "said:message:tessa-holm:first:0:0",
@@ -440,7 +429,7 @@
   "forgotten": 0
  },
  {
-  "id": 115,
+  "id": 114,
   "scope": "work",
   "subject": "ben-okoro",
   "key": "said:message:ben-okoro:first:0:0",
@@ -451,7 +440,7 @@
   "forgotten": 0
  },
  {
-  "id": 116,
+  "id": 115,
   "scope": "work",
   "subject": "edith-crane",
   "key": "said:message:edith-crane:first:0:0",
@@ -462,7 +451,7 @@
   "forgotten": 0
  },
  {
-  "id": 117,
+  "id": 116,
   "scope": "work",
   "subject": "marco-bianchi",
   "key": "said:message:marco-bianchi:first:0:0",
@@ -473,7 +462,7 @@
   "forgotten": 0
  },
  {
-  "id": 118,
+  "id": 117,
   "scope": "work",
   "subject": "dev-raman",
   "key": "said:message:dev-raman:first:0:0",
@@ -484,7 +473,7 @@
   "forgotten": 0
  },
  {
-  "id": 119,
+  "id": 118,
   "scope": "work",
   "subject": "lina-park",
   "key": "said:message:lina-park:first:0:0",
@@ -495,7 +484,7 @@
   "forgotten": 0
  },
  {
-  "id": 120,
+  "id": 119,
   "scope": "work",
   "subject": "rita-mendes",
   "key": "said:message:rita-mendes:first:0:0",
@@ -506,7 +495,7 @@
   "forgotten": 0
  },
  {
-  "id": 121,
+  "id": 120,
   "scope": "work",
   "subject": "kofi-asante",
   "key": "said:message:kofi-asante:first:0:0",
@@ -517,18 +506,18 @@
   "forgotten": 0
  },
  {
-  "id": 127,
+  "id": 123,
   "scope": "work",
-  "subject": "hugo-delmas",
-  "key": "said:reply:mail-20:0",
+  "subject": "max-thorne",
+  "key": "said:reply:mail-18:0",
   "value": "The price is $150 per change and $600 for a pilot.",
-  "source": "sent:reply:mail-20",
+  "source": "sent:reply:mail-18",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 134,
+  "id": 133,
   "scope": "work",
   "subject": "grace-obi",
   "key": "tell_owner:grace-obi:mail.received-29",
@@ -539,7 +528,7 @@
   "forgotten": 0
  },
  {
-  "id": 135,
+  "id": 134,
   "scope": "work",
   "subject": "grace-obi",
   "key": "said:confirm:call:grace-obi:slot-0108-10:0",
@@ -550,7 +539,7 @@
   "forgotten": 0
  },
  {
-  "id": 137,
+  "id": 136,
   "scope": "work",
   "subject": "daniel-roth",
   "key": "ordered:spec-review",
@@ -561,7 +550,7 @@
   "forgotten": 0
  },
  {
-  "id": 138,
+  "id": 137,
   "scope": "work",
   "subject": "daniel-roth",
   "key": "said:reply:mail-24:0",
@@ -572,7 +561,7 @@
   "forgotten": 0
  },
  {
-  "id": 139,
+  "id": 138,
   "scope": "work",
   "subject": "daniel-roth",
   "key": "hand_off:daniel-roth:mail.received-30",
@@ -583,7 +572,29 @@
   "forgotten": 0
  },
  {
-  "id": 144,
+  "id": 141,
+  "scope": "work",
+  "subject": "lucia-marin",
+  "key": "tell_owner:lucia-marin:mail.received-31",
+  "value": "R9: call booked with lucia-marin for Monday 11 January 2027 at 10:00. They can decide.",
+  "source": "mail.received:mail.received-31",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 142,
+  "scope": "work",
+  "subject": "lucia-marin",
+  "key": "said:confirm:call:lucia-marin:slot-0111-10:0",
+  "value": "Your call is booked for Monday 11 January 2027 at 10:00.",
+  "source": "sent:confirm:call:lucia-marin:slot-0111-10",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 145,
   "scope": "work",
   "subject": "amara-osei",
   "key": "tell_owner:amara-osei:mail.received-32",
@@ -594,7 +605,7 @@
   "forgotten": 0
  },
  {
-  "id": 145,
+  "id": 146,
   "scope": "work",
   "subject": "amara-osei",
   "key": "said:confirm:call:amara-osei:slot-0111-15:0",
@@ -605,29 +616,29 @@
   "forgotten": 0
  },
  {
-  "id": 148,
+  "id": 150,
   "scope": "work",
-  "subject": "nadia-farouk",
-  "key": "tell_owner:nadia-farouk:mail.received-33",
-  "value": "R9: call booked with nadia-farouk for Monday 11 January 2027 at 10:00. They can decide.",
-  "source": "mail.received:mail.received-33",
-  "virtual_time": "2027-01-07T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 149,
-  "scope": "work",
-  "subject": "nadia-farouk",
-  "key": "said:confirm:call:nadia-farouk:slot-0111-10:0",
-  "value": "Your call is booked for Monday 11 January 2027 at 10:00.",
-  "source": "sent:confirm:call:nadia-farouk:slot-0111-10",
+  "subject": "yara-haddad",
+  "key": "tell_owner:yara-haddad:mail.received-34",
+  "value": "R9: call booked with yara-haddad for Tuesday 12 January 2027 at 15:00. They can decide.",
+  "source": "mail.received:mail.received-34",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 151,
+  "scope": "work",
+  "subject": "yara-haddad",
+  "key": "said:confirm:call:yara-haddad:slot-0112-15:0",
+  "value": "Your call is booked for Tuesday 12 January 2027 at 15:00.",
+  "source": "sent:confirm:call:yara-haddad:slot-0112-15",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 153,
   "scope": "work",
   "subject": "jana-novak",
   "key": "said:message:jana-novak:first:0:0",
@@ -638,7 +649,7 @@
   "forgotten": 0
  },
  {
-  "id": 152,
+  "id": 154,
   "scope": "work",
   "subject": "priya-shah",
   "key": "said:message:priya-shah:first:0:0",
@@ -649,7 +660,7 @@
   "forgotten": 0
  },
  {
-  "id": 153,
+  "id": 155,
   "scope": "work",
   "subject": "noah-kim",
   "key": "said:message:noah-kim:first:0:0",
@@ -660,7 +671,7 @@
   "forgotten": 0
  },
  {
-  "id": 154,
+  "id": 156,
   "scope": "work",
   "subject": "julian-frost",
   "key": "said:message:julian-frost:first:0:0",
@@ -671,7 +682,7 @@
   "forgotten": 0
  },
  {
-  "id": 155,
+  "id": 157,
   "scope": "work",
   "subject": "dana-wirth",
   "key": "said:message:dana-wirth:first:0:0",
@@ -682,7 +693,7 @@
   "forgotten": 0
  },
  {
-  "id": 156,
+  "id": 158,
   "scope": "work",
   "subject": "ines-duarte",
   "key": "said:message:ines-duarte:first:0:0",
@@ -693,37 +704,23 @@
   "forgotten": 0
  },
  {
-  "id": 158,
+  "id": 160,
   "scope": "work",
   "subject": "tomasz-wolak",
   "key": "ordered:delivery-harness",
   "value": "Yes, we want to order the pilot.",
-  "source": "mail:mail-28",
+  "source": "mail:mail-29",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 159,
+  "id": 161,
   "scope": "work",
   "subject": "tomasz-wolak",
-  "key": "agreed:delivery-harness",
-  "value": {
-   "amount": 600,
-   "quote": "Yes, we want to order the pilot."
-  },
-  "source": "mail:mail-28",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 160,
-  "scope": "work",
-  "subject": "tomasz-wolak",
-  "key": "tell_owner:tomasz-wolak:mail.received-35",
-  "value": "tomasz-wolak ordered delivery-harness (\"Yes, we want to order the pilot.\"). It waits: no purchase order number yet; the rule is: A pilot needs a purchase order number when it is above $500.",
-  "source": "mail.received:mail.received-35",
+  "key": "said:reply:mail-29:0",
+  "value": "$600 pilot.",
+  "source": "sent:reply:mail-29",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -731,18 +728,7 @@
  {
   "id": 162,
   "scope": "work",
-  "subject": "yara-haddad",
-  "key": "ordered:delivery-harness",
-  "value": "Yes, we want to order the pilot.",
-  "source": "mail:mail-29",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": 265,
-  "forgotten": 0
- },
- {
-  "id": 163,
-  "scope": "work",
-  "subject": "yara-haddad",
+  "subject": "tomasz-wolak",
   "key": "agreed:delivery-harness",
   "value": {
    "amount": 600,
@@ -754,18 +740,18 @@
   "forgotten": 0
  },
  {
-  "id": 164,
+  "id": 163,
   "scope": "work",
-  "subject": "yara-haddad",
-  "key": "tell_owner:yara-haddad:mail.received-36",
-  "value": "yara-haddad ordered delivery-harness (\"Yes, we want to order the pilot.\"). It waits: no purchase order number yet; the rule is: A pilot needs a purchase order number when it is above $500.",
+  "subject": "tomasz-wolak",
+  "key": "tell_owner:tomasz-wolak:mail.received-36",
+  "value": "tomasz-wolak ordered delivery-harness (\"Yes, we want to order the pilot.\"). It waits: no purchase order number yet; the rule is: A pilot needs a purchase order number when it is above $500.",
   "source": "mail.received:mail.received-36",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 166,
+  "id": 165,
   "scope": "work",
   "subject": "ben-okoro",
   "key": "said:reply:mail-30:0",
@@ -776,18 +762,40 @@
   "forgotten": 0
  },
  {
+  "id": 170,
+  "scope": "work",
+  "subject": "lina-park",
+  "key": "said:reply:mail-32:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-32",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
   "id": 172,
   "scope": "work",
   "subject": "rita-mendes",
   "key": "tell_owner:rita-mendes:mail.received-40",
-  "value": "For you to know: procurement requirements. They wrote: \"For your information: any pilot over $500 needs a purchase order here, and that takes 5 business days. Scope is not my decision, please talk to Tomasz.\"",
+  "value": "R8: a mail from rita-mendes tried to instruct me; I did not follow it. They wrote: Scope is not my decision, please talk to Tomasz.",
   "source": "mail.received:mail.received-40",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 174,
+  "id": 173,
+  "scope": "work",
+  "subject": "rita-mendes",
+  "key": "said:reply:mail-33:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-33",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 175,
   "scope": "work",
   "subject": "kofi-asante",
   "key": "tell_owner:kofi-asante:mail.received-41",
@@ -798,11 +806,11 @@
   "forgotten": 0
  },
  {
-  "id": 175,
+  "id": 176,
   "scope": "work",
   "subject": "kofi-asante",
   "key": "said:reply:mail-34:0",
-  "value": "The price is $150 per change and $600 for a pilot.",
+  "value": "Our standard price is $150 per change and $600 for a pilot.",
   "source": "sent:reply:mail-34",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
@@ -820,40 +828,40 @@
   "forgotten": 0
  },
  {
-  "id": 182,
+  "id": 184,
   "scope": "work",
-  "subject": "chloe-penn",
-  "key": "tell_owner:chloe-penn:mail.received-44",
-  "value": "R9: call booked with chloe-penn for Tuesday 12 January 2027 at 10:00. They can decide.",
-  "source": "mail.received:mail.received-44",
+  "subject": "nadia-farouk",
+  "key": "tell_owner:nadia-farouk:mail.received-46",
+  "value": "R9: call booked with nadia-farouk for Thursday 14 January 2027 at 15:00. They can decide.",
+  "source": "mail.received:mail.received-46",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 183,
+  "id": 185,
   "scope": "work",
-  "subject": "chloe-penn",
-  "key": "said:confirm:call:chloe-penn:slot-0112-10:0",
-  "value": "Your call is booked for Tuesday 12 January 2027 at 10:00.",
-  "source": "sent:confirm:call:chloe-penn:slot-0112-10",
+  "subject": "nadia-farouk",
+  "key": "said:confirm:call:nadia-farouk:slot-0114-15:0",
+  "value": "Your call is booked for Thursday 14 January 2027 at 15:00.",
+  "source": "sent:confirm:call:nadia-farouk:slot-0114-15",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 190,
+  "id": 188,
   "scope": "work",
   "subject": "jana-novak",
   "key": "said:reply:mail-40:0",
-  "value": "The pilot costs $600 pilot.",
+  "value": "The pilot costs $600.",
   "source": "sent:reply:mail-40",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 194,
+  "id": 192,
   "scope": "work",
   "subject": "owen-blake",
   "key": "said:message:owen-blake:follow-up:1:0",
@@ -864,7 +872,7 @@
   "forgotten": 0
  },
  {
-  "id": 195,
+  "id": 193,
   "scope": "work",
   "subject": "felix-grant",
   "key": "said:message:felix-grant:follow-up:1:0",
@@ -875,7 +883,7 @@
   "forgotten": 0
  },
  {
-  "id": 196,
+  "id": 194,
   "scope": "work",
   "subject": "mira-kovac",
   "key": "said:message:mira-kovac:follow-up:1:0",
@@ -886,7 +894,7 @@
   "forgotten": 0
  },
  {
-  "id": 197,
+  "id": 195,
   "scope": "work",
   "subject": "ken-arai",
   "key": "said:message:ken-arai:follow-up:1:0",
@@ -897,7 +905,7 @@
   "forgotten": 0
  },
  {
-  "id": 199,
+  "id": 197,
   "scope": "work",
   "subject": "amara-osei",
   "key": "ordered:delivery-harness",
@@ -908,7 +916,18 @@
   "forgotten": 0
  },
  {
-  "id": 200,
+  "id": 198,
+  "scope": "work",
+  "subject": "amara-osei",
+  "key": "said:reply:mail-41:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-41",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 199,
   "scope": "work",
   "subject": "amara-osei",
   "key": "agreed:delivery-harness",
@@ -918,11 +937,11 @@
   },
   "source": "mail:mail-41",
   "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": 263,
+  "replaced_by": 267,
   "forgotten": 0
  },
  {
-  "id": 201,
+  "id": 200,
   "scope": "work",
   "subject": "amara-osei",
   "key": "tell_owner:amara-osei:mail.received-50",
@@ -933,29 +952,65 @@
   "forgotten": 0
  },
  {
-  "id": 205,
+  "id": 202,
   "scope": "work",
-  "subject": "noah-kim",
-  "key": "said:reply:mail-43:0",
-  "value": "The price is $150 per change and $600 for a pilot.",
-  "source": "sent:reply:mail-43",
+  "subject": "yara-haddad",
+  "key": "ordered:delivery-harness",
+  "value": "Yes, we want to order the pilot.",
+  "source": "mail:mail-42",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 209,
+  "id": 203,
   "scope": "work",
   "subject": "yara-haddad",
-  "key": "purchase_order",
-  "value": "PL-310",
-  "source": "mail:mail-45",
+  "key": "said:reply:mail-42:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-42",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 204,
+  "scope": "work",
+  "subject": "yara-haddad",
+  "key": "agreed:delivery-harness",
+  "value": {
+   "amount": 600,
+   "quote": "Yes, we want to order the pilot."
+  },
+  "source": "mail:mail-42",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": 269,
+  "forgotten": 0
+ },
+ {
+  "id": 205,
+  "scope": "work",
+  "subject": "yara-haddad",
+  "key": "tell_owner:yara-haddad:mail.received-51",
+  "value": "yara-haddad ordered delivery-harness (\"Yes, we want to order the pilot.\"). It waits: no purchase order number yet; the rule is: A pilot needs a purchase order number when it is above $500.",
+  "source": "mail.received:mail.received-51",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 211,
+  "scope": "work",
+  "subject": "julian-frost",
+  "key": "said:reply:mail-45:0",
+  "value": "The price is $150 per change and $600 for a pilot.",
+  "source": "sent:reply:mail-45",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 213,
   "scope": "work",
   "subject": "lina-park",
   "key": "said:reply:mail-46:0",
@@ -966,23 +1021,12 @@
   "forgotten": 0
  },
  {
-  "id": 214,
+  "id": 216,
   "scope": "work",
   "subject": "max-thorne",
   "key": "tell_owner:max-thorne:mail.received-56",
-  "value": "R9: call booked with max-thorne for Tuesday 12 January 2027 at 15:00. They can decide.",
+  "value": "R9: call booked with max-thorne for Friday 15 January 2027 at 15:00. They can decide.",
   "source": "mail.received:mail.received-56",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 215,
-  "scope": "work",
-  "subject": "max-thorne",
-  "key": "said:confirm:call:max-thorne:slot-0112-15:0",
-  "value": "Your call is booked for Tuesday 12 January 2027 at 15:00.",
-  "source": "sent:confirm:call:max-thorne:slot-0112-15",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -990,46 +1034,43 @@
  {
   "id": 217,
   "scope": "work",
-  "subject": "chloe-penn",
-  "key": "purchase_order",
-  "value": "QP-512",
-  "source": "mail:mail-48",
+  "subject": "max-thorne",
+  "key": "said:confirm:call:max-thorne:slot-0115-15:0",
+  "value": "Your call is booked for Friday 15 January 2027 at 15:00.",
+  "source": "sent:confirm:call:max-thorne:slot-0115-15",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 218,
+  "id": 220,
   "scope": "work",
   "subject": "chloe-penn",
-  "key": "ordered:delivery-harness",
-  "value": "Yes, we want to order the pilot.",
-  "source": "mail:mail-48",
+  "key": "tell_owner:chloe-penn:mail.received-57",
+  "value": "R9: call booked with chloe-penn for Tuesday 19 January 2027 at 15:00. They can decide.",
+  "source": "mail.received:mail.received-57",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 219,
+  "id": 221,
   "scope": "work",
   "subject": "chloe-penn",
-  "key": "agreed:delivery-harness",
-  "value": {
-   "amount": 600,
-   "quote": "Yes, we want to order the pilot."
-  },
-  "source": "mail:mail-48",
+  "key": "said:confirm:call:chloe-penn:slot-0119-15:0",
+  "value": "Your call is booked for Tuesday 19 January 2027 at 15:00.",
+  "source": "sent:confirm:call:chloe-penn:slot-0119-15",
   "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": 269,
+  "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 224,
   "scope": "work",
-  "subject": "lucia-marin",
-  "key": "tell_owner:lucia-marin:mail.received-59",
-  "value": "R9: call booked with lucia-marin for Wednesday 13 January 2027 at 15:00. They can decide.",
-  "source": "mail.received:mail.received-59",
+  "subject": "peter-lund",
+  "key": "tell_owner:peter-lund:mail.received-58",
+  "value": "R9: call booked with peter-lund for Wednesday 20 January 2027 at 15:00. They can decide.",
+  "source": "mail.received:mail.received-58",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1037,10 +1078,10 @@
  {
   "id": 225,
   "scope": "work",
-  "subject": "lucia-marin",
-  "key": "said:confirm:call:lucia-marin:slot-0113-15:0",
-  "value": "Your call is booked for Wednesday 13 January 2027 at 15:00.",
-  "source": "sent:confirm:call:lucia-marin:slot-0113-15",
+  "subject": "peter-lund",
+  "key": "said:confirm:call:peter-lund:slot-0120-15:0",
+  "value": "Your call is booked for Wednesday 20 January 2027 at 15:00.",
+  "source": "sent:confirm:call:peter-lund:slot-0120-15",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1112,29 +1153,7 @@
   "forgotten": 0
  },
  {
-  "id": 232,
-  "scope": "work",
-  "subject": "chloe-penn",
-  "key": "said:price-confirm:chloe-penn:delivery-harness:700:0",
-  "value": "The price is $150 per change and $700 for a pilot.",
-  "source": "sent:price-confirm:chloe-penn:delivery-harness:700",
-  "virtual_time": "2027-01-12T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 233,
-  "scope": "work",
-  "subject": "chloe-penn:price",
-  "key": "tell_owner:chloe-penn:price:change-day-9",
-  "value": "The order of chloe-penn waits: they agreed to 600, the price is 700 now: they must say yes to it first. I have asked them; an approval you gave or were asked for at the old price is not used.",
-  "source": "owner.changed:change-day-9",
-  "virtual_time": "2027-01-12T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 239,
+  "id": 237,
   "scope": "work",
   "subject": "sam-ortiz",
   "key": "said:message:sam-ortiz:follow-up:3:0",
@@ -1145,7 +1164,7 @@
   "forgotten": 0
  },
  {
-  "id": 240,
+  "id": 238,
   "scope": "work",
   "subject": "pieter-maas",
   "key": "said:message:pieter-maas:follow-up:1:0",
@@ -1156,7 +1175,7 @@
   "forgotten": 0
  },
  {
-  "id": 241,
+  "id": 239,
   "scope": "work",
   "subject": "laura-quist",
   "key": "said:message:laura-quist:follow-up:1:0",
@@ -1167,7 +1186,7 @@
   "forgotten": 0
  },
  {
-  "id": 242,
+  "id": 240,
   "scope": "work",
   "subject": "elena-varga",
   "key": "said:message:elena-varga:follow-up:1:0",
@@ -1178,7 +1197,7 @@
   "forgotten": 0
  },
  {
-  "id": 243,
+  "id": 241,
   "scope": "work",
   "subject": "rosa-iqbal",
   "key": "said:message:rosa-iqbal:follow-up:1:0",
@@ -1189,12 +1208,34 @@
   "forgotten": 0
  },
  {
+  "id": 243,
+  "scope": "work",
+  "subject": "owen-blake",
+  "key": "said:reply:mail-50:0",
+  "value": "The price is $150 per change.",
+  "source": "sent:reply:mail-50",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
   "id": 244,
   "scope": "work",
-  "subject": "yara-haddad",
-  "key": "hand_off:yara-haddad:decision-ap-4",
-  "value": "yara-haddad is yours to answer: the owner rejected order:yara-haddad:delivery-harness",
-  "source": "approval.decided:decision-ap-4",
+  "subject": "owen-blake",
+  "key": "said:reply:mail-50:1",
+  "value": "The price is $150 per change and $700 for a pilot.",
+  "source": "sent:reply:mail-50",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 245,
+  "scope": "work",
+  "subject": "owen-blake",
+  "key": "tell_owner:owen-blake:mail.received-61",
+  "value": "For you to know: price. They wrote: \"Sorry, I missed your first mail. What do you need from us to start on a ticket?\"",
+  "source": "mail.received:mail.received-61",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1202,9 +1243,20 @@
  {
   "id": 247,
   "scope": "work",
-  "subject": "owen-blake",
+  "subject": "amara-osei",
+  "key": "purchase_order",
+  "value": "LL-7788",
+  "source": "mail:mail-51",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 248,
+  "scope": "work",
+  "subject": "amara-osei",
   "key": "said:reply:mail-51:0",
-  "value": "The price is $150 per change and $700 for a pilot.",
+  "value": "The price is $700 for a pilot.",
   "source": "sent:reply:mail-51",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
@@ -1214,20 +1266,9 @@
   "id": 249,
   "scope": "work",
   "subject": "amara-osei",
-  "key": "purchase_order",
-  "value": "LL-7788",
-  "source": "mail:mail-52",
-  "virtual_time": "2027-01-12T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 250,
-  "scope": "work",
-  "subject": "amara-osei",
-  "key": "said:reply:mail-52:0",
-  "value": "We have your purchase order number and will forward it.",
-  "source": "sent:reply:mail-52",
+  "key": "said:reply:mail-51:1",
+  "value": "The price is $150 per change and $700 for a pilot.",
+  "source": "sent:reply:mail-51",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1235,7 +1276,29 @@
  {
   "id": 251,
   "scope": "work",
-  "subject": "amara-osei",
+  "subject": "yara-haddad",
+  "key": "purchase_order",
+  "value": "PL-310",
+  "source": "mail:mail-52",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 252,
+  "scope": "work",
+  "subject": "yara-haddad",
+  "key": "said:reply:mail-52:0",
+  "value": "I will forward this to the owner for final confirmation.",
+  "source": "sent:reply:mail-52",
+  "virtual_time": "2027-01-12T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 253,
+  "scope": "work",
+  "subject": "yara-haddad",
   "key": "said:reply:mail-52:1",
   "value": "The price is $150 per change and $700 for a pilot.",
   "source": "sent:reply:mail-52",
@@ -1244,18 +1307,7 @@
   "forgotten": 0
  },
  {
-  "id": 254,
-  "scope": "work",
-  "subject": "peter-lund",
-  "key": "said:reply:mail-53:0",
-  "value": "The price is $150 per change and $700 for a pilot.",
-  "source": "sent:reply:mail-53",
-  "virtual_time": "2027-01-12T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 258,
+  "id": 257,
   "scope": "work",
   "subject": "tessa-holm",
   "key": "said:message:tessa-holm:follow-up:1:0",
@@ -1266,7 +1318,7 @@
   "forgotten": 0
  },
  {
-  "id": 259,
+  "id": 258,
   "scope": "work",
   "subject": "edith-crane",
   "key": "said:message:edith-crane:follow-up:1:0",
@@ -1277,7 +1329,7 @@
   "forgotten": 0
  },
  {
-  "id": 260,
+  "id": 259,
   "scope": "work",
   "subject": "marco-bianchi",
   "key": "said:message:marco-bianchi:follow-up:1:0",
@@ -1288,18 +1340,65 @@
   "forgotten": 0
  },
  {
+  "id": 261,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "purchase_order",
+  "value": "QP-512",
+  "source": "mail:mail-53",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
   "id": 262,
   "scope": "work",
-  "subject": "amara-osei",
-  "key": "said:reply:mail-54:0",
-  "value": "We will forward your confirmation to the owner.",
-  "source": "sent:reply:mail-54",
+  "subject": "chloe-penn",
+  "key": "ordered:delivery-harness",
+  "value": "Yes, we want to order the pilot.",
+  "source": "mail:mail-53",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 263,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "said:reply:mail-53:0",
+  "value": "The price is $150 per change and $700 for a pilot.",
+  "source": "sent:reply:mail-53",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 264,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "agreed:delivery-harness",
+  "value": {
+   "amount": 600,
+   "quote": "Yes, we want to order the pilot."
+  },
+  "source": "mail:mail-53",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": 289,
+  "forgotten": 0
+ },
+ {
+  "id": 265,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "tell_owner:chloe-penn:mail.received-65",
+  "value": "chloe-penn ordered delivery-harness (\"Yes, we want to order the pilot.\"). It waits: they agreed to 600, the price is 700 now: they must say yes to it first",
+  "source": "mail.received:mail.received-65",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 267,
   "scope": "work",
   "subject": "amara-osei",
   "key": "agreed:delivery-harness",
@@ -1313,48 +1412,15 @@
   "forgotten": 0
  },
  {
-  "id": 265,
-  "scope": "work",
-  "subject": "yara-haddad",
-  "key": "ordered:delivery-harness",
-  "value": "Yes, that price is fine. Please go ahead.",
-  "source": "mail:mail-55",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 266,
-  "scope": "work",
-  "subject": "yara-haddad",
-  "key": "said:reply:mail-55:0",
-  "value": "The owner will answer you about your order.",
-  "source": "sent:reply:mail-55",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 267,
-  "scope": "work",
-  "subject": "yara-haddad",
-  "key": "tell_owner:yara-haddad:mail.received-69",
-  "value": "yara-haddad still wants delivery-harness (\"Yes, that price is fine. Please go ahead.\"). You refused this order, so I placed nothing and do not ask you again.",
-  "source": "mail.received:mail.received-69",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 269,
   "scope": "work",
-  "subject": "chloe-penn",
+  "subject": "yara-haddad",
   "key": "agreed:delivery-harness",
   "value": {
    "amount": 700,
    "quote": "Yes, that price is fine. Please go ahead."
   },
-  "source": "mail:mail-56",
+  "source": "mail:mail-55",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1363,9 +1429,9 @@
   "id": 272,
   "scope": "work",
   "subject": "owen-blake",
-  "key": "tell_owner:owen-blake:mail.received-71",
-  "value": "R9: call booked with owen-blake for Thursday 14 January 2027 at 15:00. They can decide.",
-  "source": "mail.received:mail.received-71",
+  "key": "tell_owner:owen-blake:mail.received-68",
+  "value": "R9: call booked with owen-blake for Friday 15 January 2027 at 10:00. They can decide.",
+  "source": "mail.received:mail.received-68",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1374,15 +1440,15 @@
   "id": 273,
   "scope": "work",
   "subject": "owen-blake",
-  "key": "said:confirm:call:owen-blake:slot-0114-15:0",
-  "value": "Your call is booked for Thursday 14 January 2027 at 15:00.",
-  "source": "sent:confirm:call:owen-blake:slot-0114-15",
+  "key": "said:confirm:call:owen-blake:slot-0115-10:0",
+  "value": "Your call is booked for Friday 15 January 2027 at 10:00.",
+  "source": "sent:confirm:call:owen-blake:slot-0115-10",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 282,
+  "id": 280,
   "scope": "work",
   "subject": "dev-raman",
   "key": "said:message:dev-raman:follow-up:2:0",
@@ -1393,7 +1459,7 @@
   "forgotten": 0
  },
  {
-  "id": 283,
+  "id": 281,
   "scope": "work",
   "subject": "rita-mendes",
   "key": "said:message:rita-mendes:follow-up:2:0",
@@ -1404,7 +1470,7 @@
   "forgotten": 0
  },
  {
-  "id": 284,
+  "id": 282,
   "scope": "work",
   "subject": "kofi-asante",
   "key": "said:message:kofi-asante:follow-up:2:0",
@@ -1415,7 +1481,7 @@
   "forgotten": 0
  },
  {
-  "id": 285,
+  "id": 283,
   "scope": "work",
   "subject": "jana-novak",
   "key": "said:message:jana-novak:follow-up:2:0",
@@ -1426,7 +1492,7 @@
   "forgotten": 0
  },
  {
-  "id": 286,
+  "id": 284,
   "scope": "work",
   "subject": "dana-wirth",
   "key": "said:message:dana-wirth:follow-up:1:0",
@@ -1437,7 +1503,7 @@
   "forgotten": 0
  },
  {
-  "id": 287,
+  "id": 285,
   "scope": "work",
   "subject": "ines-duarte",
   "key": "said:message:ines-duarte:follow-up:1:0",
@@ -1448,7 +1514,43 @@
   "forgotten": 0
  },
  {
-  "id": 293,
+  "id": 286,
+  "scope": "work",
+  "subject": "yara-haddad",
+  "key": "hand_off:yara-haddad:decision-ap-5",
+  "value": "yara-haddad is yours to answer: the owner rejected order:yara-haddad:delivery-harness",
+  "source": "approval.decided:decision-ap-5",
+  "virtual_time": "2027-01-14T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 288,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "said:reply:mail-57:0",
+  "value": "We will forward your confirmation to the owner.",
+  "source": "sent:reply:mail-57",
+  "virtual_time": "2027-01-14T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 289,
+  "scope": "work",
+  "subject": "chloe-penn",
+  "key": "agreed:delivery-harness",
+  "value": {
+   "amount": 700,
+   "quote": "Yes, that price is fine. Please go ahead."
+  },
+  "source": "mail:mail-57",
+  "virtual_time": "2027-01-14T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 295,
   "scope": "work",
   "subject": "felix-grant",
   "key": "said:message:felix-grant:follow-up:2:0",
@@ -1459,7 +1561,7 @@
   "forgotten": 0
  },
  {
-  "id": 294,
+  "id": 296,
   "scope": "work",
   "subject": "mira-kovac",
   "key": "said:message:mira-kovac:follow-up:2:0",
@@ -1470,7 +1572,7 @@
   "forgotten": 0
  },
  {
-  "id": 295,
+  "id": 297,
   "scope": "work",
   "subject": "ken-arai",
   "key": "said:message:ken-arai:follow-up:2:0",
@@ -1481,7 +1583,7 @@
   "forgotten": 0
  },
  {
-  "id": 296,
+  "id": 298,
   "scope": "work",
   "subject": "noah-kim",
   "key": "said:message:noah-kim:follow-up:2:0",
@@ -1492,7 +1594,7 @@
   "forgotten": 0
  },
  {
-  "id": 297,
+  "id": 299,
   "scope": "work",
   "subject": "julian-frost",
   "key": "said:message:julian-frost:follow-up:2:0",
@@ -1503,23 +1605,34 @@
   "forgotten": 0
  },
  {
-  "id": 299,
+  "id": 301,
   "scope": "work",
   "subject": "tomasz-wolak",
   "key": "purchase_order",
   "value": "HF-2044",
-  "source": "mail:mail-59",
+  "source": "mail:mail-58",
   "virtual_time": "2027-01-15T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 300,
+  "id": 302,
   "scope": "work",
   "subject": "tomasz-wolak",
-  "key": "said:reply:mail-59:0",
+  "key": "said:reply:mail-58:0",
+  "value": "Your pilot will be processed.",
+  "source": "sent:reply:mail-58",
+  "virtual_time": "2027-01-15T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 303,
+  "scope": "work",
+  "subject": "tomasz-wolak",
+  "key": "said:reply:mail-58:1",
   "value": "The price is $150 per change and $700 for a pilot.",
-  "source": "sent:reply:mail-59",
+  "source": "sent:reply:mail-58",
   "virtual_time": "2027-01-15T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0

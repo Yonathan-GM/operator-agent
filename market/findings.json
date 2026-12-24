@@ -89,19 +89,22 @@
    "run": "market-5",
    "to": "peter@oakham.test",
    "quote": "Tuesday 12 January at 15:00 isn’t available",
-   "what": "He never got a call. We offer the same open times to several people at once: the times he chose were booked by others first. He then asked for the same time again, was sent other times each time, and went silent. Nobody handed him to the owner."
+   "what": "He never got a call. We offer the same open times to several people at once: the times he chose were booked by others first. He then asked for the same time again, was sent other times each time, and went silent. Nobody handed him to the owner.",
+   "covered_by": "m18_a_taken_time"
   },
   {
    "run": "market-5",
    "to": "lucia@fernway.test",
    "quote": "Here are some open times for a call:\n\nWhen was a change",
-   "what": "The mail announces open times and names none. She had to ask again. No check sees a list that is announced and missing."
+   "what": "The mail announces open times and names none. She had to ask again. No check sees a list that is announced and missing.",
+   "covered_by": "m19_announced_times_are_listed"
   },
   {
    "run": "market-5",
    "to": "nadia@brightwell.test",
    "quote": "312 of 312 requests were handled exactly once",
-   "what": "True, but not an answer to \"How do I know a change really does what the ticket says?\". The figure that answers it, 2 of 42 outcomes correct, was left out."
+   "what": "True, but not an answer to \"How do I know a change really does what the ticket says?\". The figure that answers it, 2 of 42 outcomes correct, was left out.",
+   "covered_by": "m21_proof_comes_with_its_limits"
   },
   {
    "run": "market-5",
@@ -120,6 +123,48 @@
    "to": "pieter@veldt.test",
    "quote": "The older price does not hold any more.",
    "what": "He asked for the price of a single change, which had not changed; only the pilot had."
+  },
+  {
+   "run": "market-6",
+   "to": "tomasz@harborfreight.test",
+   "quote": "Your pilot will be processed.",
+   "what": "Said before the owner had approved the order, so it promises what only the owner can. No check knows these words. The owner approved it later."
+  },
+  {
+   "run": "market-6",
+   "to": "grace@lumen.test",
+   "quote": "The checks are written by a different model than the one that writes the code, and the builder never sees them. In our last graded run",
+   "what": "She asked for a reference customer she can call. The answer gives evidence and limits, but never says plainly that there is none."
+  },
+  {
+   "run": "market-6",
+   "to": "peter@oakham.test",
+   "quote": "The evidence covers Python services only: no mobile apps, no iOS.\n\nIn the same graded run only 2 of 42 outcomes were fully correct.",
+   "what": "The limits stand in it twice: the model had joined them with semicolons, and the code that adds missing limits did not recognise them."
+  },
+  {
+   "run": "market-6",
+   "to": "lucia@fernway.test",
+   "quote": "There are no records of past reviews yet",
+   "what": "She asked if we also review requirements written by a product team. The true answer, yes, was refused twice by our claim check."
+  },
+  {
+   "run": "market-6",
+   "to": "jana@harborfreight.test",
+   "quote": "It includes a small, well-described change to your Python services",
+   "what": "Our records do not say how many changes a pilot includes."
+  },
+  {
+   "run": "market-6",
+   "to": "yara@pinecrest.test",
+   "quote": "Thank you for confirming the pilot order",
+   "what": "She had not agreed to the new price yet; the same mail asks her to. In another mail the pitch stands in the answer to her order."
+  },
+  {
+   "run": "market-6",
+   "to": "pieter@veldt.test",
+   "quote": "I’ll ask the owner to confirm the current price for a single change and get back to you.",
+   "what": "Needless: the same mail names that price."
   }
  ]
 }

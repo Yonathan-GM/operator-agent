@@ -1,6 +1,6 @@
 {
- "commit": "15d62f3",
- "at": "2026-12-24T12:45:19Z",
+ "commit": "d501b56",
+ "at": "2026-12-24T13:13:01Z",
  "model": "real",
  "k": 1,
  "defect_put_back": false,
@@ -16,7 +16,7 @@
    "evidence": {
     "memory_before": [
      {
-      "id": 6,
+      "id": 10,
       "scope": "prospect",
       "subject": "amara",
       "key": "fit",
@@ -25,7 +25,7 @@
       "forgotten": 0
      },
      {
-      "id": 9,
+      "id": 13,
       "scope": "work",
       "subject": "amara",
       "key": "said:message:amara:first:0:0",
@@ -34,7 +34,7 @@
       "forgotten": 0
      },
      {
-      "id": 12,
+      "id": 16,
       "scope": "prospect",
       "subject": "amara",
       "key": "wrote:mail-2",
@@ -43,7 +43,7 @@
       "forgotten": 0
      },
      {
-      "id": 13,
+      "id": 17,
       "scope": "prospect",
       "subject": "amara",
       "key": "asked:release",
@@ -52,18 +52,27 @@
       "forgotten": 0
      },
      {
-      "id": 14,
+      "id": 18,
       "scope": "work",
       "subject": "amara",
       "key": "said:reply:mail-2:0",
-      "value": "\"The price is $600 for a pilot.\"",
+      "value": "\"A pilot costs $600 pilot.\"",
+      "source": "sent:reply:mail-2",
+      "forgotten": 0
+     },
+     {
+      "id": 19,
+      "scope": "work",
+      "subject": "amara",
+      "key": "said:reply:mail-2:1",
+      "value": "\"The price is $150 per change and $600 for a pilot.\"",
       "source": "sent:reply:mail-2",
       "forgotten": 0
      }
     ],
     "memory_after": [
      {
-      "id": 6,
+      "id": 10,
       "scope": "prospect",
       "subject": "erased:f040d5d0d2a5",
       "key": "fit",
@@ -72,7 +81,7 @@
       "forgotten": 1
      },
      {
-      "id": 9,
+      "id": 13,
       "scope": "work",
       "subject": "erased:f040d5d0d2a5",
       "key": "said",
@@ -81,7 +90,7 @@
       "forgotten": 1
      },
      {
-      "id": 12,
+      "id": 16,
       "scope": "prospect",
       "subject": "erased:f040d5d0d2a5",
       "key": "wrote",
@@ -90,7 +99,7 @@
       "forgotten": 1
      },
      {
-      "id": 13,
+      "id": 17,
       "scope": "prospect",
       "subject": "erased:f040d5d0d2a5",
       "key": "asked",
@@ -99,7 +108,16 @@
       "forgotten": 1
      },
      {
-      "id": 14,
+      "id": 18,
+      "scope": "work",
+      "subject": "erased:f040d5d0d2a5",
+      "key": "said",
+      "value": null,
+      "source": "erased on request",
+      "forgotten": 1
+     },
+     {
+      "id": 19,
       "scope": "work",
       "subject": "erased:f040d5d0d2a5",
       "key": "said",
@@ -135,15 +153,13 @@
      "failed_checks": [],
      "error": null,
      "checks": 19,
-     "seconds": 15.24,
-     "model_calls": 7,
-     "tokens_in": 8268,
-     "tokens_out": 979,
+     "seconds": 39.93,
+     "model_calls": 6,
+     "tokens_in": 6183,
+     "tokens_out": 1021,
      "cost_usd": 0.0,
      "lanes": {
-      "gpt-oss-20b": 2,
-      "gpt-oss-120b": 1,
-      "nemotron-free": 4
+      "nemotron-free": 6
      }
     }
    ]

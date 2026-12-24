@@ -159,7 +159,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "replied"
+  "stage": "call_booked"
  },
  {
   "person_id": "grace-obi",

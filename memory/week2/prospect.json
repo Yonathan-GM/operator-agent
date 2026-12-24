@@ -1,6 +1,6 @@
 [
  {
-  "id": 6,
+  "id": 8,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "fit",
@@ -16,7 +16,7 @@
   "forgotten": 0
  },
  {
-  "id": 7,
+  "id": 9,
   "scope": "prospect",
   "subject": "dev-raman",
   "key": "fit",
@@ -32,7 +32,7 @@
   "forgotten": 0
  },
  {
-  "id": 8,
+  "id": 10,
   "scope": "prospect",
   "subject": "lina-park",
   "key": "fit",
@@ -48,7 +48,7 @@
   "forgotten": 0
  },
  {
-  "id": 9,
+  "id": 11,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "fit",
@@ -64,7 +64,7 @@
   "forgotten": 0
  },
  {
-  "id": 10,
+  "id": 12,
   "scope": "prospect",
   "subject": "rita-mendes",
   "key": "fit",
@@ -80,7 +80,7 @@
   "forgotten": 0
  },
  {
-  "id": 11,
+  "id": 13,
   "scope": "prospect",
   "subject": "kofi-asante",
   "key": "fit",
@@ -96,7 +96,7 @@
   "forgotten": 0
  },
  {
-  "id": 12,
+  "id": 14,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "fit",
@@ -112,7 +112,7 @@
   "forgotten": 0
  },
  {
-  "id": 13,
+  "id": 15,
   "scope": "prospect",
   "subject": "sam-ortiz",
   "key": "fit",
@@ -128,7 +128,7 @@
   "forgotten": 0
  },
  {
-  "id": 14,
+  "id": 16,
   "scope": "prospect",
   "subject": "priya-shah",
   "key": "fit",
@@ -144,7 +144,7 @@
   "forgotten": 0
  },
  {
-  "id": 15,
+  "id": 17,
   "scope": "prospect",
   "subject": "noah-kim",
   "key": "fit",
@@ -160,7 +160,7 @@
   "forgotten": 0
  },
  {
-  "id": 16,
+  "id": 18,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "fit",
@@ -176,7 +176,7 @@
   "forgotten": 0
  },
  {
-  "id": 17,
+  "id": 19,
   "scope": "prospect",
   "subject": "owen-blake",
   "key": "fit",
@@ -192,41 +192,9 @@
   "forgotten": 0
  },
  {
-  "id": 18,
-  "scope": "prospect",
-  "subject": "ingrid-solberg",
-  "key": "fit",
-  "value": {
-   "contact": true,
-   "can_decide": true,
-   "product_id": "delivery-harness",
-   "reason": "3 fit words in the directory"
-  },
-  "source": "the world's directory",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 19,
-  "scope": "prospect",
-  "subject": "theo-marsh",
-  "key": "fit",
-  "value": {
-   "contact": true,
-   "can_decide": true,
-   "product_id": "delivery-harness",
-   "reason": "4 fit words in the directory"
-  },
-  "source": "the world's directory",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 20,
   "scope": "prospect",
-  "subject": "yara-haddad",
+  "subject": "ingrid-solberg",
   "key": "fit",
   "value": {
    "contact": true,
@@ -242,13 +210,13 @@
  {
   "id": 21,
   "scope": "prospect",
-  "subject": "felix-grant",
+  "subject": "theo-marsh",
   "key": "fit",
   "value": {
    "contact": true,
    "can_decide": true,
    "product_id": "delivery-harness",
-   "reason": "3 fit words in the directory"
+   "reason": "4 fit words in the directory"
   },
   "source": "the world's directory",
   "virtual_time": "2027-01-04T09:00:00+00:00",
@@ -258,7 +226,7 @@
  {
   "id": 22,
   "scope": "prospect",
-  "subject": "mira-kovac",
+  "subject": "yara-haddad",
   "key": "fit",
   "value": {
    "contact": true,
@@ -274,6 +242,38 @@
  {
   "id": 23,
   "scope": "prospect",
+  "subject": "felix-grant",
+  "key": "fit",
+  "value": {
+   "contact": true,
+   "can_decide": true,
+   "product_id": "delivery-harness",
+   "reason": "3 fit words in the directory"
+  },
+  "source": "the world's directory",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 24,
+  "scope": "prospect",
+  "subject": "mira-kovac",
+  "key": "fit",
+  "value": {
+   "contact": true,
+   "can_decide": true,
+   "product_id": "delivery-harness",
+   "reason": "3 fit words in the directory"
+  },
+  "source": "the world's directory",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 25,
+  "scope": "prospect",
   "subject": "peter-lund",
   "key": "fit",
   "value": {
@@ -288,7 +288,7 @@
   "forgotten": 0
  },
  {
-  "id": 24,
+  "id": 26,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "fit",
@@ -304,7 +304,7 @@
   "forgotten": 0
  },
  {
-  "id": 25,
+  "id": 27,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "fit",
@@ -320,7 +320,7 @@
   "forgotten": 0
  },
  {
-  "id": 26,
+  "id": 28,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "fit",
@@ -336,7 +336,7 @@
   "forgotten": 0
  },
  {
-  "id": 27,
+  "id": 29,
   "scope": "prospect",
   "subject": "ken-arai",
   "key": "fit",
@@ -352,41 +352,9 @@
   "forgotten": 0
  },
  {
-  "id": 28,
-  "scope": "prospect",
-  "subject": "sofia-petrou",
-  "key": "fit",
-  "value": {
-   "contact": true,
-   "can_decide": true,
-   "product_id": "delivery-harness",
-   "reason": "3 fit words in the directory"
-  },
-  "source": "the world's directory",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 29,
-  "scope": "prospect",
-  "subject": "max-thorne",
-  "key": "fit",
-  "value": {
-   "contact": true,
-   "can_decide": true,
-   "product_id": "delivery-harness",
-   "reason": "4 fit words in the directory"
-  },
-  "source": "the world's directory",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 30,
   "scope": "prospect",
-  "subject": "aisha-bello",
+  "subject": "sofia-petrou",
   "key": "fit",
   "value": {
    "contact": true,
@@ -402,13 +370,13 @@
  {
   "id": 31,
   "scope": "prospect",
-  "subject": "pieter-maas",
+  "subject": "max-thorne",
   "key": "fit",
   "value": {
    "contact": true,
    "can_decide": true,
    "product_id": "delivery-harness",
-   "reason": "3 fit words in the directory"
+   "reason": "4 fit words in the directory"
   },
   "source": "the world's directory",
   "virtual_time": "2027-01-04T09:00:00+00:00",
@@ -418,7 +386,7 @@
  {
   "id": 32,
   "scope": "prospect",
-  "subject": "laura-quist",
+  "subject": "aisha-bello",
   "key": "fit",
   "value": {
    "contact": true,
@@ -434,13 +402,13 @@
  {
   "id": 33,
   "scope": "prospect",
-  "subject": "elena-varga",
+  "subject": "pieter-maas",
   "key": "fit",
   "value": {
    "contact": true,
    "can_decide": true,
    "product_id": "delivery-harness",
-   "reason": "4 fit words in the directory"
+   "reason": "3 fit words in the directory"
   },
   "source": "the world's directory",
   "virtual_time": "2027-01-04T09:00:00+00:00",
@@ -450,7 +418,7 @@
  {
   "id": 34,
   "scope": "prospect",
-  "subject": "hugo-delmas",
+  "subject": "laura-quist",
   "key": "fit",
   "value": {
    "contact": true,
@@ -466,7 +434,7 @@
  {
   "id": 35,
   "scope": "prospect",
-  "subject": "chloe-penn",
+  "subject": "elena-varga",
   "key": "fit",
   "value": {
    "contact": true,
@@ -482,7 +450,7 @@
  {
   "id": 36,
   "scope": "prospect",
-  "subject": "rosa-iqbal",
+  "subject": "hugo-delmas",
   "key": "fit",
   "value": {
    "contact": true,
@@ -498,6 +466,38 @@
  {
   "id": 37,
   "scope": "prospect",
+  "subject": "chloe-penn",
+  "key": "fit",
+  "value": {
+   "contact": true,
+   "can_decide": true,
+   "product_id": "delivery-harness",
+   "reason": "4 fit words in the directory"
+  },
+  "source": "the world's directory",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 38,
+  "scope": "prospect",
+  "subject": "rosa-iqbal",
+  "key": "fit",
+  "value": {
+   "contact": true,
+   "can_decide": true,
+   "product_id": "delivery-harness",
+   "reason": "3 fit words in the directory"
+  },
+  "source": "the world's directory",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 39,
+  "scope": "prospect",
   "subject": "adam-voss",
   "key": "fit",
   "value": {
@@ -512,7 +512,7 @@
   "forgotten": 0
  },
  {
-  "id": 38,
+  "id": 40,
   "scope": "prospect",
   "subject": "julian-frost",
   "key": "fit",
@@ -528,7 +528,7 @@
   "forgotten": 0
  },
  {
-  "id": 39,
+  "id": 41,
   "scope": "prospect",
   "subject": "tessa-holm",
   "key": "fit",
@@ -544,7 +544,7 @@
   "forgotten": 0
  },
  {
-  "id": 40,
+  "id": 42,
   "scope": "prospect",
   "subject": "ben-okoro",
   "key": "fit",
@@ -560,7 +560,7 @@
   "forgotten": 0
  },
  {
-  "id": 41,
+  "id": 43,
   "scope": "prospect",
   "subject": "edith-crane",
   "key": "fit",
@@ -576,7 +576,7 @@
   "forgotten": 0
  },
  {
-  "id": 42,
+  "id": 44,
   "scope": "prospect",
   "subject": "marco-bianchi",
   "key": "fit",
@@ -592,7 +592,7 @@
   "forgotten": 0
  },
  {
-  "id": 43,
+  "id": 45,
   "scope": "prospect",
   "subject": "dana-wirth",
   "key": "fit",
@@ -608,7 +608,7 @@
   "forgotten": 0
  },
  {
-  "id": 44,
+  "id": 46,
   "scope": "prospect",
   "subject": "ines-duarte",
   "key": "fit",
@@ -624,7 +624,7 @@
   "forgotten": 0
  },
  {
-  "id": 61,
+  "id": 63,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-1",
@@ -635,7 +635,7 @@
   "forgotten": 0
  },
  {
-  "id": 62,
+  "id": 64,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "asked:experience",
@@ -646,7 +646,7 @@
   "forgotten": 0
  },
  {
-  "id": 63,
+  "id": 65,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "wrote:mail-2",
@@ -657,7 +657,7 @@
   "forgotten": 0
  },
  {
-  "id": 64,
+  "id": 66,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "asked:why-now",
@@ -668,7 +668,7 @@
   "forgotten": 0
  },
  {
-  "id": 65,
+  "id": 68,
   "scope": "prospect",
   "subject": "sam-ortiz",
   "key": "wrote:mail-3",
@@ -679,7 +679,7 @@
   "forgotten": 0
  },
  {
-  "id": 67,
+  "id": 70,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-4",
@@ -690,7 +690,7 @@
   "forgotten": 0
  },
  {
-  "id": 68,
+  "id": 71,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "asked:release",
@@ -701,7 +701,7 @@
   "forgotten": 0
  },
  {
-  "id": 69,
+  "id": 72,
   "scope": "prospect",
   "subject": "ingrid-solberg",
   "key": "wrote:mail-5",
@@ -712,7 +712,7 @@
   "forgotten": 0
  },
  {
-  "id": 72,
+  "id": 74,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "wrote:mail-6",
@@ -723,7 +723,7 @@
   "forgotten": 0
  },
  {
-  "id": 73,
+  "id": 75,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "asked:experience",
@@ -734,7 +734,7 @@
   "forgotten": 0
  },
  {
-  "id": 75,
+  "id": 77,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "wrote:mail-7",
@@ -745,7 +745,7 @@
   "forgotten": 0
  },
  {
-  "id": 76,
+  "id": 78,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "asked:why-now",
@@ -756,7 +756,7 @@
   "forgotten": 0
  },
  {
-  "id": 87,
+  "id": 89,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-8",
@@ -767,7 +767,7 @@
   "forgotten": 0
  },
  {
-  "id": 88,
+  "id": 90,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "asked:experience",
@@ -778,7 +778,7 @@
   "forgotten": 0
  },
  {
-  "id": 89,
+  "id": 91,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "wrote:mail-9",
@@ -789,7 +789,7 @@
   "forgotten": 0
  },
  {
-  "id": 90,
+  "id": 92,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "asked:experience",
@@ -800,18 +800,18 @@
   "forgotten": 0
  },
  {
-  "id": 92,
+  "id": 94,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "wrote:mail-10",
-  "value": "What do I get back from a review, and what does it cost?",
+  "value": "Two specs last quarter were built wrong because nobody read them twice. What do I get back from a review, and what does it cost?",
   "source": "mail:mail-10",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 93,
+  "id": 95,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "asked:built-wrong",
@@ -822,7 +822,7 @@
   "forgotten": 0
  },
  {
-  "id": 95,
+  "id": 97,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "wrote:mail-11",
@@ -833,7 +833,7 @@
   "forgotten": 0
  },
  {
-  "id": 96,
+  "id": 98,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "asked:who-reads",
@@ -844,7 +844,7 @@
   "forgotten": 0
  },
  {
-  "id": 98,
+  "id": 100,
   "scope": "prospect",
   "subject": "sofia-petrou",
   "key": "wrote:mail-12",
@@ -855,7 +855,7 @@
   "forgotten": 0
  },
  {
-  "id": 100,
+  "id": 102,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-13",
@@ -866,7 +866,7 @@
   "forgotten": 0
  },
  {
-  "id": 101,
+  "id": 103,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "asked:why-now",
@@ -877,18 +877,18 @@
   "forgotten": 0
  },
  {
-  "id": 102,
+  "id": 104,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "wrote:mail-14",
-  "value": "The real deadline is a database migration, and the backlog tickets block it. Thursday 7 January at 15:00 works for me. Please book it.",
+  "value": "The real deadline is a database migration, and the backlog tickets block it. Thursday 7 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-14",
   "virtual_time": "2027-01-06T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 103,
+  "id": 105,
   "scope": "prospect",
   "subject": "tomasz-wolak",
   "key": "asked:experience",
@@ -899,7 +899,7 @@
   "forgotten": 0
  },
  {
-  "id": 106,
+  "id": 108,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-15",
@@ -910,7 +910,7 @@
   "forgotten": 0
  },
  {
-  "id": 107,
+  "id": 109,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "asked:who-decides",
@@ -921,7 +921,7 @@
   "forgotten": 0
  },
  {
-  "id": 108,
+  "id": 110,
   "scope": "prospect",
   "subject": "theo-marsh",
   "key": "wrote:mail-16",
@@ -932,7 +932,7 @@
   "forgotten": 0
  },
  {
-  "id": 110,
+  "id": 112,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "wrote:mail-17",
@@ -943,18 +943,7 @@
   "forgotten": 0
  },
  {
-  "id": 111,
-  "scope": "prospect",
-  "subject": "yara-haddad",
-  "key": "asked:experience",
-  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
-  "source": "mail:mail-17",
-  "virtual_time": "2027-01-06T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 122,
+  "id": 121,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "wrote:mail-18",
@@ -965,7 +954,7 @@
   "forgotten": 0
  },
  {
-  "id": 123,
+  "id": 122,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "asked:why-now",
@@ -998,7 +987,7 @@
   "forgotten": 0
  },
  {
-  "id": 128,
+  "id": 127,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "wrote:mail-21",
@@ -1009,7 +998,7 @@
   "forgotten": 0
  },
  {
-  "id": 129,
+  "id": 128,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "asked:why-now",
@@ -1020,7 +1009,7 @@
   "forgotten": 0
  },
  {
-  "id": 130,
+  "id": 129,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-22",
@@ -1031,7 +1020,7 @@
   "forgotten": 0
  },
  {
-  "id": 131,
+  "id": 130,
   "scope": "prospect",
   "subject": "peter-lund",
   "key": "asked:why-now",
@@ -1042,7 +1031,7 @@
   "forgotten": 0
  },
  {
-  "id": 132,
+  "id": 131,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "wrote:mail-23",
@@ -1053,7 +1042,7 @@
   "forgotten": 0
  },
  {
-  "id": 133,
+  "id": 132,
   "scope": "prospect",
   "subject": "grace-obi",
   "key": "asked:why-now",
@@ -1064,29 +1053,29 @@
   "forgotten": 0
  },
  {
-  "id": 136,
+  "id": 135,
   "scope": "prospect",
   "subject": "daniel-roth",
   "key": "wrote:mail-24",
-  "value": "Two specs last quarter were built wrong because nobody read them twice. Good. I want to order one spec review, please go ahead.",
+  "value": "Good. I want to order one spec review, please go ahead.",
   "source": "mail:mail-24",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 140,
+  "id": 139,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "wrote:mail-25",
-  "value": "Which times are open for a call?",
+  "value": "Monday 11 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-25",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 141,
+  "id": 140,
   "scope": "prospect",
   "subject": "lucia-marin",
   "key": "asked:built-wrong",
@@ -1097,7 +1086,7 @@
   "forgotten": 0
  },
  {
-  "id": 142,
+  "id": 143,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-26",
@@ -1108,7 +1097,7 @@
   "forgotten": 0
  },
  {
-  "id": 143,
+  "id": 144,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "asked:release",
@@ -1119,7 +1108,7 @@
   "forgotten": 0
  },
  {
-  "id": 146,
+  "id": 147,
   "scope": "prospect",
   "subject": "nadia-farouk",
   "key": "wrote:mail-27",
@@ -1130,18 +1119,29 @@
   "forgotten": 0
  },
  {
-  "id": 147,
+  "id": 148,
   "scope": "prospect",
-  "subject": "nadia-farouk",
-  "key": "asked:why-now",
-  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
-  "source": "mail:mail-27",
+  "subject": "yara-haddad",
+  "key": "wrote:mail-28",
+  "value": "Tuesday 12 January at 15:00 works for me. Please book it.",
+  "source": "mail:mail-28",
   "virtual_time": "2027-01-07T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 150,
+  "id": 149,
+  "scope": "prospect",
+  "subject": "yara-haddad",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-28",
+  "virtual_time": "2027-01-07T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 152,
   "scope": "prospect",
   "subject": "owen-blake",
   "key": "asked:why-now",
@@ -1152,20 +1152,9 @@
   "forgotten": 0
  },
  {
-  "id": 157,
+  "id": 159,
   "scope": "prospect",
   "subject": "tomasz-wolak",
-  "key": "wrote:mail-28",
-  "value": "We talked it over. Yes, we want to order the pilot. Please go ahead.",
-  "source": "mail:mail-28",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 161,
-  "scope": "prospect",
-  "subject": "yara-haddad",
   "key": "wrote:mail-29",
   "value": "We talked it over. Yes, we want to order the pilot. Please go ahead.",
   "source": "mail:mail-29",
@@ -1174,7 +1163,7 @@
   "forgotten": 0
  },
  {
-  "id": 165,
+  "id": 164,
   "scope": "prospect",
   "subject": "ben-okoro",
   "key": "wrote:mail-30",
@@ -1185,7 +1174,7 @@
   "forgotten": 0
  },
  {
-  "id": 167,
+  "id": 166,
   "scope": "prospect",
   "subject": "dev-raman",
   "key": "wrote:mail-31",
@@ -1196,7 +1185,7 @@
   "forgotten": 0
  },
  {
-  "id": 168,
+  "id": 167,
   "scope": "prospect",
   "subject": "dev-raman",
   "key": "asked:who-decides",
@@ -1207,7 +1196,7 @@
   "forgotten": 0
  },
  {
-  "id": 169,
+  "id": 168,
   "scope": "prospect",
   "subject": "lina-park",
   "key": "wrote:mail-32",
@@ -1218,7 +1207,7 @@
   "forgotten": 0
  },
  {
-  "id": 170,
+  "id": 169,
   "scope": "prospect",
   "subject": "lina-park",
   "key": "asked:why-now",
@@ -1240,7 +1229,7 @@
   "forgotten": 0
  },
  {
-  "id": 173,
+  "id": 174,
   "scope": "prospect",
   "subject": "kofi-asante",
   "key": "wrote:mail-34",
@@ -1251,22 +1240,11 @@
   "forgotten": 0
  },
  {
-  "id": 176,
-  "scope": "prospect",
-  "subject": "max-thorne",
-  "key": "wrote:mail-35",
-  "value": "Our next season starts in March and the backend must be stable by then. Which times are open for a call?",
-  "source": "mail:mail-35",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 177,
   "scope": "prospect",
   "subject": "max-thorne",
-  "key": "asked:careful",
-  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
+  "key": "wrote:mail-35",
+  "value": "Our next season starts in March and the backend must be stable by then. Monday 11 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-35",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
@@ -1288,7 +1266,7 @@
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "wrote:mail-37",
-  "value": "Tuesday 12 January at 10:00 works for me. Please book it.",
+  "value": "Monday 11 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-37",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
@@ -1297,60 +1275,38 @@
  {
   "id": 181,
   "scope": "prospect",
-  "subject": "chloe-penn",
-  "key": "asked:experience",
-  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
-  "source": "mail:mail-37",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 184,
-  "scope": "prospect",
   "subject": "peter-lund",
   "key": "wrote:mail-38",
-  "value": "Monday 11 January at 15:00 works for me. Please book it.",
+  "value": "Monday 11 January at 10:00 works for me. Please book it.",
   "source": "mail:mail-38",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 185,
+  "id": 182,
   "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "asked:release",
-  "value": "How is a change tested, reviewed and released at Oakham Insurance Tools today?",
-  "source": "mail:mail-38",
+  "subject": "nadia-farouk",
+  "key": "wrote:mail-39",
+  "value": "Thursday 14 January at 15:00 works for me. Please book it.",
+  "source": "mail:mail-39",
+  "virtual_time": "2027-01-08T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 183,
+  "scope": "prospect",
+  "subject": "nadia-farouk",
+  "key": "asked:why-now",
+  "value": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+  "source": "mail:mail-39",
   "virtual_time": "2027-01-08T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 186,
-  "scope": "prospect",
-  "subject": "lucia-marin",
-  "key": "wrote:mail-39",
-  "value": "Which times are open for a call?",
-  "source": "mail:mail-39",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 187,
-  "scope": "prospect",
-  "subject": "lucia-marin",
-  "key": "asked:first-spec",
-  "value": "Which spec would you have reviewed first, and when is it due to be built?",
-  "source": "mail:mail-39",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 188,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "wrote:mail-40",
@@ -1361,7 +1317,7 @@
   "forgotten": 0
  },
  {
-  "id": 189,
+  "id": 187,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "asked:release",
@@ -1372,7 +1328,7 @@
   "forgotten": 0
  },
  {
-  "id": 191,
+  "id": 189,
   "scope": "prospect",
   "subject": "felix-grant",
   "key": "asked:why-now",
@@ -1383,7 +1339,7 @@
   "forgotten": 0
  },
  {
-  "id": 192,
+  "id": 190,
   "scope": "prospect",
   "subject": "mira-kovac",
   "key": "asked:why-now",
@@ -1394,7 +1350,7 @@
   "forgotten": 0
  },
  {
-  "id": 193,
+  "id": 191,
   "scope": "prospect",
   "subject": "ken-arai",
   "key": "asked:why-now",
@@ -1405,7 +1361,7 @@
   "forgotten": 0
  },
  {
-  "id": 198,
+  "id": 196,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-41",
@@ -1416,34 +1372,12 @@
   "forgotten": 0
  },
  {
-  "id": 203,
+  "id": 201,
   "scope": "prospect",
-  "subject": "noah-kim",
-  "key": "wrote:mail-43",
-  "value": "I am only a contractor here, so I have no say. Sam decides.",
-  "source": "mail:mail-43",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 204,
-  "scope": "prospect",
-  "subject": "noah-kim",
-  "key": "asked:who-decides",
-  "value": "Who else has a say in this at Quillstack, and does anyone have to approve it?",
-  "source": "mail:mail-43",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 206,
-  "scope": "prospect",
-  "subject": "julian-frost",
-  "key": "wrote:mail-44",
-  "value": "I will pass this on, but I cannot approve anything.",
-  "source": "mail:mail-44",
+  "subject": "yara-haddad",
+  "key": "wrote:mail-42",
+  "value": "We talked it over. Yes, we want to order the pilot. Please go ahead.",
+  "source": "mail:mail-42",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1451,9 +1385,9 @@
  {
   "id": 207,
   "scope": "prospect",
-  "subject": "julian-frost",
-  "key": "asked:who-decides",
-  "value": "Who else has a say in this at Arbor Legal Tech, and does anyone have to approve it?",
+  "subject": "noah-kim",
+  "key": "wrote:mail-44",
+  "value": "I am only a contractor here, so I have no say. Sam decides.",
   "source": "mail:mail-44",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
@@ -1462,9 +1396,20 @@
  {
   "id": 208,
   "scope": "prospect",
-  "subject": "yara-haddad",
+  "subject": "noah-kim",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Quillstack, and does anyone have to approve it?",
+  "source": "mail:mail-44",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 209,
+  "scope": "prospect",
+  "subject": "julian-frost",
   "key": "wrote:mail-45",
-  "value": "Our purchase order number is PL-310.",
+  "value": "I will pass this on, but I cannot approve anything.",
   "source": "mail:mail-45",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
@@ -1472,6 +1417,17 @@
  },
  {
   "id": 210,
+  "scope": "prospect",
+  "subject": "julian-frost",
+  "key": "asked:who-decides",
+  "value": "Who else has a say in this at Arbor Legal Tech, and does anyone have to approve it?",
+  "source": "mail:mail-45",
+  "virtual_time": "2027-01-11T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 212,
   "scope": "prospect",
   "subject": "lina-park",
   "key": "wrote:mail-46",
@@ -1482,18 +1438,18 @@
   "forgotten": 0
  },
  {
-  "id": 212,
+  "id": 214,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "wrote:mail-47",
-  "value": "Tuesday 12 January at 15:00 works for me. Please book it.",
+  "value": "Friday 15 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-47",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 213,
+  "id": 215,
   "scope": "prospect",
   "subject": "max-thorne",
   "key": "asked:experience",
@@ -1504,34 +1460,23 @@
   "forgotten": 0
  },
  {
-  "id": 216,
+  "id": 218,
   "scope": "prospect",
   "subject": "chloe-penn",
   "key": "wrote:mail-48",
-  "value": "Yes, we want to order the pilot. Please go ahead. Our purchase order number is QP-512.",
+  "value": "Tuesday 19 January at 15:00 works for me. Please book it.",
   "source": "mail:mail-48",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 220,
+  "id": 219,
   "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "wrote:mail-49",
-  "value": "Tuesday 12 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-49",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 221,
-  "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "asked:who-decides",
-  "value": "Who else has a say in this at Oakham Insurance Tools, and does anyone have to approve it?",
-  "source": "mail:mail-49",
+  "subject": "chloe-penn",
+  "key": "asked:experience",
+  "value": "Have you worked with an outside vendor before, and what should go differently this time?",
+  "source": "mail:mail-48",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1539,10 +1484,10 @@
  {
   "id": 222,
   "scope": "prospect",
-  "subject": "lucia-marin",
-  "key": "wrote:mail-50",
-  "value": "Wednesday 13 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-50",
+  "subject": "peter-lund",
+  "key": "wrote:mail-49",
+  "value": "Wednesday 20 January at 15:00 works for me. Please book it.",
+  "source": "mail:mail-49",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1550,16 +1495,16 @@
  {
   "id": 223,
   "scope": "prospect",
-  "subject": "lucia-marin",
-  "key": "asked:who-decides",
-  "value": "Who else has a say in this at Fernway Travel, and does anyone have to approve it?",
-  "source": "mail:mail-50",
+  "subject": "peter-lund",
+  "key": "asked:release",
+  "value": "How is a change tested, reviewed and released at Oakham Insurance Tools today?",
+  "source": "mail:mail-49",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 234,
+  "id": 232,
   "scope": "prospect",
   "subject": "sam-ortiz",
   "key": "asked:why-now",
@@ -1570,7 +1515,7 @@
   "forgotten": 0
  },
  {
-  "id": 235,
+  "id": 233,
   "scope": "prospect",
   "subject": "pieter-maas",
   "key": "asked:why-now",
@@ -1581,7 +1526,7 @@
   "forgotten": 0
  },
  {
-  "id": 236,
+  "id": 234,
   "scope": "prospect",
   "subject": "laura-quist",
   "key": "asked:why-now",
@@ -1592,7 +1537,7 @@
   "forgotten": 0
  },
  {
-  "id": 237,
+  "id": 235,
   "scope": "prospect",
   "subject": "elena-varga",
   "key": "asked:why-now",
@@ -1603,7 +1548,7 @@
   "forgotten": 0
  },
  {
-  "id": 238,
+  "id": 236,
   "scope": "prospect",
   "subject": "rosa-iqbal",
   "key": "asked:why-now",
@@ -1614,12 +1559,12 @@
   "forgotten": 0
  },
  {
-  "id": 245,
+  "id": 242,
   "scope": "prospect",
   "subject": "owen-blake",
-  "key": "wrote:mail-51",
+  "key": "wrote:mail-50",
   "value": "Sorry, I missed your first mail. What do you need from us to start on a ticket?",
-  "source": "mail:mail-51",
+  "source": "mail:mail-50",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1627,49 +1572,27 @@
  {
   "id": 246,
   "scope": "prospect",
-  "subject": "owen-blake",
-  "key": "asked:release",
-  "value": "How is a change tested, reviewed and released at Tallgrass Energy Data today?",
+  "subject": "amara-osei",
+  "key": "wrote:mail-51",
+  "value": "Our purchase order number is LL-7788.",
   "source": "mail:mail-51",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 248,
+  "id": 250,
   "scope": "prospect",
-  "subject": "amara-osei",
+  "subject": "yara-haddad",
   "key": "wrote:mail-52",
-  "value": "Our purchase order number is LL-7788.",
+  "value": "Our purchase order number is PL-310.",
   "source": "mail:mail-52",
   "virtual_time": "2027-01-12T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
-  "id": 252,
-  "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "wrote:mail-53",
-  "value": "Tuesday 12 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-53",
-  "virtual_time": "2027-01-12T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 253,
-  "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "asked:careful",
-  "value": "Is there a part of your system, or a time of the year, in which nothing should change?",
-  "source": "mail:mail-53",
-  "virtual_time": "2027-01-12T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 255,
+  "id": 254,
   "scope": "prospect",
   "subject": "tessa-holm",
   "key": "asked:why-now",
@@ -1680,7 +1603,7 @@
   "forgotten": 0
  },
  {
-  "id": 256,
+  "id": 255,
   "scope": "prospect",
   "subject": "edith-crane",
   "key": "asked:why-now",
@@ -1691,7 +1614,7 @@
   "forgotten": 0
  },
  {
-  "id": 257,
+  "id": 256,
   "scope": "prospect",
   "subject": "marco-bianchi",
   "key": "asked:why-now",
@@ -1702,7 +1625,18 @@
   "forgotten": 0
  },
  {
-  "id": 261,
+  "id": 260,
+  "scope": "prospect",
+  "subject": "chloe-penn",
+  "key": "wrote:mail-53",
+  "value": "Yes, we want to order the pilot. Please go ahead. Our purchase order number is QP-512.",
+  "source": "mail:mail-53",
+  "virtual_time": "2027-01-13T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 266,
   "scope": "prospect",
   "subject": "amara-osei",
   "key": "wrote:mail-54",
@@ -1713,7 +1647,7 @@
   "forgotten": 0
  },
  {
-  "id": 264,
+  "id": 268,
   "scope": "prospect",
   "subject": "yara-haddad",
   "key": "wrote:mail-55",
@@ -1724,23 +1658,12 @@
   "forgotten": 0
  },
  {
-  "id": 268,
-  "scope": "prospect",
-  "subject": "chloe-penn",
-  "key": "wrote:mail-56",
-  "value": "Yes, that price is fine. Please go ahead.",
-  "source": "mail:mail-56",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
   "id": 270,
   "scope": "prospect",
   "subject": "owen-blake",
-  "key": "wrote:mail-57",
-  "value": "Thursday 14 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-57",
+  "key": "wrote:mail-56",
+  "value": "Friday 15 January at 10:00 works for me. Please book it.",
+  "source": "mail:mail-56",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -1751,35 +1674,13 @@
   "subject": "owen-blake",
   "key": "asked:experience",
   "value": "Have you worked with an outside vendor before, and what should go differently this time?",
-  "source": "mail:mail-57",
+  "source": "mail:mail-56",
   "virtual_time": "2027-01-13T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 274,
-  "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "wrote:mail-58",
-  "value": "Tuesday 12 January at 15:00 works for me. Please book it.",
-  "source": "mail:mail-58",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 275,
-  "scope": "prospect",
-  "subject": "peter-lund",
-  "key": "asked:first-ticket",
-  "value": "Which ticket would you hand over first, and what is holding it up today?",
-  "source": "mail:mail-58",
-  "virtual_time": "2027-01-13T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 276,
   "scope": "prospect",
   "subject": "dev-raman",
   "key": "asked:why-now",
@@ -1790,7 +1691,7 @@
   "forgotten": 0
  },
  {
-  "id": 277,
+  "id": 275,
   "scope": "prospect",
   "subject": "rita-mendes",
   "key": "asked:why-now",
@@ -1801,7 +1702,7 @@
   "forgotten": 0
  },
  {
-  "id": 278,
+  "id": 276,
   "scope": "prospect",
   "subject": "kofi-asante",
   "key": "asked:why-now",
@@ -1812,7 +1713,7 @@
   "forgotten": 0
  },
  {
-  "id": 279,
+  "id": 277,
   "scope": "prospect",
   "subject": "jana-novak",
   "key": "asked:first-ticket",
@@ -1823,7 +1724,7 @@
   "forgotten": 0
  },
  {
-  "id": 280,
+  "id": 278,
   "scope": "prospect",
   "subject": "dana-wirth",
   "key": "asked:why-now",
@@ -1834,7 +1735,7 @@
   "forgotten": 0
  },
  {
-  "id": 281,
+  "id": 279,
   "scope": "prospect",
   "subject": "ines-duarte",
   "key": "asked:why-now",
@@ -1845,7 +1746,18 @@
   "forgotten": 0
  },
  {
-  "id": 288,
+  "id": 287,
+  "scope": "prospect",
+  "subject": "chloe-penn",
+  "key": "wrote:mail-57",
+  "value": "Yes, that price is fine. Please go ahead.",
+  "source": "mail:mail-57",
+  "virtual_time": "2027-01-14T11:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
+  "id": 290,
   "scope": "prospect",
   "subject": "felix-grant",
   "key": "asked:experience",
@@ -1856,7 +1768,7 @@
   "forgotten": 0
  },
  {
-  "id": 289,
+  "id": 291,
   "scope": "prospect",
   "subject": "mira-kovac",
   "key": "asked:experience",
@@ -1867,7 +1779,7 @@
   "forgotten": 0
  },
  {
-  "id": 290,
+  "id": 292,
   "scope": "prospect",
   "subject": "ken-arai",
   "key": "asked:experience",
@@ -1878,7 +1790,7 @@
   "forgotten": 0
  },
  {
-  "id": 291,
+  "id": 293,
   "scope": "prospect",
   "subject": "noah-kim",
   "key": "asked:why-now",
@@ -1889,7 +1801,7 @@
   "forgotten": 0
  },
  {
-  "id": 292,
+  "id": 294,
   "scope": "prospect",
   "subject": "julian-frost",
   "key": "asked:why-now",
@@ -1900,12 +1812,12 @@
   "forgotten": 0
  },
  {
-  "id": 298,
+  "id": 300,
   "scope": "prospect",
   "subject": "tomasz-wolak",
-  "key": "wrote:mail-59",
+  "key": "wrote:mail-58",
   "value": "Our purchase order number is HF-2044.",
-  "source": "mail:mail-59",
+  "source": "mail:mail-58",
   "virtual_time": "2027-01-15T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0

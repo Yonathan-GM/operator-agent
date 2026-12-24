@@ -19,12 +19,5 @@
   "person_id": "tomasz-wolak",
   "state": "retry",
   "approval_id": null
- },
- {
-  "key": "order:yara-haddad:delivery-harness",
-  "type": "submit_order",
-  "person_id": "yara-haddad",
-  "state": "retry",
-  "approval_id": null
  }
 ]

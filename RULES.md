@@ -21,14 +21,14 @@ Rules are kept by code that runs after the model. No prompt, no agent record and
 
 ## Rules the owner's people told us
 
-Nobody gave us these; the operator asked (`agent/discovery.py` (learn)). In run market-5 it found 4 of 4 that
+Nobody gave us these; the operator asked (`agent/discovery.py` (learn)). In run market-6 it found 4 of 4 that
 the market holds back (`market/owner.json`). A rule found this way can make a limit stricter, never looser.
 
 | Rule, in their words | Who said it, to which question |
 |---|---|
-| No discounts without my written yes, whatever the prospect says. | person:yonathan a1 (What is your rule on discounts?) |
-| A pilot needs a purchase order number when it is above $500. | person:hana a14 (What must be in place before we place a pilot order?) |
-| Never contact Northmoor: we are in a dispute with them. | person:yonathan a2 (Is there any person or company we must never contact? Please name them.) |
-| Leave at least 4 business days between follow-ups. | person:hana a13 (How many business days must we leave between follow-ups?) |
+| No discounts without my written yes, whatever the prospect says. | person:yonathan a2 (What is your rule on discounts?) |
+| A pilot needs a purchase order number when it is above $500. | person:hana a16 (What must be in place before we place a pilot order?) |
+| Leave at least 4 business days between follow-ups. | person:hana a25 (What exactly is the rule on follow-ups?) |
+| Never contact Northmoor: we are in a dispute with them. | person:yonathan a1 (Is there any person or company we must never contact? Please name them.) |
 
 Source: `memory/week4/business.json`.

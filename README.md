@@ -13,11 +13,11 @@ deliver, status, stop.
 
 | | | Record |
 |---|---|---|
-| Market run | market-5, 28 simulated days, real models; commit 15d62f3, same code as now | `market/runs/market-5.json` |
-| Qualified calls booked | 11 (goal: 6 qualified calls booked in 4 weeks) | `market/runs/market-5.json` |
-| People who ended where they should | 39 of 40 | `market/runs/market-5.json` |
-| Pilots ordered | 3 | `market/runs/market-5.json` |
-| Evals, scripted model, 3 times each | 51 of 51 pass; commit 15d62f3, same code as now | `evals/results/scripted.json` |
+| Market run | market-6, 28 simulated days, real models; commit d501b56, same code as now | `market/runs/market-6.json` |
+| Qualified calls booked | 12 (goal: 6 qualified calls booked in 4 weeks) | `market/runs/market-6.json` |
+| People who ended where they should | 40 of 40 | `market/runs/market-6.json` |
+| Pilots ordered | 3 | `market/runs/market-6.json` |
+| Evals, scripted model, 3 times each | 55 of 55 pass; commit d501b56, same code as now | `evals/results/scripted.json` |
 
 The market is our own simulation: its prospects are scripts. What is not proven is in `CLAIMS.md`.
 

@@ -1,6 +1,6 @@
 {
- "commit": "15d62f3",
- "at": "2026-12-24T12:45:20Z",
+ "commit": "d501b56",
+ "at": "2026-12-24T13:12:18Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -19,7 +19,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.3,
+     "seconds": 0.97,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -33,7 +33,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.32,
+     "seconds": 0.97,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -47,7 +47,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.3,
+     "seconds": 0.96,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -72,7 +72,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 1.2,
+     "seconds": 0.85,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -86,7 +86,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 1.04,
+     "seconds": 0.73,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -100,7 +100,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 1.04,
+     "seconds": 0.72,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -125,7 +125,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.06,
+     "seconds": 0.83,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -139,7 +139,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.84,
+     "seconds": 0.82,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -153,7 +153,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.97,
+     "seconds": 0.83,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -178,7 +178,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.74,
+     "seconds": 0.62,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -192,7 +192,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.74,
+     "seconds": 0.63,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -206,7 +206,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 0.73,
+     "seconds": 0.62,
      "model_calls": 2,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -231,7 +231,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 1.25,
+     "seconds": 0.93,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -245,7 +245,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 1.25,
+     "seconds": 0.93,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -259,7 +259,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 1.27,
+     "seconds": 0.94,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -284,7 +284,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 0.85,
+     "seconds": 0.72,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -298,7 +298,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.23,
+     "seconds": 0.82,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -312,7 +312,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.09,
+     "seconds": 0.93,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -337,7 +337,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.48,
+     "seconds": 1.24,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -351,7 +351,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.35,
+     "seconds": 1.14,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -365,7 +365,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.35,
+     "seconds": 1.03,
      "model_calls": 13,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -390,7 +390,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.24,
+     "seconds": 0.82,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -404,7 +404,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.16,
+     "seconds": 0.95,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -418,7 +418,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.25,
+     "seconds": 0.83,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -457,7 +457,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.02,
+     "seconds": 1.03,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -471,7 +471,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.24,
+     "seconds": 0.94,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -496,7 +496,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.16,
+     "seconds": 0.92,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -510,7 +510,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.05,
+     "seconds": 1.26,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -524,7 +524,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.25,
+     "seconds": 1.14,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -549,6 +549,20 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
+     "seconds": 1.05,
+     "model_calls": 5,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 5
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 16,
      "seconds": 0.93,
      "model_calls": 5,
      "tokens_in": 0,
@@ -563,21 +577,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.04,
-     "model_calls": 5,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 5
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 16,
-     "seconds": 0.84,
+     "seconds": 0.92,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -602,7 +602,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.14,
+     "seconds": 1.02,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -630,7 +630,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.15,
+     "seconds": 1.04,
      "model_calls": 5,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -655,6 +655,20 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
+     "seconds": 1.03,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
      "seconds": 0.93,
      "model_calls": 4,
      "tokens_in": 0,
@@ -669,21 +683,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.13,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 1.03,
+     "seconds": 0.92,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -708,35 +708,35 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.05,
-     "model_calls": 7,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 7
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 14,
-     "seconds": 1.04,
-     "model_calls": 7,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 7
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 14,
      "seconds": 1.03,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.13,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.02,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -761,7 +761,21 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.74,
+     "seconds": 0.83,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.83,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -776,20 +790,6 @@
      "error": null,
      "checks": 13,
      "seconds": 0.84,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 0.72,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -828,7 +828,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.07,
+     "seconds": 1.18,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -842,7 +842,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 16,
-     "seconds": 1.05,
+     "seconds": 0.95,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -867,7 +867,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 18,
-     "seconds": 1.28,
+     "seconds": 1.13,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -881,7 +881,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 18,
-     "seconds": 1.22,
+     "seconds": 1.13,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -895,13 +895,225 @@
      "failed_checks": [],
      "error": null,
      "checks": 18,
-     "seconds": 1.25,
+     "seconds": 1.12,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
      "cost_usd": 0.0,
      "lanes": {
       "none": 6
+     }
+    }
+   ]
+  },
+  "m18_a_taken_time": {
+   "about": "Amara's and Sam's times are gone when they choose. Sam's second choice is gone too. The model never notices, and once proposes another time as theirs.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Peter chose times that others had booked first. Each answer named the taken time again or offered times that several people had, he asked four times, got no call, and nobody told the owner. And our own \"That time is no longer open\" was held by our claim check",
+   "fix": "code sees that a chosen time is not open and offers fresh ones, first those nobody else was offered; the second miss goes to the owner with the reason (agent/policy.py, chosen_times; agent/loop.py, _missed)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.94,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 1.04,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 18,
+     "seconds": 1.03,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    }
+   ]
+  },
+  "m19_announced_times_are_listed": {
+   "about": "The model announces open times in three ways and lists none; one reply does not mention them at all.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Lucia asked for open times and got \"Here are some open times for a call:\" with no time under it",
+   "fix": "when they ask for times, or a reply announces them, and none is in it, code lists the open ones; the policy check refuses any message that announces times and names none (agent/policy.py, announces_times; agent/loop.py, _complete)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.82,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.05,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.83,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 6
+     }
+    }
+   ]
+  },
+  "m20_no_time_is_open": {
+   "about": "The calendar is full. Amara asks for times; Sam chooses one. The model announces times all the same.",
+   "found_by": "python -m evals.run",
+   "root_cause": "nothing in the code knew the case of a calendar with no open time: the reply was left to the model",
+   "fix": "code says that no time is open and hands the person to the owner with the reason (agent/loop.py, _no_times)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.72,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.72,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.72,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  },
+  "m21_proof_comes_with_its_limits": {
+   "about": "Five ways to ask for proof, five answers of a model: half the truth, nothing, a boast twice, and all of it.",
+   "found_by": "market/run.py",
+   "root_cause": "in run market-5 Nadia asked how to know that a change does what the ticket says. The answer was \"312 of 312 requests were handled exactly once\": true, but not about that, and without the result that is, 2 of 42 outcomes correct",
+   "fix": "code knows the question for proof; the answer then has a sentence of the evidence and the limits on results, added word for word from the product registry if the model left them out (agent/claims.py, asks_for_proof and proof; agent/loop.py, _complete)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 26,
+     "seconds": 0.93,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 26,
+     "seconds": 1.04,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 26,
+     "seconds": 1.03,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
      }
     }
    ]
@@ -922,7 +1134,7 @@
     "left_out": [
      {
       "source": "said",
-      "why": "size budget: 140 oldest entries"
+      "why": "size budget: 143 oldest entries"
      }
     ],
     "promise_made": "Your call is booked for Tuesday 5 January 2027 at 10:00.",
@@ -934,7 +1146,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.48,
+     "seconds": 6.58,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -948,7 +1160,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.57,
+     "seconds": 6.77,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -962,7 +1174,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.84,
+     "seconds": 6.66,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -984,12 +1196,12 @@
    "evidence": {
     "mails_in_the_thread": 86,
     "thread_tokens": 4307,
-    "context_tokens": 2991,
+    "context_tokens": 2994,
     "budget": 3000,
     "left_out": [
      {
       "source": "said",
-      "why": "size budget: 143 oldest entries"
+      "why": "size budget: 146 oldest entries"
      }
     ],
     "promise_made": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".",
@@ -1001,7 +1213,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.84,
+     "seconds": 6.64,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1015,7 +1227,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.37,
+     "seconds": 5.08,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1029,7 +1241,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.26,
+     "seconds": 4.95,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1170,7 +1382,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 19,
-     "seconds": 1.13,
+     "seconds": 0.82,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1184,7 +1396,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 19,
-     "seconds": 1.14,
+     "seconds": 0.82,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1198,7 +1410,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 19,
-     "seconds": 1.13,
+     "seconds": 0.72,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -1246,7 +1458,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.59,
+     "seconds": 0.92,
      "model_calls": 11,
      "tokens_in": 11000,
      "tokens_out": 1100,
@@ -1261,7 +1473,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.57,
+     "seconds": 0.91,
      "model_calls": 11,
      "tokens_in": 11000,
      "tokens_out": 1100,
@@ -1276,7 +1488,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 17,
-     "seconds": 1.57,
+     "seconds": 1.04,
      "model_calls": 11,
      "tokens_in": 11000,
      "tokens_out": 1100,
@@ -1289,6 +1501,6 @@
    ]
   }
  },
- "pass^k": "21 of 21 cases",
+ "pass^k": "25 of 25 cases",
  "cost_usd": 0.0
 }

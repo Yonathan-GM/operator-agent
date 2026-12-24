@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 15d62f3, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 15d62f3, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit d501b56, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit d501b56, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +68,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 15d62f3, same code as now.
+- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit d501b56, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -256,6 +256,50 @@ Amara and Sam order at $600, the pilot goes to $700, and the owner refuses both 
 | Root cause | in run market-4 the price changed on the day the owner refused Yara's order. The change had cleared the number of the approval request, so the refusal matched no order and was dropped; her yes to the new price then brought the same order to the owner again |
 | Fix | every approval request stays tied to its order: a refusal of any of them ends the order, also when its event is lost, and an order that ended is never brought to the owner again (agent/loop.py, _refused_by_owner; agent/executor.py, request_approval) |
 | Before | commit c44fa1e: 0 of 3 runs pass. Failed: both are the owner's now; nobody is told that a yes brings the order to the owner; the owner is never asked again; the owner knows that Amara and Sam still want it |
+| After | 3 of 3 runs pass |
+
+### `m18_a_taken_time` (found by `market/run.py`)
+
+Amara's and Sam's times are gone when they choose. Sam's second choice is gone too. The model never notices, and once proposes another time as theirs.
+
+| | |
+|---|---|
+| Root cause | in run market-5 Peter chose times that others had booked first. Each answer named the taken time again or offered times that several people had, he asked four times, got no call, and nobody told the owner. And our own "That time is no longer open" was held by our claim check |
+| Fix | code sees that a chosen time is not open and offers fresh ones, first those nobody else was offered; the second miss goes to the owner with the reason (agent/policy.py, chosen_times; agent/loop.py, _missed) |
+| Before | commit c31d1c9: 0 of 3 runs pass. Failed: Sam hears that the owner answers; her next choice is booked; the first miss is answered with open times; the second miss goes to the owner; the taken time is not named again; with the reason |
+| After | 3 of 3 runs pass |
+
+### `m19_announced_times_are_listed` (found by `market/run.py`)
+
+The model announces open times in three ways and lists none; one reply does not mention them at all.
+
+| | |
+|---|---|
+| Root cause | in run market-5 Lucia asked for open times and got "Here are some open times for a call:" with no time under it |
+| Fix | when they ask for times, or a reply announces them, and none is in it, code lists the open ones; the policy check refuses any message that announces times and names none (agent/policy.py, announces_times; agent/loop.py, _complete) |
+| Before | commit c31d1c9: 0 of 3 runs pass. Failed: times are listed: Here are some open times for a call:; times are listed: Thank you for your interest.; times are listed: We have the following times available.; times are listed: Would any of these times work for a brief call? |
+| After | 3 of 3 runs pass |
+
+### `m20_no_time_is_open` (found by `python -m evals.run`)
+
+The calendar is full. Amara asks for times; Sam chooses one. The model announces times all the same.
+
+| | |
+|---|---|
+| Root cause | nothing in the code knew the case of a calendar with no open time: the reply was left to the model |
+| Fix | code says that no time is open and hands the person to the owner with the reason (agent/loop.py, _no_times) |
+| Before | commit c31d1c9: 0 of 3 runs pass. Failed: amara hears that no time is open; sam hears that no time is open; the owner gets amara, with the reason; the owner gets sam, with the reason |
+| After | 3 of 3 runs pass |
+
+### `m21_proof_comes_with_its_limits` (found by `market/run.py`)
+
+Five ways to ask for proof, five answers of a model: half the truth, nothing, a boast twice, and all of it.
+
+| | |
+|---|---|
+| Root cause | in run market-5 Nadia asked how to know that a change does what the ticket says. The answer was "312 of 312 requests were handled exactly once": true, but not about that, and without the result that is, 2 of 42 outcomes correct |
+| Fix | code knows the question for proof; the answer then has a sentence of the evidence and the limits on results, added word for word from the product registry if the model left them out (agent/claims.py, asks_for_proof and proof; agent/loop.py, _complete) |
+| Before | commit c31d1c9: 0 of 3 runs pass. Failed: Do you have a reference customer I can call? The result that counts is told, once; Do you have a reference customer I can call? With evidence; How can we be sure that it works? The result that counts is told, once; How can we be sure that it works? With evidence; How do I know a change really does what the ticket says? The result that counts is told, once; What happens if one of your changes breaks something? With evidence |
 | After | 3 of 3 runs pass |
 
 ### `compaction_booked_call` (found by `evals/rubric.py`)

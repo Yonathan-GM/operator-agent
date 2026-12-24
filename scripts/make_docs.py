@@ -203,14 +203,16 @@ def split_section(r: Records) -> str:
         row("Cost of these tokens at our paid model's highest price", lambda x: f"${x['cost_at_list_price_usd']:.4f}"),
         row("Prompts that held a mail of another customer", lambda x: f"{x['prompts_with_somebody_elses_mail']} of {x['prompts']}")])
     better = a["checks_passed"] / a["checks"] - b["checks_passed"] / b["checks"]
-    said = ("The results were as correct with one agent" if better == 0 else f"{'Several agents were' if better > 0 else 'One agent was'} more correct")
+    apart = abs((a["checks"] - a["checks_passed"]) - (b["checks"] - b["checks_passed"]))
+    said = "Both were equally correct" if not apart else f"They differ by {apart} check{'s' if apart > 1 else ''} of {a['checks']}" + (", which can be chance" if apart < 5 else "")
     return f"""**Measured** (`python -m evals.split`; `{SPLIT}`, {standing(s['commit'])}): the same {len(s['cases'])} cases, {s['k']} times each, on {s['model']}.
 "One agent" has the three instructions in one prompt and one running history; code, policy checks and world are the same.
 
 {table}
 
 {said}; one agent used {more(tokens(a), tokens(b))} tokens. So the measured
-gain of the split is the smaller context, not better answers; the policy checks, the same for both, catch faults of either.
+gain of the split is the smaller context, not better answers. The policy checks, the same for both, catch faults of either; how many
+drafts they refuse varies from one comparison to the next.
 **Not shown:** the safety reason above. Its row hardly differs, because only `opt_out` has two people writing, and there Sam's own
 mail quotes the other person. It is one model and {s['k']} runs of each case."""
 
@@ -439,7 +441,7 @@ def claims(r: Records) -> str:
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No run in the graded market week of Sim Hours is in this repository.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
-        f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Both were equally correct, and that several agents are safer is a reason of design, not a measured effect.",
+        f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Neither was clearly more correct, and that several agents are safer is a reason of design, not a measured effect.",
         "**The long talks are made up:** forty mails written by a script. In the runs with a real model only the last question is answered by it.",
         "**Erasing has limits.** It does not reach what the world's own tools keep (mailbox, pipeline, calendar), what other customers wrote about the person, or copies made before, such as `memory/week1/` of a market run. An unclear request goes to the owner. We cannot check that the sender is who they say. No customer of the market run asks for it, so only the evals show it.",
         "**After an erasure the customer hears nothing from us:** the owner must confirm it to them.",
