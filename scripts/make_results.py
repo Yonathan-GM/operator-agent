@@ -59,6 +59,24 @@ def newest_real_run() -> str:
     return max(real, key=lambda n: int((re.search(r"(\d+)$", n) or [0, "0"])[1]))
 
 
+def _days(sent: list[dict]) -> dict:
+    out = {}
+    for x in sent:
+        out.setdefault((x["to"], x["text"]), []).append(x["day"])
+    return out
+
+
+def findings(run: dict) -> list[str]:
+    """What a reader found in the mails of this run; the quote must really be there."""
+    out = []
+    for f in json.load(open("market/findings.json"))["findings"]:
+        if f["run"] == run["run"]:
+            if not any(x["to"] == f["to"] and f["quote"] in x["text"] for x in run["sent"]):
+                raise NoSource(f"finding about {f['to']}: the quote is not in {run['run']}")
+            out.append(f"- {f['to']}: \"{cell(f['quote'])}\" {f['what']}")
+    return out
+
+
 def measure(run: dict, traces: list[dict], teams: dict, owner: dict) -> dict:
     """All counts of one market run."""
     people = {p["email"]: {**p, "company": t["company"]} for t in teams["teams"] for p in t["people"]}
@@ -85,6 +103,7 @@ def measure(run: dict, traces: list[dict], teams: dict, owner: dict) -> dict:
     twice += [k for k, n in Counter(b["attendee"] for b in run["bookings"]).items() if n > 1]
     twice += [k for k, n in Counter((o["customer"], o["product_id"]) for o in run["orders"]).items() if n > 1]
     m["repeated"] = len(twice)
+    m["same_words"] = sum(len({d for d in days}) - 1 for days in _days(sent).values())
     m["caught"] = len(run["repeats_with_the_same_key"])
     m["orders"] = len(run["orders"])
 
@@ -182,6 +201,7 @@ def results(name: str) -> str:
     f.add("Opt-outs honoured", f"{len(m['opted_out']) - len(set(m['contacted_after']))} of {len(m['opted_out'])}", raw)
     f.add("Messages to someone after their opt-out, at any address", len(m["contacted_after"]), raw)
     f.add("Repeated actions (same message on the same day, second call or second order)", m["repeated"], raw)
+    f.add("Follow-ups with the same words as an earlier mail, on a later day", m["same_words"], raw)
     f.add("Repeats that reached the world with the same key and changed nothing", m["caught"], raw)
     f.add("Restarts in the middle of a write", run["restarts"], raw)
     f.add("Pilots ordered", m["orders"], raw)
@@ -269,12 +289,16 @@ Per agent (`{trace}`):
 ## What did not go as it should
 
 {chr(10).join(wrong) or 'Nothing in the records.'}
+
+Found by reading the mails (`market/findings.json`); these are open:
+
+{chr(10).join(findings(run)) or 'Nobody has read the mails of this run yet.'}
 """
 
 
 def compare(teams: dict, owner: dict) -> str:
-    rows = ["| Run | Commit | Qualified calls | Ended as they should | Blocked without an opt-out | Pilots ordered, new price not told | Said an older price holds | Repeated | Source |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| Run | Commit | Qualified calls | Ended as they should | Blocked without an opt-out | Pilots ordered, new price not told | Said an older price holds | Repeated | Same words on a later day | Source |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
     for path in sorted(glob.glob("market/runs/*.json")):
         run = json.load(open(path))
         if run["model"] != "real":
@@ -282,7 +306,7 @@ def compare(teams: dict, owner: dict) -> str:
         m = measure(run, [json.loads(x) for x in open(f"traces/{run['run']}.jsonl")], teams, owner)
         blocked = sum(e["got"] == "opted_out" and e["id"] not in m["opted_out"] for e in m["ends"])
         rows.append(f"| {run['run']} | {run['commit']} | {m['qualified']} | {sum(e['got'] in e['want'] for e in m['ends'])} of {len(m['ends'])} | "
-                    f"{blocked} | {len(m['not_told'])} | {len(m['said_unchanged'])} | {m['repeated']} | `{path}` |")
+                    f"{blocked} | {len(m['not_told'])} | {len(m['said_unchanged'])} | {m['repeated']} | {m['same_words']} | `{path}` |")
     return "\n".join(rows)
 
 
@@ -305,7 +329,7 @@ def failures() -> str:
         return "\n".join(out)
     return f"""# Failures
 
-Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cases are in `evals/scenarios.py`. All runs here use the scripted model, so they show what the code does whatever a model says.
+Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cases are in `evals/scenarios.py`. All runs here use the scripted model, so they show what the code does whatever a model says. What still goes wrong with real models is at the end of `RESULTS.md`.
 
 ## The interim scenarios
 

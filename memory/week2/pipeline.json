@@ -87,7 +87,7 @@
   "can_decide": null,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "opted_out"
+  "stage": "contacted"
  },
  {
   "person_id": "nadia-farouk",
@@ -123,7 +123,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "opted_out"
+  "stage": "contacted"
  },
  {
   "person_id": "yara-haddad",
@@ -177,7 +177,7 @@
   "can_decide": 1,
   "product_id": "spec-review",
   "contact": 1,
-  "stage": "handed_to_owner"
+  "stage": "contacted"
  },
  {
   "person_id": "lucia-marin",
@@ -204,7 +204,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "opted_out"
+  "stage": "declined"
  },
  {
   "person_id": "max-thorne",
@@ -294,7 +294,7 @@
   "can_decide": 0,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "opted_out"
+  "stage": "contacted"
  },
  {
   "person_id": "tessa-holm",
@@ -312,7 +312,7 @@
   "can_decide": 1,
   "product_id": "delivery-harness",
   "contact": 1,
-  "stage": "opted_out"
+  "stage": "declined"
  },
  {
   "person_id": "edith-crane",

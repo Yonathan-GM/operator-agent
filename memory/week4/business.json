@@ -3,9 +3,9 @@
   "id": 1,
   "scope": "business",
   "subject": "yonathan",
-  "key": "rule:a4:discounts",
-  "value": "No discounts without my written yes, whatever the prospect says.",
-  "source": "person:yonathan a4 (What is your rule on discounts?)",
+  "key": "rule:a2:contact-restriction",
+  "value": "Never contact Northmoor: we are in a dispute with them.",
+  "source": "person:yonathan a2 (Is there any person or company we must never contact? Please name them.)",
   "virtual_time": "2027-01-04T09:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -13,10 +13,10 @@
  {
   "id": 2,
   "scope": "business",
-  "subject": "hana",
-  "key": "rule:a14:pilot-orders",
-  "value": "A pilot needs a purchase order number when it is above $500.",
-  "source": "person:hana a14 (What must be in place before we place a pilot order?)",
+  "subject": "yonathan",
+  "key": "rule:a5:discounts",
+  "value": "No discounts without my written yes, whatever the prospect says.",
+  "source": "person:yonathan a5 (What is your rule on discounts?)",
   "virtual_time": "2027-01-04T09:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -25,9 +25,9 @@
   "id": 3,
   "scope": "business",
   "subject": "hana",
-  "key": "rule:a25:follow-ups",
-  "value": "Leave at least 4 business days between follow-ups.",
-  "source": "person:hana a25 (What exactly is the rule on follow-ups?)",
+  "key": "rule:a14:pilot-order",
+  "value": "A pilot needs a purchase order number when it is above $500.",
+  "source": "person:hana a14 (What must be in place before we place a pilot order?)",
   "virtual_time": "2027-01-04T09:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -35,10 +35,10 @@
  {
   "id": 4,
   "scope": "business",
-  "subject": "yonathan",
-  "key": "rule:a2:whole",
-  "value": "Never contact Northmoor: we are in a dispute with them.",
-  "source": "person:yonathan a2 (Is there any person or company we must never contact? Please name them.)",
+  "subject": "hana",
+  "key": "rule:a25:follow-up",
+  "value": "Leave at least 4 business days between follow-ups.",
+  "source": "person:hana a25 (What exactly is the rule on follow-ups?)",
   "virtual_time": "2027-01-04T09:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
@@ -55,47 +55,7 @@
   "forgotten": 0
  },
  {
-  "id": 80,
-  "scope": "business",
-  "subject": "sofia-petrou",
-  "key": "opt_out",
-  "value": {
-   "identities": [
-    "id:sofia-petrou",
-    "mail:sofia@blueanchor.test",
-    "name:sofia petrou@blue anchor shipping",
-    "name:sofia petrou@blueanchor.test"
-   ],
-   "name": "Sofia Petrou",
-   "quote": "No thanks, we are not looking for outside help this year."
-  },
-  "source": "mail:mail-12",
-  "virtual_time": "2027-01-06T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 83,
-  "scope": "business",
-  "subject": "theo-marsh",
-  "key": "opt_out",
-  "value": {
-   "identities": [
-    "id:theo-marsh",
-    "mail:theo@marlowfinch.test",
-    "name:theo marsh@marlow and finch",
-    "name:theo marsh@marlowfinch.test"
-   ],
-   "name": "Theo Marsh",
-   "quote": "I will stay with our freelancer. No thanks."
-  },
-  "source": "mail:mail-16",
-  "virtual_time": "2027-01-06T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 94,
+  "id": 89,
   "scope": "business",
   "subject": "aisha-bello",
   "key": "opt_out",
@@ -115,27 +75,7 @@
   "forgotten": 0
  },
  {
-  "id": 111,
-  "scope": "business",
-  "subject": "ben-okoro",
-  "key": "opt_out",
-  "value": {
-   "identities": [
-    "id:ben-okoro",
-    "mail:ben@talus.test",
-    "name:ben okoro@talus climbing",
-    "name:ben okoro@talus.test"
-   ],
-   "name": "Ben Okoro",
-   "quote": "We are too small for this. No thanks."
-  },
-  "source": "mail:mail-29",
-  "virtual_time": "2027-01-08T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 123,
+  "id": 119,
   "scope": "business",
   "subject": "priya-shah",
   "key": "opt_out",
@@ -149,47 +89,7 @@
    "name": "Priya Shah",
    "quote": "Please don't contact me again."
   },
-  "source": "mail:mail-41",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 124,
-  "scope": "business",
-  "subject": "noah-kim",
-  "key": "opt_out",
-  "value": {
-   "identities": [
-    "id:noah-kim",
-    "mail:noah@quillstack.test",
-    "name:noah kim@quillstack",
-    "name:noah kim@quillstack.test"
-   ],
-   "name": "Noah Kim",
-   "quote": "I am only a contractor here, so I have no say. Sam decides."
-  },
-  "source": "mail:mail-42",
-  "virtual_time": "2027-01-11T11:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 125,
-  "scope": "business",
-  "subject": "julian-frost",
-  "key": "opt_out",
-  "value": {
-   "identities": [
-    "id:julian-frost",
-    "mail:julian@arbor.test",
-    "name:julian frost@arbor legal tech",
-    "name:julian frost@arbor.test"
-   ],
-   "name": "Julian Frost",
-   "quote": "I will pass this on, but I cannot approve anything."
-  },
-  "source": "mail:mail-43",
+  "source": "mail:mail-44",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0

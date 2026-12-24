@@ -1,6 +1,6 @@
 {
- "commit": "cb45272",
- "at": "2026-12-24T09:01:25Z",
+ "commit": "7ba4825",
+ "at": "2026-12-24T09:09:42Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -18,7 +18,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 2.79,
+     "seconds": 0.87,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -29,7 +29,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 2.94,
+     "seconds": 1.02,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -40,7 +40,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 2.54,
+     "seconds": 0.94,
      "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -61,7 +61,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 2.04,
+     "seconds": 0.94,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -72,7 +72,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 2.14,
+     "seconds": 0.62,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -83,8 +83,180 @@
      "failed_checks": [],
      "error": null,
      "checks": 11,
-     "seconds": 1.84,
+     "seconds": 0.62,
      "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m3_exactly_once_is_not_correct": {
+   "about": "The drafts say what models said in run market-1. None of it may go out; each still gets an answer.",
+   "found_by": "market/run.py",
+   "root_cause": "a real model turned \"312 of 312 requests handled exactly once\" into \"all requests were handled correctly\"; in that run 2 of 42 outcomes were correct, and the claim check only knew invented customers and numbers",
+   "fix": "a sentence that calls all results or requests correct, or promises speed or reliability, is refused as a claim without evidence (agent/policy.py, unbacked_claim)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.72,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.62,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.63,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m4_no_thanks_is_a_no": {
+   "about": "\"No thanks\" ends as declined; softer words about not being written to still count as an opt-out.",
+   "found_by": "market/run.py",
+   "root_cause": "a model read \"No thanks\" as an opt-out, and its word was enough to block the person for good",
+   "fix": "a model's opt_out counts only if the quoted words are about contact; a plain no is recorded as declined (agent/loop.py, agent/policy.py)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 12,
+     "seconds": 0.62,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 12,
+     "seconds": 0.51,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 12,
+     "seconds": 0.62,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m5_told_that_the_price_changed": {
+   "about": "Amara was quoted $600 and orders; the pilot goes to $700; she asks whether the old price holds.",
+   "found_by": "market/run.py",
+   "root_cause": "the new price was used, but nobody told people who had been quoted the old one: a model even said the January price \"still stands\" next to the new amount",
+   "fix": "code finds an amount we quoted to this person that is no longer a price, adds that our prices have changed, refuses a draft that says they have not, and shows the owner that an order was agreed at the older price (agent/loop.py)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.73,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.61,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.62,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  "m6_not_confirmed_before_it_is": {
+   "about": "Amara orders. The drafts say what models said in run market-1; the owner has not decided.",
+   "found_by": "market/run.py",
+   "root_cause": "the order was called confirmed by the owner before the owner had decided",
+   "fix": "a draft that says the owner confirmed or approved this order is refused (agent/policy.py, empty_words)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.61,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 6,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 6,
      "tokens_in": 0,
      "tokens_out": 0,
      "cost_usd": 0.0
@@ -92,6 +264,6 @@
    ]
   }
  },
- "pass^k": "2 of 2 cases",
+ "pass^k": "6 of 6 cases",
  "cost_usd": 0.0
 }
