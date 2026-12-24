@@ -10,7 +10,7 @@ import re
 import subprocess
 import sys
 
-DOCS = ["CLAIMS.md", "OFFER.md", "AUTONOMY.md", "RESULTS.md", "FAILURES.md"]
+DOCS = ["CLAIMS.md", "OFFER.md", "AUTONOMY.md", "RESULTS.md", "FAILURES.md", "README.md", "ARCHITECTURE.md", "CONTEXT.md", "RULES.md"]
 _SPAN = re.compile(r"`([^`\n]+)`|\]\(([^)\s]+)\)")
 _PATH = re.compile(r"^[\w.*{}-]+(/[\w.*{}@-]+)*/?$")
 _ENDING = re.compile(r"\.(md|json|jsonl|py|pdf|yaml|toml|txt)$")

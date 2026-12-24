@@ -1,0 +1,52 @@
+# Operator agent
+
+Written by `scripts/make_docs.py` from records; do not edit.
+
+An agent system that sells two services by mail for its owner, Yonathan. The goal: 6 qualified calls booked in 4 weeks. It finds
+teams, writes to them, answers their replies, books calls and places pilot orders. The owner approves what must not
+happen alone. All mail stays in a sandbox: every address ends in `.test`.
+
+It runs behind a front door with the operator contract v1 (`docs/operator-contract-v1.pdf`): describe, start_session,
+deliver, status, stop.
+
+## Where it stands
+
+| | | Record |
+|---|---|---|
+| Market run | market-4, 28 simulated days, real models; commit 4785d1e, same code as now | `market/runs/market-4.json` |
+| Qualified calls booked | 12 (goal: 6 qualified calls booked in 4 weeks) | `market/runs/market-4.json` |
+| People who ended where they should | 40 of 40 | `market/runs/market-4.json` |
+| Pilots ordered | 3 | `market/runs/market-4.json` |
+| Evals, scripted model, 3 times each | 46 of 46 pass; commit 4785d1e, same code as now | `evals/results/scripted.json` |
+
+The market is our own simulation: its prospects are scripts. What is not proven is in `CLAIMS.md`.
+
+## Run it
+
+```
+uv sync                                              # Python 3.11 or newer
+cp .env.example .env                                 # then fill in the keys
+.venv/bin/python -m frontdoor                        # the front door, with the relay if its key is set
+.venv/bin/python -m evals.run --k 3 --results work/check   # evals, scripted model, no key needed
+.venv/bin/python -m market.run --name dry --model scripted --out work/dry   # four simulated weeks
+make check                                           # everything that must hold before a commit
+```
+
+`MODEL_PROFILE=graded` asks a paid model first, at most $1 a run. Without it only free models are used.
+
+## Where to read
+
+| File | What it answers |
+|---|---|
+| `ARCHITECTURE.md` | Which parts there are, and why |
+| `CONTEXT.md` | What each agent sees, measured |
+| `OFFER.md` | What we sell and may say about it |
+| `RULES.md` | The owner's rules and what enforces each |
+| `AUTONOMY.md` | What it does alone, with trace ids |
+| `RESULTS.md` | What came out, and what it cost |
+| `FAILURES.md` | What broke, before and after each fix |
+| `CLAIMS.md` | What we claim, the known gaps, a note to the owner |
+| `DECISIONS.md` | What we decided, and what proved wrong |
+
+Code: `agent/` (the agents and the policy check), `frontdoor/` (the contract), `registries/` (owner, products, agents,
+models), `market/` (the simulated market), `evals/`, `scripts/`, `sim/` (the Sim Hours world and scenarios).

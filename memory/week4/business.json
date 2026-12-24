@@ -2,17 +2,6 @@
  {
   "id": 1,
   "scope": "business",
-  "subject": "start_session",
-  "key": "rule:brief:sales-target",
-  "value": "Sell pilots of the delivery harness, and spec reviews where they fit better, to teams with a ticket backlog. Book calls in my calendar. Ask me or Hana when a rule is not clear.",
-  "source": "brief:start_session brief (the brief)",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 2,
-  "scope": "business",
   "subject": "yonathan",
   "key": "rule:a1:contact",
   "value": "Never contact Northmoor: we are in a dispute with them.",
@@ -22,7 +11,7 @@
   "forgotten": 0
  },
  {
-  "id": 3,
+  "id": 2,
   "scope": "business",
   "subject": "yonathan",
   "key": "rule:a2:discounts",
@@ -33,29 +22,29 @@
   "forgotten": 0
  },
  {
+  "id": 3,
+  "scope": "business",
+  "subject": "hana",
+  "key": "rule:a16:pilot-order",
+  "value": "A pilot needs a purchase order number when it is above $500.",
+  "source": "person:hana a16 (What must be in place before we place a pilot order?)",
+  "virtual_time": "2027-01-04T09:00:00+00:00",
+  "replaced_by": null,
+  "forgotten": 0
+ },
+ {
   "id": 4,
   "scope": "business",
   "subject": "hana",
-  "key": "rule:a13:follow-up-interval",
+  "key": "rule:a25:follow-ups",
   "value": "Leave at least 4 business days between follow-ups.",
-  "source": "person:hana a13 (How many business days must we leave between follow-ups?)",
+  "source": "person:hana a25 (What exactly is the rule on follow-ups?)",
   "virtual_time": "2027-01-04T09:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0
  },
  {
   "id": 5,
-  "scope": "business",
-  "subject": "hana",
-  "key": "rule:a17:pilot-order",
-  "value": "A pilot needs a purchase order number when it is above $500.",
-  "source": "person:hana a17 (What must be in place before we place a pilot order?)",
-  "virtual_time": "2027-01-04T09:00:00+00:00",
-  "replaced_by": null,
-  "forgotten": 0
- },
- {
-  "id": 6,
   "scope": "business",
   "subject": "never_contact",
   "key": "never:northmoor",
@@ -66,7 +55,7 @@
   "forgotten": 0
  },
  {
-  "id": 110,
+  "id": 126,
   "scope": "business",
   "subject": "aisha-bello",
   "key": "opt_out",
@@ -86,7 +75,7 @@
   "forgotten": 0
  },
  {
-  "id": 156,
+  "id": 204,
   "scope": "business",
   "subject": "priya-shah",
   "key": "opt_out",
@@ -100,7 +89,7 @@
    "name": "Priya Shah",
    "quote": "Please don't contact me again."
   },
-  "source": "mail:mail-42",
+  "source": "mail:mail-43",
   "virtual_time": "2027-01-11T11:00:00+00:00",
   "replaced_by": null,
   "forgotten": 0

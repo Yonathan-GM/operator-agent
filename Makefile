@@ -18,6 +18,7 @@ traces:
 	@$(PY) -m scripts.check_traces
 results:
 	@$(PY) -m scripts.make_results
+	@$(PY) -m scripts.make_docs
 claims: results
 	@$(PY) -m scripts.check_claims
 # All tests, in four processes that share nothing.

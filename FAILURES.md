@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 4a880bf, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 4a880bf, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 4785d1e, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 4785d1e, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +68,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 4a880bf, same code as now.
+- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 4785d1e, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -234,4 +234,15 @@ The model answers every mail with the pitch.
 | Root cause | in run market-3 Max asked "Is this an automated mail? Who am I talking to?" and the answer was our pitch, which he had read; others got it as the answer to their question too |
 | Fix | a reply that is nothing but the pitch they have read is refused, and the plain reply by code says that an automated agent writes (agent/claims.py, only_the_pitch; agent/loop.py, _second_try) |
 | Before | commit 44c8643: 0 of 3 runs pass. Failed: it does not repeat the pitch; it says that an automated agent writes |
+| After | 3 of 3 runs pass |
+
+### `m16_only_what_they_said` (found by `market/run.py`)
+
+The model says that she asked for something, and agreed to something, that she did not.
+
+| | |
+|---|---|
+| Root cause | in run market-3 a draft told Rita "you need to discuss the purchase order requirement with Tomasz"; she had said that a pilot needs a purchase order, and asked us to talk to Tomasz. The looser claim check let it pass |
+| Fix | memory keeps each mail of theirs word for word; what we say they asked for or agreed to must stand in one sentence of it, or in an agreement code read there (agent/quoted.py); a note to the owner carries their own words |
+| Before | commit f8bddac: 0 of 3 runs pass. Failed: answered without: As agreed, the owner will confirm the pilot.; answered without: I understand you need to discuss the purchase order requirement with Tomasz.; answered without: Thank you for your order.; memory has her words, with the mail as source; the owner reads her words |
 | After | 3 of 3 runs pass |

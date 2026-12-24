@@ -14,9 +14,9 @@
   "approval_id": "ap-3"
  },
  {
-  "key": "order:amara-osei:delivery-harness",
+  "key": "order:tomasz-wolak:delivery-harness",
   "type": "submit_order",
-  "person_id": "amara-osei",
+  "person_id": "tomasz-wolak",
   "state": "retry",
   "approval_id": null
  },

@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from agent.registry import new_amounts
 from market.prospects import Prospect, times_in
 from scripts import check_claims, check_schemas, check_traces, make_results
@@ -59,3 +61,20 @@ def test_a_figure_needs_a_source(tmp_path):
     for value, source in ((3, []), (3, ["no/such/file"]), (None, ["Makefile"])):
         with pytest.raises(make_results.NoSource):
             f.add("x", value, *source)
+
+
+def test_the_documents_are_what_the_records_say():
+    """README, ARCHITECTURE, CONTEXT, OFFER, RULES, AUTONOMY and CLAIMS are not edited by hand."""
+    from scripts import make_docs
+    r = make_docs.Records()
+    for name, write in make_docs.WRITERS.items():
+        assert open(name).read() == write(r), f"{name}: run python -m scripts.make_docs"
+
+
+def test_a_document_cannot_name_what_is_not_there():
+    from scripts import make_docs
+    r = make_docs.Records()
+    with pytest.raises(make_docs.NoSource):
+        r.passed("a_case_nobody_wrote")
+    with pytest.raises(make_docs.NoSource):
+        make_docs.code("agent/policy.py", "a_function_nobody_wrote")

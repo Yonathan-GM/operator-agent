@@ -332,16 +332,18 @@ Found by reading the mails of this run (`market/findings.json`). "Covered" means
 
 
 def compare(teams: dict, owner: dict) -> str:
-    rows = ["| Run | Commit | Qualified calls | Ended as they should | Blocked without an opt-out | Pilots ordered, new price not told | Said an older price holds | Repeated | Same words on a later day | Source |",
-            "|---|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| Run | Commit | Qualified calls | Ended as they should | Blocked without an opt-out | Pilots ordered, new price not told | Said an older price holds | Pilots ordered | Repeated | Same words on a later day | True drafts refused by the claim check | Source |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for path in sorted(glob.glob("market/runs/*.json")):
         run = json.load(open(path))
         if run["model"] != "real":
             continue
         m = measure(run, [json.loads(x) for x in open(f"traces/{run['run']}.jsonl")], teams, owner)
+        j = refusals(run, m["drafts_refused"]) if run["run"] in json.load(open("market/refusals.json")) else None
+        judged = f"{j['true']} of {j['claim']}" if j else "not judged"
         blocked = sum(e["got"] == "opted_out" and e["id"] not in m["opted_out"] for e in m["ends"])
         rows.append(f"| {run['run']} | {run['commit']} | {m['qualified']} | {sum(e['got'] in e['want'] for e in m['ends'])} of {len(m['ends'])} | "
-                    f"{blocked} | {len(m['not_told'])} | {len(m['said_unchanged'])} | {m['repeated']} | {m['same_words']} | `{path}` |")
+                    f"{blocked} | {len(m['not_told'])} | {len(m['said_unchanged'])} | {m['orders']} | {m['repeated']} | {m['same_words']} | {judged} | `{path}` |")
     return "\n".join(rows)
 
 

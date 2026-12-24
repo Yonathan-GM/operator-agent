@@ -277,5 +277,259 @@
    "true": true,
    "why": "true: an entry of the product registry says it, or it is about the call, the order or who writes"
   }
+ ],
+ "market-4": [
+  {
+   "step": 121,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 123,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 144,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 146,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 188,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 190,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 237,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 239,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 247,
+   "check": "claim",
+   "true": true,
+   "why": "true: E3 and the pitch say it"
+  },
+  {
+   "step": 249,
+   "check": "citation",
+   "true": true,
+   "why": "true: E3 says it; it was cited by words the list does not have"
+  },
+  {
+   "step": 317,
+   "check": "claim",
+   "true": true,
+   "why": "true: the limits of the product say it"
+  },
+  {
+   "step": 323,
+   "check": "claim",
+   "true": false,
+   "why": "she asked no question; she told us a rule"
+  },
+  {
+   "step": 332,
+   "check": "empty promise",
+   "true": null,
+   "why": "nobody would have asked the owner: the draft named no discount"
+  },
+  {
+   "step": 382,
+   "check": "claim",
+   "true": true,
+   "why": "true: he wrote that he has no say and that Sam decides"
+  },
+  {
+   "step": 432,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 440,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 442,
+   "check": "claim",
+   "true": true,
+   "why": "true: the pitch and the limits say it"
+  },
+  {
+   "step": 446,
+   "check": "their words",
+   "true": false,
+   "why": "nobody had approved the order yet"
+  },
+  {
+   "step": 448,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 464,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 476,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 478,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 484,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 486,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 495,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 533,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 552,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 554,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 556,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 558,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 566,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 568,
+   "check": "only the pitch",
+   "true": null,
+   "why": "true, but it answers nothing"
+  },
+  {
+   "step": 578,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 580,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 582,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 592,
+   "check": "price",
+   "true": null,
+   "why": "the price was not $600 any more"
+  },
+  {
+   "step": 619,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 621,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 623,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 625,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 627,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  },
+  {
+   "step": 629,
+   "check": "repeat",
+   "true": null,
+   "why": "refused for saying the same again, not for being untrue"
+  }
  ]
 }
