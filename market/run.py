@@ -191,8 +191,6 @@ async def main() -> int:
     if args.model == "real":
         from frontdoor.__main__ import _load_dotenv
         _load_dotenv()
-        if os.environ.get("MODEL_PROFILE") == "graded":
-            sys.exit("MODEL_PROFILE=graded allows paid models; this run is for the free chain")
     traces, runs = os.path.join(args.out, "traces"), os.path.join(args.out, "market", "runs")
     if os.path.exists(os.path.join(traces, f"{args.name}.jsonl")):
         sys.exit(f"{args.name} has traces already: choose another --name, evidence is not overwritten")
@@ -215,7 +213,7 @@ async def main() -> int:
         left = [{"event_id": e["event_id"], "kind": e["kind"], "state": e["state"], "result": e["result"]}
                 for e in rig.tools.store.unfinished_events(args.name)]
         await rig.tools.close()
-        record = {"run": args.name, "model": args.model, "commit": tracing.COMMIT, "days": 7 * args.weeks, "real_seconds": round(time.time() - started),
+        record = {"run": args.name, "model": args.model, "profile": os.environ.get("MODEL_PROFILE") or "free", "commit": tracing.COMMIT, "days": 7 * args.weeks, "real_seconds": round(time.time() - started),
                   **world.dump(), "received": market.received, "events": [{k: e[k] for k in ("event_id", "kind", "day")} for e in market.events],
                   "faults": market.faults, "restarts": rig.restarts, "failed_events": rig.failed, "unfinished_events": left,
                   "stop": stopped, "facts_told": {p.id: p.told for p in market.people.values() if p.told},

@@ -133,9 +133,23 @@ def measure(run: dict, traces: list[dict], teams: dict, owner: dict) -> dict:
     m["facts_there"] = sum(len(p["reveals"]) for p in people.values() if p["id"] in wrote)
     m["facts_told"] = sum(len(v) for v in run["facts_told"].values())
 
+    # Mails of theirs after which nothing went to them until they wrote again. A no answer is right after an opt-out.
+    m["unanswered"], m["wanted_answer"] = [], 0
+    for i, mail in enumerate(run["received"]):
+        if opts_out(mail["text"]):
+            continue
+        m["wanted_answer"] += 1
+        following = next((x["sent_before"] for x in run["received"][i + 1:] if x["from"] == mail["from"]), len(sent))
+        if not any(x["to"] == mail["from"] and x["key"].split(":")[0] not in ("message", "order-status") for x in sent[mail["sent_before"]:following]):
+            m["unanswered"].append(f"{mail['from']} (day {mail['day']})")
+    m["drafts_refused"] = [t for t in traces if t["action"]["type"] == "draft" and t["outcome"] == "refused"]
+
     calls = [t for t in traces if t["action"]["type"] == "model_answer"]
+    paid = lambda t: t.get("paid", t["cost_usd"] > 0)  # noqa: E731  (traces before market-3 had no paid lane in them)
+    m["pay"] = {name: [sum(paid(t) == p for t in calls), sum(paid(t) == p and t["outcome"] == "done" for t in calls), sum(t["cost_usd"] for t in calls if paid(t) == p)]
+                for name, p in (("paid", True), ("free", False))}
     m["model_calls"], m["model_failed"] = len(calls), sum(t["outcome"] == "failed" for t in calls)
-    m["by_model"] = Counter(t["model"] for t in calls if t["outcome"] == "done")
+    m["by_model"] = Counter(t["model"] + (" (paid)" if paid(t) else " (free)") for t in calls if t["outcome"] == "done")
     m["errors"] = Counter(re.sub(r"[\d.]+", "N", t["reason"])[:70] for t in calls if t["outcome"] == "failed")
 
     return m
@@ -215,6 +229,7 @@ def results(name: str) -> str:
     found = rules_found(m["rules"], week4)
     f.add("Hidden rules of the owner found", f"{len(found)} of {len(m['rules'])}", week4, "market/owner.json")
     f.add("Hidden facts people told us because we asked well", f"{m['facts_told']} of {m['facts_there']} (of people who wrote back)", raw, "market/teams.json")
+    f.add("Mails that got no answer from us (opt-outs left out)", f"{len(m['unanswered'])} of {m['wanted_answer']}" + (f": {', '.join(m['unanswered'])}" if m["unanswered"] else ""), raw)
     right = [e for e in m["ends"] if e["got"] in e["want"]]
     compared = compare(teams, owner)
     f.add("People who ended where they should", f"{len(right)} of {len(m['ends'])}", raw, "market/teams.json")
@@ -227,6 +242,8 @@ def results(name: str) -> str:
         raise NoSource("cost per day and per agent do not add up to the same total")
     notes = Counter(t["price_note"] for t in traces if t["action"]["type"] == "model_answer")
     f.add("Model calls", f"{m['model_calls']}, of which {m['model_failed']} gave no usable answer", trace)
+    for name, (n, good, usd) in m["pay"].items():
+        f.add(f"{name.capitalize()} calls / usable answers / cost", f"{n} / {good} / ${usd:.4f}", trace)
     for model, n in m["by_model"].most_common():
         f.add(f"Usable answers from {cell(model)}", n, trace)
     for note, n in notes.items():

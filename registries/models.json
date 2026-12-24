@@ -1,5 +1,5 @@
 {
-  "_note": "One lane = one model with its own limits. null = unknown, with the reason in limits_source. Free lanes are always asked first. A paid lane is asked only with MODEL_PROFILE=graded and when no free lane can answer; usd_per_million_tokens is the most we pay (sent to OpenRouter as max_price), and paid_usd_per_run is the hard cap of one run.",
+  "_note": "One lane = one model with its own limits. null = unknown, with the reason in limits_source. A paid lane is asked only with MODEL_PROFILE=graded, and then first; the free lanes take over after a 402, a 429, a timeout or the cap. usd_per_million_tokens is the most we pay (sent to OpenRouter as max_price), and paid_usd_per_run is the hard cap of one run.",
   "paid_usd_per_run": 1.0,
   "lanes": {
     "gpt-oss-120b": {

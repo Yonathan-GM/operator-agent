@@ -1,9 +1,9 @@
 """One JSON answer from a chain of models with small free limits.
 
 The lanes (provider + model + limits) are in registries/models.json; each agent's record names its
-chain: Groq 120b, Groq 20b, Gemini, then free OpenRouter models. A paid lane is the last fallback: only
-with MODEL_PROFILE=graded, only when no free lane can answer in time, and only while the run's cap
-(paid_usd_per_run) has room for the most the call can cost. A lane is used only if its minute and day limits have room, so calls spread by
+chain: Groq 120b, Groq 20b, Gemini, then free OpenRouter models. A paid lane is asked only
+with MODEL_PROFILE=graded, and then first, while the run's cap (paid_usd_per_run) has room for the most
+the call can cost; after a 402, a 429, a timeout or the cap the free chain takes over. A lane is used only if its minute and day limits have room, so calls spread by
 themselves; after a 402, a 429, an error or a timeout the next lane is asked and this one rests. What has been used is in one file for all processes, and
 Groq's own headers correct it. A short wait for a minute limit is waited out; if every lane is out,
 ModelFailed is raised and the caller defers the work. There is no guessed answer.
@@ -182,12 +182,12 @@ class Chain:
         chain = [lane for lane in m["chain"] if self._key(lane) and (self.lanes[lane]["free"] or graded)]
         size = sum(len(x["content"]) for x in messages) // 3 + len(json.dumps(schema)) // 4
         tries, partial, end, why = {}, None, time.monotonic() + self.patience, "no key is set"
+        skipped = ""
         while True:
-            left = [lane for lane in chain if tries.get(lane, 0) < 1 and self.lanes[lane]["free"]]
+            left = [lane for lane in chain if tries.get(lane, 0) < 1]
             waits = [(self.quota.wait(lane, size + m["max_tokens"]), i, lane) for i, lane in enumerate(left)]
-            if not waits or min(waits)[0] > max(0.0, end - time.monotonic()):  # no free lane can answer: a paid one?
-                paid = [lane for lane in chain if tries.get(lane, 0) < 1 and not self.lanes[lane]["free"]]
-                waits = [(self.quota.wait(lane, 0), i, lane) for i, lane in enumerate(paid)] or waits
+            # A paid lane that can answer now goes first; one that rests is not waited for while a free one can.
+            waits = [w for w in waits if not self.lanes[w[2]]["free"] and w[0] <= 0] or waits
             if not waits:
                 break
             wait, _i, lane = min(waits)
@@ -203,10 +203,10 @@ class Chain:
                 held = budget.hold(most, self.paid_cap) if budget else None
                 if held is None:
                     tries[lane] = 1
-                    why = f"{why}; {lane} is not asked: " + (
+                    skipped = f"; {lane} is not asked: " + (
                         f"the run's cap of ${self.paid_cap:g} for paid calls is reached" if budget else "no budget is given")
                     continue
-            call = {"model": f"{cfg['provider']}:{cfg['model']}", "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
+            call = {"model": f"{cfg['provider']}:{cfg['model']}", "lane": lane, "paid": not cfg["free"], "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
                     "price_note": "free tier" if cfg["free"] else "call failed: no cost reported", "error": None}
             answer, row = None, self.quota.start(lane, size + m["max_tokens"])
             tries[lane] = tries.get(lane, 0) + 1
@@ -251,7 +251,7 @@ class Chain:
         if partial:
             yield partial[0], None  # no new call: the best answer there was
             return
-        raise ModelFailed(why)
+        raise ModelFailed(why + skipped)
 
 
 def refusal(code: int, body: str, headers: dict) -> ModelFailed:

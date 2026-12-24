@@ -13,7 +13,7 @@ from .model import ModelFailed
 from .registry import PricesUnknown, render
 from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
 
-NO_MODEL = {"model": "none", "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
+NO_MODEL = {"model": "none", "lane": "none", "paid": False, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
             "price_note": "no model call"}
 NO_CONTEXT = {"sources": [], "tokens": 0}
 STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "declined", "dormant",
@@ -57,7 +57,7 @@ class Run:
 
     # ---- trace -----------------------------------------------------------------
     def trace(self, agent, action, tier, rule, reason, outcome, call=None, manifest=None):
-        c = {k: (call or NO_MODEL)[k] for k in NO_MODEL}
+        c = {**NO_MODEL, **{k: v for k, v in (call or {}).items() if k in NO_MODEL}}
         self.tracer.write(run_id=self.id, trigger=self.trigger, virtual_now=self.vtime, agent=agent,
                           agent_version=self.registry.agents.get(agent, {}).get("version", "-"),
                           context=manifest or NO_CONTEXT, **c, action=action, tier=tier, rule=rule,

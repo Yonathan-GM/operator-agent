@@ -75,5 +75,5 @@ Run `make check` and `scripts/rubric_audit.py`. Fix anything red before starting
 - One world MCP URL + operator_token from start_session (expires at expires_at); read tool names from its tools/list.
 - deliver: save the event durably BEFORE answering; answer "deferred" if work continues; never act twice on an event_id; return usage.
 - stop: no more world writes after it; the executor checks the stop flag before every world write.
-- Models: the free chain is primary: Groq gpt-oss-120b, then gpt-oss-20b, then Gemini Flash, then OpenRouter ":free" models (`registries/models.json`). Paid OpenRouter only with `MODEL_PROFILE=graded` (cost from its response, daily spend cap).
+- Models: with `MODEL_PROFILE=graded` (market week) paid OpenRouter gpt-oss-120b is asked first, hard cap $1 a run, and the free chain takes over on 402, 429, timeout or the cap. Without it the free chain is primary: Groq gpt-oss-120b, then gpt-oss-20b, then Gemini Flash, then OpenRouter ":free" models (`registries/models.json`). Paid OpenRouter only with `MODEL_PROFILE=graded` (cost from its response, daily spend cap).
 - Evidence files record the commit they ran on; if HEAD moved, the claim is unverified until re-run.

@@ -59,22 +59,24 @@ def test_order_and_no_paid_model_unless_graded(tmp_path, monkeypatch):
     state = State(str(tmp_path / "s.sqlite3"))
     c, asked = chain(tmp_path / "2", monkeypatch, {"*": 402, PAID: "ok"}, graded=True)
     call = ask(c, RunBudget(state, "r"))[-1][1]
-    assert asked[-1] == PAID and len(asked) == 7 and call["cost_usd"] == 0.001 and state.paid("r") == 0.001
+    assert asked == [PAID] and call["cost_usd"] == 0.001 and state.paid("r") == 0.001
 
 
-def test_a_free_model_that_works_comes_before_the_paid_one(tmp_path, monkeypatch):
-    c, asked = chain(tmp_path, monkeypatch, {"*": 402, "intellect-free": "ok"}, graded=True)
-    ask(c, RunBudget(State(str(tmp_path / "s.sqlite3")), "r"))
-    assert asked[-1] == "intellect-free" and PAID not in asked
+@pytest.mark.parametrize("fault", [402, 429, "day", "timeout"])
+def test_the_free_chain_takes_over_from_the_paid_model(tmp_path, monkeypatch, fault):
+    c, asked = chain(tmp_path, monkeypatch, {PAID: fault, "gpt-oss-120b": 429}, graded=True)
+    budget = RunBudget(State(str(tmp_path / "s.sqlite3")), "r")
+    calls = [call for _a, call in ask(c, budget)]
+    assert [(x["lane"], x["paid"]) for x in calls] == [(PAID, True), ("gpt-oss-120b", False), ("gpt-oss-20b", False)]
+    ask(c, budget)
+    assert asked == [PAID, "gpt-oss-120b", "gpt-oss-20b", "gpt-oss-20b"]  # both rest
 
 
-def test_paid_when_every_free_model_is_at_its_limit(tmp_path, monkeypatch):
+def test_the_free_chain_takes_over_at_the_cap(tmp_path, monkeypatch):
     c, asked = chain(tmp_path, monkeypatch, {}, graded=True)
-    for lane, cfg in c.lanes.items():
-        if cfg["free"]:
-            c.quota.down(lane, 600)
-    ask(c, RunBudget(State(str(tmp_path / "s.sqlite3")), "r"))
-    assert asked == [PAID]
+    state = State(str(tmp_path / "s.sqlite3"))
+    state.hold_paid("r", 0.9999, 1.0)
+    assert ask(c, RunBudget(state, "r"))[-1][0] and asked == ["gpt-oss-120b"]
 
 
 def test_the_cap_of_one_run_is_hard(tmp_path, monkeypatch):
