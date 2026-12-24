@@ -26,6 +26,8 @@ MAIL_CHARS = 5000  # more of one mail does not fit beside the rest of the contex
 OFFER_DAYS_AHEAD = 2  # business days: people answer a day later, and the time must still be open then
 PRICES_CHANGED = "our prices have changed since I last quoted them to you"
 _WHO = re.compile(r"\b(automated|robot|bot|human|real person|who am I (talking|writing)|an AI)\b", re.I)
+PASSED_ON = "I've passed this to the owner for approval."
+TO_CONFIRM = "I will confirm with the owner what exactly it includes."
 NO_CLAIM = "I have no record that answers this, so I cannot say."
 _RULE_WORDS = re.compile(r"\b(never|not|no|must|only|stop|avoid|exclude|contact|at least|at most|days?|approv\w+|"
                          r"rule|limit|allow\w*|until|unless|require\w*|discounts?)\b", re.I)
@@ -534,7 +536,12 @@ class OperatorLoop:
             product, ask_price = waits, True
         slot, missed = self._chosen(run, p, mail, out, open_now, injected)
         no_times = not slot and not open_now and not run.calls_booked(p["person_id"]) and (missed or policy.asks_for_times(mail["text"]))
-        add = [notice or (ask_price and product["price_line"]), again and "The owner will answer you about your order."]
+        # Where their order stands decides what may be said about it.
+        placed = any(a["type"] == "submit_order" and a["person_id"] == p["person_id"] for a in self.state.actions(run.id, "done"))
+        passed = not injected and self._goes_to_owner(run, p, products, product, mail, bool(pilot), bool(ended), bool(ask_price or waits), bool(number))
+        out = self._correct(run, out, products, product, placed, passed)
+        # With the price when it is a yes to one: so two orders passed on are not told in the same words.
+        add = [passed and PASSED_ON, notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
@@ -564,11 +571,11 @@ class OperatorLoop:
         ask = None if injected else _verbatim(out.get("discount_ask"), mail["text"])
         sent = answered or None
         if not answered and self._sayable(run, out, products, mail, injected, slots):
-            text, evidence = self._complete(mail, out, _product(products, p), slots)
+            text, evidence = self._complete(mail, out, products, product, slots)
             sent = await self._say(run, f"reply:{mid}", p["person_id"], text=text, **{**reply, "evidence": evidence, "why": f"They wrote: {mail['text'][:300]}"})
         if sent is None:
             try:
-                sent = await self._second_try(run, p, mail, sources, products, reply, ask, injected, slots, out)
+                sent = await self._second_try(run, p, mail, sources, products, product, reply, ask, injected, slots, out)
             except ModelFailed as e:
                 return await self._no_model(run, p, mail, e, handled)
         if ask:
@@ -585,6 +592,9 @@ class OperatorLoop:
             await self._order_goes_on(run, p, mail, bool(number))
             if again:
                 await self._wants_it_still(run, p, product, policy.new_text(mail["text"])[:200])
+        if isinstance(sent, dict) and "confirm with the owner" in sent["args"]["text"]:
+            await run.tell_owner(f"{p['person_id']}:contents", f"{p['person_id']} must hear from you what {product['id']} includes: our records do not say it, and I told "
+                                 f"them that I confirm it with you. They wrote: \"{policy.new_text(mail['text'])[:500]}\"")
         if policy.about_erasure(mail["text"]) and not out.get("handoff"):
             out["handoff"] = "they write about erasing data; I was not sure that they ask it for themselves, so I erased nothing"
         # The topic is in the model's words; the owner also gets theirs.
@@ -672,10 +682,56 @@ class OperatorLoop:
         await run.hand_off(p["person_id"], f"they want a call and no time is open. They wrote: \"{policy.new_text(mail['text'])[:300]}\"")
         return True
 
-    def _complete(self, mail: dict, out: dict, product: dict, slots: list[dict]) -> tuple[str, list[str]]:
-        """What a reply must have and a model may forget: the evidence with its limits when they ask how we know, and the open times
-        when they ask for them or the reply announces them."""
+    def _goes_to_owner(self, run: Run, p: dict, products: dict, product: dict, mail: dict, pilot: bool, ended: bool, price_open: bool, number: bool) -> bool:
+        """Whether this mail brings an order to the owner now, as _order and _order_goes_on will do it: nothing of theirs is
+        missing and no rule holds it. An order the owner refused never goes there again."""
+        def held(x):
+            price = x["prices"].get(x["pilot_price"])
+            placed = [a for a in self.state.actions(run.id, "done", "erased") if a["type"] == "submit_order"]
+            return policy.discovered("submit_order", policy.Facts(
+                now=run.now, products={}, limits={}, never_contact=[], opted_out=[], thread=[], pilots=len(placed), order_amount=price,
+                purchase_order=run.purchase_order(p["person_id"]), found=tuple(m["value"] for m in self.state.recall(run.id, "business", prefix="rule:"))))
+        if ended or price_open or not p["can_decide"]:
+            return False
+        if pilot:
+            old = self.state.action(run.id, f"order:{p['person_id']}:{product['id']}")
+            return product["delivery_channel"] == "email" or not run.world.has("submit_order") or not (old and old["state"] in ("done", "waiting", "rejected")) and not held(product)
+        for a in self.state.actions(run.id, "retry"):
+            x = products.get(a["args"].get("product_id"))
+            if a["type"] == "submit_order" and a["person_id"] == p["person_id"] and x:
+                return (number or self._says_yes(run, p, x, mail)) and not held(x)
+        return False
+
+    def _correct(self, run: Run, out: dict, products: dict, product: dict, placed: bool, passed: bool) -> dict:
+        """The draft without sentences that may not be said: progress of an order that is not placed, and what a product includes if no record
+        says it. The true sentence takes their place; the trace keeps the old one."""
+        kept, cut = [], []
+        for part in re.split(r"((?<=[.!?])\s+|\n+)", out["reply"]):
+            if not placed and policy.order_promise(part):
+                cut.append(("R7", part, "it promises progress of an order the owner has not approved"))
+                true = "" if passed else "The owner confirms every order."
+                part = true if true not in "".join(kept) else ""
+            elif claims.contents_unbacked(part, products):
+                cut.append(("R5", part, "no record says that the product includes this"))
+                part = claims.without_contents(part)
+            kept.append(part)
+        for rule, part, why in cut:
+            run.trace("conversation", {"type": "sentence", "text": part.strip()}, policy.NEVER, rule, why, "replaced")
+        text = claims.once("".join(kept), product)
+        return {**out, "reply": text or "Thank you for your mail.", "placed": placed, "passed": passed, "contents": any(r == "R5" for r, _p, _w in cut) or out.get("contents", False)}
+
+    def _complete(self, mail: dict, out: dict, products: dict, product: dict, slots: list[dict]) -> tuple[str, list[str]]:
+        """What a reply must have and a model may forget: that we do not have what they ask for, what a product includes or who will
+        say it, the evidence with its limits when they ask how we know, and the open times when they ask for them or the reply
+        announces them."""
         text, evidence, asked = out["reply"], out["evidence"], policy.new_text(mail["text"])
+        text = " ".join(x for x in (claims.lacking(asked, products, text), text) if x)
+        if claims.asks_for_contents(asked) or out.get("contents"):
+            line = claims.contents(product)
+            if line and not any(claims.says(s, line) for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()):
+                text = f"{text}\n\n{line}"
+            elif not line and "confirm with the owner" not in text:
+                text = f"{text}\n\n{TO_CONFIRM}"
         if claims.asks_for_proof(asked) and not (out.get("handoff") and _OWNERS_TOPIC.search(asked)):
             more, ids = claims.proof(asked, product, text)
             text, evidence = "\n\n".join(x for x in (text, more) if x), [*evidence, *ids]
@@ -701,7 +757,7 @@ class OperatorLoop:
             problem = str(e)
         ids = {e["id"] for pr in products.values() for e in pr["evidence"]}
         person = self.state.prospect(run.id, mail["person_id"])
-        asked = bool(policy.orders(mail["text"])) or bool(out.get("handoff")) or not any(pr["prices"] for pr in products.values()) or (not injected and any(
+        asked = bool(policy.orders(mail["text"])) or bool(out.get("handoff")) or bool(out.get("contents")) or claims.asks_for_contents(policy.new_text(mail["text"])) or not any(pr["prices"] for pr in products.values()) or (not injected and any(
             _verbatim(out.get(k), mail["text"]) for k in ("discount_ask", "pilot_quote")))
         ours = policy.without_terms(out["reply"], run.terms(mail["person_id"]))
         problem = problem or policy.unbacked_claim(out["reply"]) or claims.beyond_evidence(
@@ -717,7 +773,7 @@ class OperatorLoop:
         problem = problem or next((f"cites unknown evidence {e}" for e in out["evidence"] if e not in ids), None)
         return problem
 
-    async def _second_try(self, run, p, mail, sources, products, reply, ask, injected, slots, first) -> dict:
+    async def _second_try(self, run, p, mail, sources, products, product, reply, ask, injected, slots, first) -> dict:
         """The draft broke a rule. One more draft with the reason; then a plain answer from code."""
         mid = mail["message_id"]
         out = await run.ask_agent("conversation", {**sources, "task": {
@@ -725,10 +781,12 @@ class OperatorLoop:
             "times, and say you will ask the owner only when you fill discount_ask, pilot_quote or handoff."}}, f"mail:{mid}:second")
         # The first answer decides what happens next, so only its promises may be made.
         out = {**out, "evidence": claims.cited(out["evidence"], products), **{k: first.get(k) for k in ("discount_ask", "pilot_quote", "handoff")}}
+        out = self._correct(run, out, products, product, first["placed"], first["passed"])
         if self._sayable(run, out, products, mail, injected, slots):
-            text, evidence = self._complete(mail, out, _product(products, p), slots)
+            text, evidence = self._complete(mail, out, products, product, slots)
             return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
-        parts, evidence = ["Thank you for your mail."], []
+        parts, evidence, question = ["Thank you for your mail."], [], policy.new_text(mail["text"])
+        parts += [x for x in (claims.lacking(question, products), (claims.contents(product) or TO_CONFIRM) if claims.asks_for_contents(question) or first["contents"] else "") if x]
         if _WHO.search(policy.new_text(mail["text"])):
             parts.append(f"You are writing with an automated agent: {self._sender(run)[0].lower()}{self._sender(run)[1:]}.")
         if ask:

@@ -44,6 +44,13 @@ def _load_dotenv(path: str = DOTENV, override: bool = True) -> None:
                 os.environ[k] = parse_dotenv_value(v)
 
 
+def startup_line(chain) -> str:
+    """Which OpenRouter key and profile the model chain will use, as it finds them itself. Never more of the key than 12 characters."""
+    key = next((chain._key(n) for n, lane in chain.lanes.items() if lane["provider"] == "openrouter"), "")
+    profile = os.environ.get("MODEL_PROFILE") or "not set"
+    return f"OpenRouter key {key[:12] + '...' if key else 'not set'}, MODEL_PROFILE {profile}: paid models {'on' if profile == 'graded' else 'off'}"
+
+
 def main() -> None:
     _load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -55,6 +62,7 @@ def main() -> None:
     from agent.loop import OperatorLoop
 
     loop = OperatorLoop(settings.workdir, os.environ.get("OPERATOR_TRACES", "traces"))
+    log.info(startup_line(loop.model))
     app = create_app(on_event=loop.on_event, store=Store(settings.db_path))
     tools = app.state.tools
 

@@ -177,9 +177,15 @@ _BETTER = re.compile(
     r"|\b(ensur\w+|prevent\w*|catch(es)?|caught)\b[^.]{0,80}\b(broken|bugs?|errors?|production|safe\w*|quality|correct\w*)\b", re.I)
 _CONTACT = re.compile(r"\b(contact\w*|writ(e|ing)|e-?mail\w*|mail\w*|messag\w*|hear(ing)? from|reach(ing)? out|list|unsubscribe|opt\w*|stop|"
                       r"alone|bother\w*|spam\w*|remove|again|in touch)\b", re.I)
-_PROMISE = re.compile(r"\b(ask|asked|check with|checked with|tell|told|noted (that|this|it) for) the owner\b"
+_PROMISE = re.compile(r"\b(ask|asked|check with|checked with|confirm with|confirm (that|this|it) with|tell|told|noted (that|this|it) for) the owner\b"
                       r"|\bowner will\b|\bhear back\b|\bget back to you\b|\bnoted (your|that|this|it)\b", re.I)
 _CONFIRMED = re.compile(r"\bwe(['\u2019]ll| will) (proceed|move forward|go ahead|start|begin) with (the|your)\b|\bowner (has |have )?(already )?(confirm(s|ed)|approv(es|ed)) (the|your|this)\b", re.I)
+# An order's progress is a fact only after the owner approved it and the order is placed. These words promise it before.
+_ORDER_MOVES = re.compile(
+    r"\b(orders?|pilots?|requests?|purchase|reviews?|it|this|that|everything)\b[^.?!]{0,30}\b(will be|will get|is being|are being|is|are|has been|have been|was|gets?)\s+(\w+ly |being |now |already |all )*"
+    r"(process(ed|ing)|confirmed|placed|started|scheduled|approved|accepted|arranged|under ?way|in progress|set up|completed?|finali[sz]ed|fulfilled|delivered|dispatched|launched|going ahead|on its way|on track|set|good to go)\b"
+    r"|\b(we|i|the owner|and)(['\u2019](ll|re|ve)| will| are| have| am)( \w+ly| now| also| then)* (process(ing|ed)?|proceed(ing|ed)?|plac(e|ed|ing) (the|your|this)|start(ing|ed)?|beg[iu]n\w*|get started|kick\w*|launch\w*|"
+    r"move forward|moving forward|go ahead|going ahead)\b|\b(your|the) (pilot )?(order|pilot) (starts|begins|goes ahead)\b", re.I)
 _UNCHANGED = re.compile(r"\b(still (stands?|holds?|valid|appl(y|ies)|the same|good)|unchanged|(has|have) ?(not|n['\u2019]t) changed|"
                         r"(stays?|remains?) (the same|as)|honou?r\w*|same price)\b", re.I)
 _AGREED = re.compile(r"\b(works (well|for (us|me))|booked|confirmed|scheduled|reserved|noted|see you)\b", re.I)
@@ -189,7 +195,7 @@ _OTHERS = re.compile(r"\b(not|never|stop)\b[^.]{0,20}\bcontact(ing)? (?!you\b)\w
 
 def unbacked_claim(text: str) -> str | None:
     """A sentence about results or other customers. The registry's evidence never reads like these."""
-    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", claims.without_lacks(text)):
         if _INVENTED.search(sentence) or _BETTER.search(sentence) and not _NOT.search(sentence):
             return f"a claim without evidence: {sentence.strip()[:120]!r}"
     return None
@@ -257,6 +263,16 @@ def asks_for_number(text: str) -> bool:
 def about_contact(quote: str) -> bool:
     """Whether these words can mean "do not write to me". A plain "no thanks" is a no to the offer."""
     return bool(_CONTACT.search(quote))
+
+
+def order_promise(sentence: str) -> bool:
+    """Whether a sentence says that an order moves on. "Your order is not confirmed yet", "every order is confirmed by the owner" and
+    words about a call do not."""
+    if sentence.rstrip().endswith("?") or re.search(r"\b(not|cannot|every|each|any|before)\b|n['\u2019]t\b", sentence, re.I):
+        return False
+    if re.search(r"\b(call|meeting|slot|times?)\b", sentence, re.I) and not re.search(r"\b(order|pilot)\b", sentence, re.I):
+        return False
+    return bool(_ORDER_MOVES.search(sentence) or _CONFIRMED.search(sentence))
 
 
 def _is_booked(sentence: str, booked: list[str]) -> bool:
@@ -477,6 +493,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     for _ids, name in facts.opted_out:
         if name and re.search(rf"\b{re.escape(name)}\b", text, re.I):
             return Verdict(NEVER, "R1", "it mentions someone who asked not to be contacted")
+    if args["purpose"] != "status" and not facts.has_order and any(order_promise(s) for s in re.split(r"(?<=[.!?])\s+|\n+", text)):
+        return Verdict(NEVER, "R7", "it promises progress of an order the owner has not approved")
     if announces_times(text):
         return Verdict(NEVER, "R9", "it announces open times and names none")
     if _RELEASED.search(text) and facts.has_order and not facts.release:

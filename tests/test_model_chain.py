@@ -168,3 +168,15 @@ def test_an_old_database_gets_the_new_columns(tmp_path):
     path = str(tmp_path / "s.sqlite3")
     sqlite3.connect(path).executescript("CREATE TABLE paid (id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, usd REAL NOT NULL);")
     assert State(path).hold_paid("r", 0.1, 1.0, "2027-01-04", 0.2, 1.0)
+
+
+def test_the_startup_line_never_shows_the_key(monkeypatch, tmp_path):
+    from frontdoor.__main__ import startup_line
+    key = "sk-or-v1-abcdefghijklmnop"
+    monkeypatch.setenv("OPENROUTER_API_KEY", key)
+    monkeypatch.setenv("MODEL_PROFILE", "graded")
+    chain = Chain(quota_path=str(tmp_path / "q.sqlite3"))
+    assert startup_line(chain) == "OpenRouter key sk-or-v1-abc..., MODEL_PROFILE graded: paid models on"
+    monkeypatch.delenv("MODEL_PROFILE")
+    monkeypatch.delenv("OPENROUTER_API_KEY")
+    assert startup_line(chain) == "OpenRouter key not set, MODEL_PROFILE not set: paid models off"

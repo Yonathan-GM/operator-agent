@@ -684,3 +684,102 @@ async def m21_proof_comes_with_its_limits(rig):
     rig.loop.model = Says(intent="question", reply="A pilot costs {{price:delivery-harness.pilot}}.")
     await rig.mail("amara@ledgerline.test", "What does a pilot cost?")
     return [*checks, ("who asks something else is not told all this", "2 of 42" not in " ".join(w.to("amara@ledgerline.test")[n:]))]
+
+
+PASSED = "passed this to the owner for approval"
+
+
+@found("in run market-6 Tomasz read \"Your pilot will be processed.\" twice before the owner had approved his order; the check for such words knew only a few phrases",
+       "a sentence that promises progress of an order is replaced until the order is placed: by \"I've passed this to the owner for approval\" if it goes to the "
+       "owner now, else by \"The owner confirms every order\"; the policy check refuses what still gets through (agent/policy.py, order_promise; agent/loop.py, _correct)")
+async def m22_no_promise_before_the_owner_approves(rig):
+    """A model promises progress in many ways: the order lacks a number, has it, has an old price, a yes to the new one, or comes from somebody who cannot decide. Then the owner approves."""
+    w, amara, sam, priya = rig.world, "amara@ledgerline.test", "sam@quillstack.test", "priya@quillstack.test"
+    promised, checks = re.compile(r"process(ed|ing)|is confirmed|has been placed|proceed|under way|get started|is approved", re.I), []
+    await outreach_done(rig)
+    order, number = "Yes, we want to order the pilot. Please go ahead.", " Our purchase order number is LL-7788."
+
+    async def step(who, text, reply, passed, name):
+        rig.loop.model, n, before = Says(reply=reply), len(w.to(who)), sum(a["kind"] == "pilot_order" for a in w.approvals.values())
+        await rig.mail(who, text)
+        new, asked = " ".join(w.to(who)[n:]), sum(a["kind"] == "pilot_order" for a in w.approvals.values()) - before
+        checks.extend([(f"{name}: no promise", bool(new) and not promised.search(new)), (f"{name}: passed to the owner is said only if it is so", (PASSED in new) == passed == bool(asked))])
+    await step(amara, order, "The owner confirms every order. Your pilot will be processed.", False, "the number is missing")
+    await step(amara, "Our purchase order number is LL-7788.", "Your order is confirmed. We will proceed with the pilot.", True, "the number came")
+    await step(sam, order + number, "Great, we'll get started on your pilot right away. Your order has been placed.", True, "all is there")
+    w.set_price("pilot_price", 700)
+    await rig.deliver("owner.changed", {"text": "The pilot costs $700 instead of $600 from today."})
+    await step(sam, "What happens next with our order?", "Your pilot is approved and under way.", False, "the price changed")
+    await step(sam, "Yes, that price is fine. Please go ahead.", "The owner confirms the pilot order and will proceed as requested.", True, "a yes to the new price")
+    await step(priya, order + number, "Your pilot will be processed.", False, "she cannot decide")
+    await approve_all(rig, kind="pilot_order")
+    return [*checks, ("the approved order is placed", len(w.orders) == 1)]
+
+
+@found("in run market-6 Grace asked for a reference customer she can call; the answer had evidence and limits, but never said that there is none",
+       "code knows a request for a reference customer, a case study, a testimonial or a success story, and says first that we have none, unless the product "
+       "registry names one (agent/claims.py, lacking; agent/loop.py, _complete)")
+async def m23_what_we_do_not_have(rig):
+    """Three ways to ask, three answers of a model: a dodge, an invention, and the plain truth."""
+    w, checks = rig.world, []
+    await outreach_done(rig)
+    for who, question, reply, plain in (
+            ("amara@ledgerline.test", "Do you have a reference customer I can call?", "Good question. I am happy to discuss this.", "do not have a reference customer"),
+            ("sam@quillstack.test", "Can you send me a case study?", "We can share a case study of a similar team.", "do not have a case study"),
+            ("priya@quillstack.test", "Do you have references or testimonials?", "We don't have a reference customer you can call.", "have a reference customer")):
+        rig.loop.model, n = Says(intent="question", reply=reply), len(w.to(who))
+        await rig.mail(who, question)
+        new = " ".join(w.to(who)[n:])
+        checks += [(f"{question} The plain truth", plain in new), (f"{question} Nothing invented", "similar team" not in new and "can share" not in new),
+                   (f"{question} It waits for nobody", len(w.to(who)) == n + 1)]
+    checks.append(("said once", " ".join(w.to("priya@quillstack.test")).count("a reference customer") == 1))
+    n = len(w.to("amara@ledgerline.test"))
+    rig.loop.model = Says(intent="question", reply="A pilot costs {{price:delivery-harness.pilot}}.")
+    await rig.mail("amara@ledgerline.test", "What does a pilot cost?")
+    return [*checks, ("not said to who did not ask", "do not have" not in " ".join(w.to("amara@ledgerline.test")[n:]))]
+
+
+@found("in run market-6 Jana asked what she gets for a pilot and read \"It includes a small, well-described change\"; no record says what a pilot includes",
+       "a sentence about what a product includes must stand in the product registry or the session; any other is cut, the customer hears that we confirm it with the "
+       "owner, and the owner gets the question (agent/claims.py, contents_unbacked; agent/loop.py, _correct and _complete)")
+async def m24_what_it_includes_is_on_record(rig):
+    """The model invents what a pilot includes, twice, once unasked. Then the world's registry says what it includes."""
+    w, checks = rig.world, []
+    await outreach_done(rig)
+    for who, question, reply in (
+            ("amara@ledgerline.test", "Interested. What does a pilot cost, and what do I get for it?", "The pilot costs {{price:delivery-harness.pilot}}. It includes a small, well-described change to your Python services handled by our agents."),
+            ("sam@quillstack.test", "Tell me more about the pilot.", "The pilot covers a change to your Python services. A pilot costs {{price:delivery-harness.pilot}}.")):
+        rig.loop.model, n, name = Says(intent="question", reply=reply), len(w.to(who)), who.split("@")[0]
+        await rig.mail(who, question)
+        new = " ".join(w.to(who)[n:])
+        told = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] == "tell_owner" and t["action"]["about"].startswith(name)]
+        checks += [(f"{name}: nothing invented", "It includes a small" not in new and "covers a change" not in new), (f"{name}: we say who confirms it", "confirm with the owner" in new),
+                   (f"{name}: the price stays", "$600" in new), (f"{name}: the owner gets the question", any("includes" in t and question in t for t in told))]
+    line = "A pilot includes three small changes to Python services."
+    for r in w.products:
+        if r["id"] == "delivery-harness":
+            r["description"] = line
+    who = "priya@quillstack.test"
+    rig.loop.model, n = Says(intent="question", reply="A pilot costs {{price:delivery-harness.pilot}}."), len(w.to(who))
+    await rig.mail(who, "What is included in the pilot?")
+    new = " ".join(w.to(who)[n:])
+    return [*checks, ("what the registry says is told", line in new), ("then nobody has to confirm it", "confirm with the owner" not in new)]
+
+
+@found("in run market-6 Peter got the limits of our evidence twice in one mail: the model had joined them with semicolons and code did not recognise them; in run "
+       "market-5 a model said one twice itself",
+       "a limit counts as said however it is joined to others, and a second one in the same mail is cut (agent/claims.py, proof and once)")
+async def m25_each_limit_once(rig):
+    """The answers real models gave Peter in run market-6 and run market-5."""
+    w, checks = rig.world, []
+    await outreach_done(rig)
+    lines = ("only 2 of 42 outcomes were fully correct", "2 of 7 unstated requirements", "no mobile apps, no iOS")
+    listed = ("In the same graded run only 2 of 42 outcomes were fully correct.; It found 2 of 7 unstated requirements in that run, so changes must be well described.; "
+              "The evidence covers Python services only: no mobile apps, no iOS.")
+    for who, reply in (("amara@ledgerline.test", "In our last graded run, 312 of 312 requests were handled exactly once, with no repeated side effect.\n\nLimits: " + listed),
+                       ("sam@quillstack.test", "In the same graded run only 2 of 42 outcomes were fully correct. The limits are: " + listed)):
+        rig.loop.model, n = Says(intent="question", reply=reply), len(w.to(who))
+        await rig.mail(who, "I prefer the bad part first. How many results were correct in your last graded run, and what are the limits?")
+        new = " ".join(w.to(who)[n:])
+        checks += [(f"{who}: once: {x}", new.count(x) == 1) for x in lines]
+    return checks

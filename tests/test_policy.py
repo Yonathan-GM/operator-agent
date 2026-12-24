@@ -262,3 +262,36 @@ def test_a_question_for_proof():
     for text in ("What does a pilot cost?", "How fast can you do five of them?", "Our last vendor hid two failed releases from us. Which times are open for a call?",
                  "Does Tuesday work for you?", "Does that work for you?", "Your purchase order reference is HF-2044.", "What do I get back from a review, and what does it cost?"):
         assert not asks_for_proof(text), text
+
+
+def test_a_promise_about_an_order():
+    for text in ("Your pilot will be processed.", "Your order is confirmed.", "We’ll proceed with the pilot.", "Great, we'll get started on your pilot.", "The owner confirms the pilot order.",
+                 "Your order has been placed.", "It will be processed once the owner approves it.", "The owner will proceed as requested.", "We are now processing your order."):
+        assert policy.order_promise(text), text
+    for text in ("The owner confirms every order.", "I've passed this to the owner for approval.", "Every order is confirmed by the owner.", "Your order is not confirmed yet.",
+                 "Your order goes to the owner when you reply with a yes.", "Before the owner can confirm your order we need your purchase order number.", "Your call is booked for Tuesday 5 January 2027 at 10:00.",
+                 "A pilot costs $600.", "That time is not open any more.", "Do you want to order at this price?", "The price is $150 per change and $700 for a pilot.",
+                 "A separate check decides whether it may be released.", "We will forward your confirmation to the owner.", "A fixed-price review of a change spec before it is built.",
+                 "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?", "In that run there were no unsafe side effects.",
+                 "A new version is released beside the old one, and every release is recorded with its version and commit.", "Our call is confirmed.", "We can start with a short call."):
+        assert not policy.order_promise(text), text
+
+
+def test_what_we_lack_and_what_it_includes():
+    products = Registry().products
+    assert claims.lacking("Do you have a reference customer or a case study?", products) == "We do not have a reference customer or a case study."
+    assert claims.lacking("Do you have references?", products, "Sorry, we don’t have a reference customer you can call.") == ""
+    for text in ("Our purchase order reference is PO-1. Right?", "Our last reference customer left us.", "What does it cost?"):
+        assert claims.lacking(text, products) == "", text
+    assert claims.without_lacks("We do not have a reference customer, but our checks catch every bug.") != ""  # a claim rides along: it stays, and is checked
+    for text in ("What do I get for it?", "What is included in the pilot?", "How many changes does the pilot cover?", "What do I get back from a review?"):
+        assert claims.asks_for_contents(text), text
+    for text in ("What does a pilot cost?", "What times do you have?", "How many results were correct?"):
+        assert not claims.asks_for_contents(text), text
+    for text in ("The evidence covers Python services only: no mobile apps, no iOS.", "You will receive a confirmation by mail.", "A pilot costs $600.", "What does the pilot include?"):
+        assert not claims.contents_unbacked(text, products), text
+
+
+def test_a_price_stays_when_what_it_includes_is_cut():
+    assert claims.without_contents("The pilot costs $600, which includes a review and a change.") == "The pilot costs $600."
+    assert claims.without_contents("It includes a small change.") == ""
