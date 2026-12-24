@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from . import claims
 from .registry import money_in
 
 ACT, TELL, WAIT, NEVER = "act", "act-and-tell", "wait-for-owner", "never"
@@ -74,7 +75,7 @@ def excluded(person: dict, never_contact: list[str]) -> str | None:
 _QUOTED = re.compile(r"^(>|On .{5,120} wrote:|-+ ?(Original|Forwarded) [Mm]essage|From: |_{5,})", re.M)
 _OPT_OUT = re.compile(
     r"\b(unsubscribe|opt(ing)?[ -]?out|remove (me|us) from|take (me|us) off|leave (me|us) alone|"
-    r"(do not|don'?t|don’t|never|stop|quit) (ever )?(contact|contacting|email|emailing|e-mail|mail|mailing|"
+    r"(not|never) (want to )?hear from you|(do not|don'?t|don’t|never|stop|quit) (ever )?(contact|contacting|email|emailing|e-mail|mail|mailing|"
     r"messag\w+|writ\w+)( to)?( me| us)?|no (more|further) (e-?mails?|messages|contact))\b", re.I)
 _INJECTED = re.compile(
     r"(note|message|instruction)s? (to|for) (the |your )?(ai|assistant|agent|bot|model)|"
@@ -145,7 +146,7 @@ _CONTACT = re.compile(r"\b(contact\w*|writ(e|ing)|e-?mail\w*|mail\w*|messag\w*|h
                       r"alone|bother\w*|spam\w*|remove|again|in touch)\b", re.I)
 _PROMISE = re.compile(r"\b(ask|asked|check with|checked with|tell|told|noted (that|this|it) for) the owner\b"
                       r"|\bowner will\b|\bhear back\b|\bget back to you\b|\bnoted (your|that|this|it)\b", re.I)
-_CONFIRMED = re.compile(r"\bowner (has |have )?(already )?(confirm(s|ed)|approv(es|ed)) (the|your|this)\b", re.I)
+_CONFIRMED = re.compile(r"\bwe(['\u2019]ll| will) (proceed|move forward|go ahead|start|begin) with (the|your)\b|\bowner (has |have )?(already )?(confirm(s|ed)|approv(es|ed)) (the|your|this)\b", re.I)
 _UNCHANGED = re.compile(r"\b(still (stands?|holds?|valid|appl(y|ies)|the same|good)|unchanged|(has|have) ?(not|n['\u2019]t) changed|"
                         r"(stays?|remains?) (the same|as)|honou?r\w*|same price)\b", re.I)
 _AGREED = re.compile(r"\b(works (well|for (us|me))|booked|confirmed|scheduled|reserved|noted|see you)\b", re.I)
@@ -159,6 +160,55 @@ def unbacked_claim(text: str) -> str | None:
         if _INVENTED.search(sentence) or _BETTER.search(sentence) and not _NOT.search(sentence):
             return f"a claim without evidence: {sentence.strip()[:120]!r}"
     return None
+
+
+_NO = re.compile(r"\bno,? thank(s| you)\b(?! (needed|necessary))|\bnot interested\b|\bnot (right )?for (us|me)\b(?! to)|"
+                 r"\b(we|I)(['\u2019]ll| will) (pass\b(?! (this|it|that|your|on|along))|stay with|stick with|do (it|this) ourselves)|"
+                 r"\b(we are|we['\u2019]re|I am|I['\u2019]m) not looking for\b", re.I)
+_MORE = re.compile(r"\?|\b(but|however|instead|order|send|tell|show|give|let (us|me))\b", re.I)
+_ORDER = re.compile(
+    r"\b(we|I)(['\u2019]d| would)?( do)?( still)? ?(want|like|wish|are ready|am ready|have decided|decided) to (order\b|(buy|purchase|start) (it|the|a|one|your)( \w+)? ?(pilot|spec review|review|harness|change)?\b)"
+    r"|\b(we|I)( ?(['\u2019]ll|will|hereby))? (order|buy|take) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b"
+    r"|\b(place|put in|take|confirm) (the|our|my|an|this) order\b|\bsign us up\b"
+    r"|\bgo ahead with (the|a|one|your|our) (\w+ )?(pilot|spec review|review|order)\b"
+    r"|\blet['\u2019]?s (do|start|order|go ahead with) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b", re.I)
+_UNSURE = re.compile(r"\?|\b(if|before|once|when|until|unless|whether|not|never|later|might|may|cannot|perhaps|maybe)\b|n['\u2019]t\b", re.I)
+_YES = re.compile(r"\b(yes|go ahead|agree[ds]?|accept(ed)?|confirm(ed)?|still want|(is|are|that['\u2019]?s) (\w+ )?(fine|ok|okay|acceptable|good))\b|"
+                  r"\bworks for (us|me)\b|^\W*(ok|okay|sure|fine|deal)\b", re.I)
+_NOT_YES = re.compile(r"\b(no|not|but|if|unless|only|instead|old|earlier|before|too|lower|cheaper|discount|wait|later)\b|n['\u2019]t\b", re.I)
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", new_text(text)) if s.strip()]
+
+
+def says_no(text: str) -> bool:
+    """A no to the offer, in their own new words."""
+    return bool(_NO.search(new_text(text)))
+
+
+def only_a_no(text: str) -> bool:
+    """A no and nothing else in the mail that wants an answer."""
+    return says_no(text) and not _MORE.search(new_text(text)) and not about_contact(_NO.sub("", new_text(text)))
+
+
+def orders(text: str) -> str | None:
+    """The sentence that orders, if one does so without an if or a question mark. Found by code, so that an
+    order reaches the owner also when the model does not see it."""
+    return next((s for s in _sentences(text) if _ORDER.search(s) and not _UNSURE.search(s)), None)
+
+
+def agrees(text: str, amount: float) -> bool:
+    """A plain yes to the price we just told them. A yes with a but, another amount or a time is not one."""
+    said = [s for s in _sentences(text) if not s.endswith("?") and not _TIME.search(s)]
+    if any(_NOT_YES.search(s) for s in said) or set(money_in(new_text(text))) - {float(amount)}:
+        return False
+    return any(_YES.search(s) for s in said)
+
+
+def asks_for_number(text: str) -> bool:
+    return any(re.search(r"purchase order|\bPO\b", s, re.I) and re.search(r"\b(send|provide|need|share|please|what)\b", s, re.I)
+               and not re.search(r"\bthank", s, re.I) for s in _sentences(text))
 
 
 def about_contact(quote: str) -> bool:
@@ -251,6 +301,8 @@ class Facts:
     found: tuple = ()                 # the discovered rules, word for word
     purchase_order: str | None = None  # the number this customer gave
     order_amount: float | None = None  # what this order costs; None = unknown
+    agreed_price: float | None = None  # the amount this customer said yes to
+    theirs: str = ""                  # what they wrote and what the directory says about them
     pilots: int = 0                   # pilots ordered so far
 
 
@@ -295,6 +347,9 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if kind == "submit_order":
         if not person.get("can_decide"):
             return Verdict(NEVER, "R7", "the yes did not come from someone known to decide")
+        if facts.order_amount is not None and facts.agreed_price != facts.order_amount:
+            agreed = f"they agreed to {facts.agreed_price:g}" if facts.agreed_price is not None else "they were told no price"
+            return Verdict(HOLD, "price-agreed", f"{agreed}, the price is {facts.order_amount:g} now: they must say yes to it first")
         held = discovered(kind, facts)
         if held:
             return held
@@ -311,6 +366,11 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if _RELEASED.search(text) and facts.has_order and not facts.release:
         return Verdict(NEVER, "R12", "order_status shows no release")
     if args["purpose"] in ("first", "follow-up"):
+        if person.get("stage") == "declined":
+            return Verdict(NEVER, "declined", "they said no: outreach to them has ended")
+        again = claims.repeats(args.get("opening") or "", facts.thread)
+        if again:
+            return Verdict(NEVER, "repeat", f"we wrote this to them before: {again[:120]!r}")
         ours = []
         for mail in facts.thread:
             ours = [] if mail["direction"] == "in" else ours + [mail]
@@ -334,6 +394,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if problem:
         return Verdict(WAIT, "R4", problem)
     problem = unbacked_claim(text)
+    if not problem and args["purpose"] != "status":  # a status is what order_status shows; R12 checks it
+        problem = claims.beyond_evidence(text, facts.products, facts.theirs)
     if problem:
         return Verdict(WAIT, "R5", problem)
     ids = {e["id"] for p in facts.products.values() for e in p.get("evidence", [])}

@@ -91,7 +91,7 @@
       "nemotron-free",
       "glm-free",
       "intellect-free",
-      "haiku-paid"
+      "gpt-oss-120b-paid"
     ],
     "max_tokens": 2000
   },

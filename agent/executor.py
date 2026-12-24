@@ -24,6 +24,19 @@ class BudgetSpent(ModelFailed):
     pass
 
 
+class RunBudget:
+    """What paid models may cost in one run, whatever its length. The cap is in registries/models.json."""
+
+    def __init__(self, state, run_id):
+        self.state, self.run_id = state, run_id
+
+    def hold(self, usd: float, cap: float) -> int | None:
+        return self.state.hold_paid(self.run_id, usd, cap)
+
+    def settle(self, row: int, usd: float) -> None:
+        self.state.settle_paid(row, usd)
+
+
 class Run:
     """One event being worked on, for one run."""
 
@@ -73,7 +86,7 @@ class Run:
             self.state.put(self.id, f"answer:{key}", seen)
             return seen
         error = "no answer"
-        async for answer, call in self.model.ask(record, messages, sources, complete):
+        async for answer, call in self.model.ask(record, messages, sources, complete, budget=RunBudget(self.state, self.id)):
             if call is None:  # the best incomplete answer, after every lane was tried
                 self.state.put(self.id, f"answer:{key}", answer)
                 self.trace(agent, {"type": "incomplete_answer_used", "key": key}, policy.ACT, "-", error, "done")
@@ -117,6 +130,16 @@ class Run:
 
     def purchase_order(self, person_id: str) -> str | None:
         return next((m["value"] for m in self.state.recall(self.id, "work", person_id, "purchase_order")), None)
+
+    def theirs(self, person: dict | None) -> str:
+        """What this person wrote and what the directory says about them; and the name we sign with."""
+        p = person or {}
+        about = [p.get(k) for k in ("name", "company", "role", "profile")] + [self.state.get(self.id, "sender")]
+        wrote = [m["text"] for m in self.state.thread(self.id, p["person_id"]) if m["direction"] == "in"] if p else []
+        return " ".join(str(x) for x in about + wrote if x)
+
+    def agreed_price(self, person_id: str, product_id: str) -> float | None:
+        return next((m["value"]["amount"] for m in self.state.recall(self.id, "work", person_id, f"agreed:{product_id}")), None)
 
     async def open_slots(self) -> list[dict]:
         try:
@@ -188,6 +211,8 @@ class Run:
             if (json.loads(a["result"] or "{}")).get("held") != verdict.reason:  # said once, not every tick
                 self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "held")
             self._set(a, state="retry", result={"held": verdict.reason, "rule": verdict.rule})
+            if verdict.rule == "price-agreed":  # an approval given for the old price is not one for the new
+                self._set(a, approval_id=None, approved_text=None)
         elif verdict.tier == policy.WAIT:
             await self._wait_for_owner(self.state.action(self.id, a["key"]), verdict, shown)
         else:
@@ -208,7 +233,10 @@ class Run:
             purchase_order=self.purchase_order(a["person_id"]) if a["person_id"] else None,
             order_amount=product.get("prices", {}).get(product.get("pilot_price")), pilots=len(ordered),
             now=self.now, products=products, limits=self.limits(), never_contact=self.never_contact(),
-            opted_out=self.opted_out(), thread=self.state.thread(self.id, a["person_id"]),
+            opted_out=self.opted_out(), thread=[  # without this very message, if a crash came right after it went out
+                m for m in self.state.thread(self.id, a["person_id"]) if m["message_id"] != f"sent:{a['key']}"],
+            theirs=self.theirs(self.state.prospect(self.id, a["person_id"]) if a["person_id"] else None),
+            agreed_price=self.agreed_price(a["person_id"], a["args"].get("product_id")) if a["type"] == "submit_order" else None,
             template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
             owner_approved=approved is not None and approved == self._approvable(now),
             open_slots=tuple(open_slots),

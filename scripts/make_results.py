@@ -73,7 +73,8 @@ def findings(run: dict) -> list[str]:
         if f["run"] == run["run"]:
             if not any(x["to"] == f["to"] and f["quote"] in x["text"] for x in run["sent"]):
                 raise NoSource(f"finding about {f['to']}: the quote is not in {run['run']}")
-            out.append(f"- {f['to']}: \"{cell(f['quote'])}\" {f['what']}")
+            out.append(f"- {f['to']}: \"{cell(f['quote'])}\" {f['what']}" + (
+                f" Since covered by {f['covered_by']}." if f.get("covered_by") else " Open."))
     return out
 
 
@@ -290,7 +291,7 @@ Per agent (`{trace}`):
 
 {chr(10).join(wrong) or 'Nothing in the records.'}
 
-Found by reading the mails (`market/findings.json`); these are open:
+Found by reading the mails of this run (`market/findings.json`). "Covered" means a test with the scripted model; no market run with real models has shown it yet:
 
 {chr(10).join(findings(run)) or 'Nobody has read the mails of this run yet.'}
 """

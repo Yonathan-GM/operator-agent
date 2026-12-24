@@ -1,5 +1,6 @@
 {
-  "_note": "One lane = one model with its own limits. null = unknown, with the reason in limits_source.",
+  "_note": "One lane = one model with its own limits. null = unknown, with the reason in limits_source. Free lanes are always asked first. A paid lane is asked only with MODEL_PROFILE=graded and when no free lane can answer; usd_per_million_tokens is the most we pay (sent to OpenRouter as max_price), and paid_usd_per_run is the hard cap of one run.",
+  "paid_usd_per_run": 1.0,
   "lanes": {
     "gpt-oss-120b": {
       "provider": "groq",
@@ -33,22 +34,6 @@
       "extra": {
         "reasoning": {
           "enabled": false
-        }
-      }
-    },
-    "haiku-paid": {
-      "provider": "openrouter",
-      "model": "anthropic/claude-haiku-5.5",
-      "free": false,
-      "requests_per_day": null,
-      "tokens_per_minute": null,
-      "limits_source": "paid: bounded by the credit and the daily spend cap",
-      "extra": {
-        "reasoning": {
-          "enabled": false
-        },
-        "usage": {
-          "include": true
         }
       }
     },
@@ -89,6 +74,28 @@
       "extra": {
         "reasoning": {
           "effort": "low"
+        }
+      }
+    },
+    "gpt-oss-120b-paid": {
+      "provider": "openrouter",
+      "model": "openai/gpt-oss-120b",
+      "free": false,
+      "requests_per_day": null,
+      "tokens_per_minute": null,
+      "timeout_s": 45,
+      "limits_source": "paid: bounded by paid_usd_per_run and the daily spend cap",
+      "usd_per_million_tokens": {
+        "prompt": 0.15,
+        "completion": 0.6
+      },
+      "price_source": "https://openrouter.ai/api/v1/models/openai/gpt-oss-120b/endpoints on 2026-12-24: most providers with structured outputs are at or below this",
+      "extra": {
+        "reasoning": {
+          "effort": "low"
+        },
+        "usage": {
+          "include": true
         }
       }
     }

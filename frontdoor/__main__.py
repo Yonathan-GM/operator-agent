@@ -26,14 +26,22 @@ def parse_dotenv_value(raw: str) -> str:
     return v
 
 
-def _load_dotenv(path: str = ".env") -> None:
+DOTENV = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+
+
+def _load_dotenv(path: str = DOTENV, override: bool = True) -> None:
+    """Loads .env of the repository, from whatever folder we are started. What .env names wins over the shell:
+    an old key exported in ~/.bashrc once hid the good one, and every call was refused with HTTP 402."""
     if not os.path.exists(path):
+        logging.getLogger("frontdoor").warning("%s does not exist: only the shell's variables are used", path)
         return
     for line in open(path):
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), parse_dotenv_value(v))
+            k = k.strip().removeprefix("export ").strip()
+            if override or k not in os.environ:
+                os.environ[k] = parse_dotenv_value(v)
 
 
 def main() -> None:

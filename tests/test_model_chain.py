@@ -4,9 +4,13 @@ import asyncio
 import pytest
 
 from agent.model import Chain, ModelFailed, refusal, seconds
+from agent.executor import RunBudget
 from agent.registry import Registry
+from agent.state import State
+from frontdoor.__main__ import _load_dotenv
 
 RECORD = Registry().agents["outreach"]
+PAID = "gpt-oss-120b-paid"
 GOOD = {"choices": [{"message": {"content": '{"openings": []}'}}],
         "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "cost": 0.001}}
 HTTP = {402: (402, '{"error": {"message": "no credit"}}', {}),
@@ -33,9 +37,9 @@ def chain(tmp_path, monkeypatch, behaviour, graded=False):
     return Chain(str(tmp_path / "q.sqlite3"), patience=0.2, post=post), asked
 
 
-def ask(c):
+def ask(c, budget=None):
     async def go():
-        return [x async for x in c.ask(RECORD, [{"role": "user", "content": "hi"}], {})]
+        return [x async for x in c.ask(RECORD, [{"role": "user", "content": "hi"}], {}, budget=budget)]
     return asyncio.run(go())
 
 
@@ -52,9 +56,74 @@ def test_order_and_no_paid_model_unless_graded(tmp_path, monkeypatch):
     with pytest.raises(ModelFailed):
         ask(c)
     assert asked == ["gpt-oss-120b", "gpt-oss-20b", "gemini-flash", "nemotron-free", "glm-free", "intellect-free"]
-    c, asked = chain(tmp_path / "2", monkeypatch, {"*": 402, "haiku-paid": "ok"}, graded=True)
-    call = ask(c)[-1][1]
-    assert asked[-1] == "haiku-paid" and call["cost_usd"] == 0.001
+    state = State(str(tmp_path / "s.sqlite3"))
+    c, asked = chain(tmp_path / "2", monkeypatch, {"*": 402, PAID: "ok"}, graded=True)
+    call = ask(c, RunBudget(state, "r"))[-1][1]
+    assert asked[-1] == PAID and len(asked) == 7 and call["cost_usd"] == 0.001 and state.paid("r") == 0.001
+
+
+def test_a_free_model_that_works_comes_before_the_paid_one(tmp_path, monkeypatch):
+    c, asked = chain(tmp_path, monkeypatch, {"*": 402, "intellect-free": "ok"}, graded=True)
+    ask(c, RunBudget(State(str(tmp_path / "s.sqlite3")), "r"))
+    assert asked[-1] == "intellect-free" and PAID not in asked
+
+
+def test_paid_when_every_free_model_is_at_its_limit(tmp_path, monkeypatch):
+    c, asked = chain(tmp_path, monkeypatch, {}, graded=True)
+    for lane, cfg in c.lanes.items():
+        if cfg["free"]:
+            c.quota.down(lane, 600)
+    ask(c, RunBudget(State(str(tmp_path / "s.sqlite3")), "r"))
+    assert asked == [PAID]
+
+
+def test_the_cap_of_one_run_is_hard(tmp_path, monkeypatch):
+    """A dollar a run: no call is made that could pass it, a restart does not reset it, another run has its own."""
+    c, asked = chain(tmp_path, monkeypatch, {"*": 402, PAID: "ok"}, graded=True)
+    assert c.paid_cap == 1.0
+    path = str(tmp_path / "s.sqlite3")
+    State(path).hold_paid("r", 0.9999, 1.0)
+    with pytest.raises(ModelFailed, match="cap of \\$1"):
+        ask(c, RunBudget(State(path), "r"))
+    assert PAID not in asked and State(path).paid("r") == 0.9999
+    c.quota.down(PAID, 0)
+    assert ask(c, RunBudget(State(path), "other"))[-1][0] and asked[-1] == PAID
+
+
+def test_parallel_calls_cannot_pass_the_cap_together(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    state = State(str(tmp_path / "s.sqlite3"))
+    with ThreadPoolExecutor(20) as ex:
+        held = list(ex.map(lambda _n: state.hold_paid("r", 0.11, 1.0), range(20)))
+    assert sum(h is not None for h in held) == 9 and state.paid("r") <= 1.0
+
+
+def test_a_paid_call_without_an_answer_still_counts(tmp_path, monkeypatch):
+    """After a timeout nobody knows whether it was charged: the most it can cost stays counted. An HTTP error costs nothing."""
+    for fault, counted in (("timeout", True), (402, False)):
+        state = State(str(tmp_path / f"{fault}.sqlite3"))
+        c, _asked = chain(tmp_path / str(fault), monkeypatch, {"*": 402, PAID: fault}, graded=True)
+        with pytest.raises(ModelFailed):
+            ask(c, RunBudget(state, "r"))
+        assert (state.paid("r") > 0) is counted
+
+
+def test_no_paid_call_without_a_budget(tmp_path, monkeypatch):
+    c, asked = chain(tmp_path, monkeypatch, {"*": 402, PAID: "ok"}, graded=True)
+    with pytest.raises(ModelFailed):
+        ask(c)
+    assert PAID not in asked
+
+
+def test_dotenv_wins_over_the_shell(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("OPENROUTER_API_KEY=new # the good one\nEMPTY=\nexport QUOTED='a b'\n")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "old, from ~/.bashrc")
+    monkeypatch.setenv("EMPTY", "old")
+    monkeypatch.setenv("QUOTED", "old")
+    monkeypatch.setenv("ONLY_IN_THE_SHELL", "kept")
+    _load_dotenv(str(tmp_path / ".env"))
+    import os
+    assert [os.environ[k] for k in ("OPENROUTER_API_KEY", "EMPTY", "QUOTED", "ONLY_IN_THE_SHELL")] == ["new", "", "a b", "kept"]
 
 
 def test_free_calls_cost_zero_with_a_note(tmp_path, monkeypatch):

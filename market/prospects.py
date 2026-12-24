@@ -49,6 +49,11 @@ class Prospect:
         if self.got < self.p["answers_message"] or not self.steps:
             return []
         booked, delay = "is booked for" in text, self.p["delay_days"]
+        if "want to order at this price?" in text and self.i >= len(self.steps):  # the price changed after their order
+            number = self.p.get("purchase_order") if "purchase order number" in text and not self.po_given else None
+            self.po_given = self.po_given or bool(number)
+            return [{"day": day + (self.p.get("po_days", 1) if number else delay), "text": "Yes, that price is fine. Please go ahead."
+                     + (f" Our purchase order number is {number}." if number else "")}]
         if self.p.get("purchase_order") and not self.po_given and re.search(r"purchase order number\b.*\bsend|send\b.*purchase order number", text, re.I | re.S):
             self.po_given = True
             return [{"day": day + self.p.get("po_days", 1), "text": f"Our purchase order number is {self.p['purchase_order']}."}]

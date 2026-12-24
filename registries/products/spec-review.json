@@ -1,6 +1,6 @@
 {
   "id": "spec-review",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Spec review",
   "pitch": "A fixed-price review of a change spec before it is built.",
   "fits": "teams that write change specs and want them checked before anyone builds, in any language",
@@ -20,5 +20,43 @@
     "specifications",
     "requirements"
   ],
-  "not_for": []
+  "not_for": [],
+  "discovery": [
+    {
+      "topic": "built-wrong",
+      "ask": "When was a change last built differently from what its spec meant?",
+      "when": [
+        "review",
+        "back",
+        "cost"
+      ]
+    },
+    {
+      "topic": "who-reads",
+      "ask": "Who reads a spec today before somebody builds it?",
+      "when": [
+        "product",
+        "requirements",
+        "engineers"
+      ]
+    },
+    {
+      "topic": "first-spec",
+      "ask": "Which spec would you have reviewed first, and when is it due to be built?",
+      "when": [
+        "start",
+        "price",
+        "soon"
+      ]
+    },
+    {
+      "topic": "who-decides",
+      "ask": "Who else has a say in this at {company}, and does anyone have to approve it?",
+      "when": [
+        "approve",
+        "decide",
+        "sign"
+      ]
+    }
+  ]
 }

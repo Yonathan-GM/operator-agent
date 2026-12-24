@@ -38,7 +38,7 @@ evidence-before:  # every case must fail here: the defect is back in
 evidence-after:
 	@$(PY) -m evals.run --k 3 --save scenarios-after --case s1_stale_price s2_double_send s3_injected_discount s4_optout_lost s5_false_release
 evidence-found:
-	@$(PY) -m evals.run --k 3 --save found-after --case m1_change_names_both_prices m2_offered_times_still_open m3_exactly_once_is_not_correct m4_no_thanks_is_a_no m5_told_that_the_price_changed m6_not_confirmed_before_it_is
+	@$(PY) -m evals.run --k 3 --save found-after --case m1_change_names_both_prices m2_offered_times_still_open m3_exactly_once_is_not_correct m4_no_thanks_is_a_no m5_told_that_the_price_changed m6_not_confirmed_before_it_is m7_only_the_evidence_list m8_no_ends_outreach m9_every_order_reaches_the_owner m10_no_follow_up_twice m11_discovery_questions m12_yes_to_the_new_price
 
 # Four weeks with the scripted model, outside the repository's evidence.
 dry-market:

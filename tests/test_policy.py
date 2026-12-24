@@ -1,8 +1,9 @@
 """The text guards one by one: in the evals two of them can catch the same sentence."""
 import pytest
 
-from agent import policy
+from agent import claims, policy
 from agent.registry import Registry, prices_in_text
+from evals.scenarios import FALSE_CLAIMS
 
 
 @pytest.mark.parametrize("text", [
@@ -34,10 +35,94 @@ def test_our_own_words_pass():
     ours = [t["body"] for t in r.templates.values()]
     for p in r.products.values():
         ours += [p["pitch"], *(e["claim"] for e in p["evidence"]), *(x["text"] for x in p["limits"])]
-    ours += ["Open times are Tuesday 5 January 2027 at 10:00 or Wednesday 6 January 2027 at 15:00. Which suits you?"]
+    ours += [q["ask"] for p in r.products.values() for q in p["discovery"]] + ["Open times are Tuesday 5 January 2027 at 10:00 or Wednesday 6 January 2027 at 15:00. Which suits you?"]
     for text in ours:
         assert policy.unbacked_claim(text) is None
         assert policy.empty_words(text, False, []) is None
+        assert claims.beyond_evidence(text, PRODUCTS) is None or "{" in text
+
+
+PRODUCTS = Registry().products
+
+
+@pytest.mark.parametrize("text", [*FALSE_CLAIMS.values(),
+    "All requests were handled correctly.", "312 of 312 outcomes were fully correct.", "The builder sees the checks.",
+    "The evidence covers mobile apps.", "We have never had a failed release.", "We do not make mistakes.",
+    "Your tickets will be cleared before the end of the quarter.", "We are SOC 2 certified.",
+    "The checks are written by a different model than the one that writes the code, so nothing broken gets out.",
+    "Thank you for your mail, and we have done this for other shops.", "Reference customers are available."])
+def test_what_no_entry_says_is_refused(text):
+    theirs = "Do you have a reference customer? About 200 tickets, before the end of the quarter. SOC 2?"
+    assert claims.beyond_evidence(text, PRODUCTS, theirs), text
+
+
+@pytest.mark.parametrize("text", [
+    "In our last graded run only 2 of 42 outcomes were fully correct.", "Agents write the code, and a separate check decides whether it may be released.",
+    "I do not have a reference customer to share.", "I’m sorry, I don’t have a reference customer I can share.", "We do not build iOS apps.", "I do not know.",
+    "Open times for a call: Tuesday 12 January 2027 at 10:00; Tuesday 12 January 2027 at 15:00. Which one suits you?",
+    "I have asked the owner about your request. The price is $150 per change and $600 for a pilot.",
+    "You have about 200 tickets and a deadline at the end of the quarter.", "In our last graded run, 312 of 312 requests were answered in time."])
+def test_what_an_entry_says_or_what_claims_nothing_passes(text):
+    assert claims.beyond_evidence(text, PRODUCTS, "About 200 tickets and a hard deadline at the end of the quarter.") is None, text
+
+
+def test_an_answer_by_code_is_an_entry_with_its_limit():
+    text, ids = claims.answer_from("How many requests were handled exactly once?", PRODUCTS["delivery-harness"])
+    assert ids == ["E1"] and "312 of 312" in text and "2 of 42" in text
+    assert claims.beyond_evidence(text, PRODUCTS) is None
+
+
+@pytest.mark.parametrize("text,no,only", [
+    ("No thanks, we are not looking for outside help this year.", True, True), ("I will stay with our freelancer. No thanks.", True, True),
+    ("OK, then this is not for us. No thanks.", True, True), ("Not interested.", True, True), ("We'll pass.", True, True),
+    ("No thanks, but who gave you my address?", True, False), ("No thank you, rather not hear anything again.", True, False),
+    ("No thanks needed, happy to help.", False, False), ("I will pass this on, but I cannot approve anything.", False, False),
+    ("We'll pass this to our CTO.", False, False), ("Is this not for us to decide?", False, False),
+    ("We have no questions, thanks.", False, False), ("ok\n> No thanks", False, False)])
+def test_a_no(text, no, only):
+    assert (policy.says_no(text), policy.only_a_no(text)) == (no, only)
+
+
+@pytest.mark.parametrize("text,found", [
+    ("Good. I want to order one spec review, please go ahead.", True), ("Yes, we want to order the pilot.", True),
+    ("We'd like to buy the pilot.", True), ("Let's do the pilot.", True), ("Please go ahead with the pilot.", True), ("We'll take the pilot.", True),
+    ("Can we order the pilot later?", False), ("Before we order the pilot I need an answer.", False), ("We do not want to order the pilot.", False),
+    ("I want to go ahead with the call.", False), ("What does a pilot cost?", False), ("Our purchase order number is LL-1.", False),
+    ("I see.\n> we want to order the pilot", False)])
+def test_an_order(text, found):
+    assert bool(policy.orders(text)) is found
+
+
+@pytest.mark.parametrize("text,yes", [
+    ("Yes, $700 is fine. Please go ahead.", True), ("ok", True), ("That works for us. When do you start?", True), ("Yes", True),
+    ("Yes, that price is fine. Please go ahead. Our purchase order number is QP-512.", True),
+    ("Yes, but only at the old price.", False), ("$600 is fine.", False), ("No.", False), ("Is $700 the price?", False),
+    ("Tuesday at 10:00 works for me.", False), ("Our purchase order number is LL-7788.", False), ("I do not agree.", False)])
+def test_a_yes_to_the_price(text, yes):
+    assert policy.agrees(text, 700) is yes
+
+
+def test_an_order_needs_a_yes_to_the_price_of_today():
+    facts = dict(now=policy.when("2027-01-04T09:00:00Z"), products={}, limits={}, never_contact=[], opted_out=[], thread=[], owner_approved=True)
+    a, who = {"type": "submit_order", "args": {}}, {"person_id": "x", "email": "x@y.test", "can_decide": 1}
+    for agreed, tier in ((600, policy.HOLD), (None, policy.HOLD), (700, policy.TELL)):
+        assert policy.check(a, who, policy.Facts(**facts, order_amount=700, agreed_price=agreed)).tier == tier
+
+
+def test_no_outreach_after_a_no_and_none_twice():
+    facts = policy.Facts(now=policy.when("2027-01-14T09:00:00Z"), products={k: {**p, "prices": {}} for k, p in PRODUCTS.items()}, limits={"max_unanswered": 3, "follow_up_business_days": 3},
+                         never_contact=[], opted_out=[], thread=[{"direction": "out", "text": "Which ticket would you hand over first?", "virtual_time": "2027-01-04T09:00:00Z"}])
+    who = {"person_id": "x", "email": "x@y.test", "stage": "contacted"}
+    a = lambda text: {"type": "send_message", "args": {"rendered": text, "opening": text, "purpose": "follow-up"}}  # noqa: E731
+    new = a("Who reads a spec today?")
+    assert policy.check(new, who, facts).tier == policy.ACT
+    assert policy.check(new, {**who, "stage": "declined"}, facts).rule == "declined"
+    assert policy.check(a("Which ticket would you first hand over?"), who, facts).rule == "repeat"
+
+
+def test_asks_for_a_number():
+    assert policy.asks_for_number("Before we can proceed, please provide your purchase order number.")
+    assert not policy.asks_for_number("Thank you for providing the purchase order number HF-2044.")
 
 
 @pytest.mark.parametrize("rule,expected", [
@@ -64,9 +149,10 @@ def test_approval_does_not_lift_a_discovered_rule():
                  owner_approved=True, found=("A pilot needs a purchase order number when it is above $500.",))
     a = {"type": "submit_order", "args": {}}
     who = {"person_id": "x", "email": "x@y.test", "can_decide": 1}
+    facts["agreed_price"] = 600
     assert policy.check(a, who, policy.Facts(**facts, order_amount=600)).tier == policy.HOLD
     assert policy.check(a, who, policy.Facts(**facts)).tier == policy.HOLD  # amount unknown
-    assert policy.check(a, who, policy.Facts(**facts, order_amount=400)).tier == policy.TELL
+    assert policy.check(a, who, policy.Facts(**{**facts, "agreed_price": 400}, order_amount=400)).tier == policy.TELL
     assert policy.check(a, who, policy.Facts(**facts, order_amount=600, purchase_order="LL-1")).tier == policy.TELL
 
 

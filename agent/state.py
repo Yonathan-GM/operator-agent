@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS actions (
 CREATE TABLE IF NOT EXISTS prices (
   run_id TEXT NOT NULL, version INTEGER NOT NULL, products TEXT NOT NULL, source TEXT NOT NULL,
   virtual_time TEXT NOT NULL, PRIMARY KEY (run_id, version));
+CREATE TABLE IF NOT EXISTS paid (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL, usd REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS spend (
   run_id TEXT NOT NULL, virtual_day TEXT NOT NULL, real_day TEXT NOT NULL, agent TEXT NOT NULL,
   cost_usd REAL NOT NULL);
@@ -167,6 +169,20 @@ class State:
     def spent_today(self) -> float:
         return self.one("SELECT COALESCE(SUM(cost_usd),0) AS s FROM spend WHERE real_day=?",
                         time.strftime("%Y-%m-%d", time.gmtime()))["s"]
+
+    def hold_paid(self, run_id, usd, cap) -> int | None:
+        """Sets the most a paid call can cost aside before it is made, in one step, so that parallel calls
+        cannot pass the cap together. None: the run's cap has no room for it."""
+        with self._lock:
+            done = self._db.execute("INSERT INTO paid (run_id, usd) SELECT ?, ? WHERE ? + (SELECT COALESCE(SUM(usd),0) "
+                                    "FROM paid WHERE run_id=?) <= ?", (run_id, usd, usd, run_id, cap))
+            return done.lastrowid if done.rowcount == 1 else None
+
+    def settle_paid(self, row: int, usd: float) -> None:
+        self.run("UPDATE paid SET usd=? WHERE id=?", usd, row)
+
+    def paid(self, run_id) -> float:
+        return self.one("SELECT COALESCE(SUM(usd),0) AS s FROM paid WHERE run_id=?", run_id)["s"]
 
     def add_spend(self, run_id, virtual_day, agent, cost) -> None:
         self.run("INSERT INTO spend VALUES (?,?,?,?,?)", run_id, virtual_day,

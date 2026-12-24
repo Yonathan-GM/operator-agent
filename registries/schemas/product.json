@@ -85,6 +85,33 @@
       "items": {
         "type": "string"
       }
+    },
+    "discovery": {
+      "type": "array",
+      "description": "Questions to a prospect, one per message. `when`: words of theirs that make this one the next.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "topic",
+          "ask"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "ask": {
+            "type": "string",
+            "pattern": "\\?$"
+          },
+          "when": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     }
   },
   "required": [

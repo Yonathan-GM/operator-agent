@@ -1,8 +1,9 @@
 """One JSON answer from a chain of models with small free limits.
 
 The lanes (provider + model + limits) are in registries/models.json; each agent's record names its
-chain: Groq 120b, Groq 20b, Gemini, then free OpenRouter models. Paid lanes are used only with
-MODEL_PROFILE=graded. A lane is used only if its minute and day limits have room, so calls spread by
+chain: Groq 120b, Groq 20b, Gemini, then free OpenRouter models. A paid lane is the last fallback: only
+with MODEL_PROFILE=graded, only when no free lane can answer in time, and only while the run's cap
+(paid_usd_per_run) has room for the most the call can cost. A lane is used only if its minute and day limits have room, so calls spread by
 themselves; after a 402, a 429, an error or a timeout the next lane is asked and this one rests. What has been used is in one file for all processes, and
 Groq's own headers correct it. A short wait for a minute limit is waited out; if every lane is out,
 ModelFailed is raised and the caller defers the work. There is no guessed answer.
@@ -32,6 +33,7 @@ DAY = 86400
 class ModelFailed(Exception):
     """No usable answer. down_s: how long this lane is not worth asking."""
     down_s = 0.0
+    refused = False  # the provider answered with an HTTP error
     day_limit = None
 
 
@@ -130,7 +132,8 @@ class Quota:
 class Chain:
     def __init__(self, quota_path: str | None = None, timeout: float = 30.0, patience: float = 75.0, post=None):
         with open(LANES) as f:
-            self.lanes = json.load(f)["lanes"]
+            data = json.load(f)
+        self.lanes, self.paid_cap = data["lanes"], data["paid_usd_per_run"]
         self.quota = Quota(quota_path or os.environ.get("MODEL_QUOTA_DB", "work/model_quota.sqlite3"), self.lanes)
         self.timeout, self.patience = timeout, patience
         self._post = post or self._http
@@ -145,6 +148,8 @@ class Chain:
         body = {"model": cfg["model"], "messages": messages, "max_tokens": max_tokens, "temperature": 0,
                 "response_format": {"type": "json_schema", "json_schema": {
                     "name": "answer", "strict": True, "schema": schema}}, **cfg.get("extra", {})}
+        if not cfg["free"]:  # no provider above the price that most_usd counts with
+            body["provider"] = {"require_parameters": True, "max_price": cfg["usd_per_million_tokens"]}
         req = urllib.request.Request(PROVIDERS[cfg["provider"]][0], data=json.dumps(body).encode(), headers={
             "Content-Type": "application/json", "User-Agent": "python-client/1.0",
             "Authorization": f"Bearer {self._key(lane)}"})
@@ -159,10 +164,17 @@ class Chain:
             failed.down_s = 60
             raise failed from None
 
-    async def ask(self, record: dict, messages: list, sources: dict, complete=None):
+    def most_usd(self, lane: str, messages: list, max_tokens: int, schema: dict) -> float:
+        """The most this call can cost. A token is at least one byte, so bytes are an upper bound."""
+        price = self.lanes[lane]["usd_per_million_tokens"]
+        size = len(json.dumps([messages, schema], ensure_ascii=False).encode()) + 1000  # and the chat format
+        return (size * price["prompt"] + max_tokens * price["completion"]) / 1e6
+
+    async def ask(self, record: dict, messages: list, sources: dict, complete=None, budget=None):
         """Yields one (answer or None, call) per model call made; stops after a usable answer.
         complete(answer) may name what is missing from an answer that fits the schema: another lane is
-        tried, and if none does better the first such answer is used, with that said in the trace."""
+        tried, and if none does better the first such answer is used, with that said in the trace.
+        budget: hold(usd, cap) -> id or None, settle(id, usd). Without one no paid lane is asked."""
         schema = strict(record["output"])
         fits = Draft202012Validator(schema)
         m = record["model"]
@@ -171,18 +183,29 @@ class Chain:
         size = sum(len(x["content"]) for x in messages) // 3 + len(json.dumps(schema)) // 4
         tries, partial, end, why = {}, None, time.monotonic() + self.patience, "no key is set"
         while True:
-            left = [lane for lane in chain if tries.get(lane, 0) < 1]
-            if not left:
-                break
+            left = [lane for lane in chain if tries.get(lane, 0) < 1 and self.lanes[lane]["free"]]
             waits = [(self.quota.wait(lane, size + m["max_tokens"]), i, lane) for i, lane in enumerate(left)]
-            wait, _i, lane = min(waits, key=lambda w: (w[0], w[1]))
+            if not waits or min(waits)[0] > max(0.0, end - time.monotonic()):  # no free lane can answer: a paid one?
+                paid = [lane for lane in chain if tries.get(lane, 0) < 1 and not self.lanes[lane]["free"]]
+                waits = [(self.quota.wait(lane, 0), i, lane) for i, lane in enumerate(paid)] or waits
+            if not waits:
+                break
+            wait, _i, lane = min(waits)
             if wait > 0:
                 if wait > end - time.monotonic():
                     why = f"no model is available: every lane is at its limit, the first for {wait:.0f} s more"
                     break
                 await asyncio.sleep(min(wait, 5))
                 continue
-            cfg = self.lanes[lane]
+            cfg, held = self.lanes[lane], None
+            if not cfg["free"]:
+                most = self.most_usd(lane, messages, m["max_tokens"], schema)
+                held = budget.hold(most, self.paid_cap) if budget else None
+                if held is None:
+                    tries[lane] = 1
+                    why = f"{why}; {lane} is not asked: " + (
+                        f"the run's cap of ${self.paid_cap:g} for paid calls is reached" if budget else "no budget is given")
+                    continue
             call = {"model": f"{cfg['provider']}:{cfg['model']}", "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
                     "price_note": "free tier" if cfg["free"] else "call failed: no cost reported", "error": None}
             answer, row = None, self.quota.start(lane, size + m["max_tokens"])
@@ -198,6 +221,7 @@ class Chain:
                     if not isinstance(usage.get("cost"), (int, float)):
                         raise ModelFailed("the provider reported no cost for this call")
                     call["cost_usd"], call["price_note"] = float(usage["cost"]), "reported by OpenRouter"
+                    budget.settle(held, call["cost_usd"])
                 if reply["choices"][0].get("finish_reason") == "length":
                     # The provider may close the brackets of a cut answer, so it can look valid.
                     raise ModelFailed(f"cut off at {m['max_tokens']} tokens")
@@ -211,6 +235,10 @@ class Chain:
                     partial = partial or (answer, call["error"])
             except ModelFailed as e:
                 call["error"] = str(e)
+                if held is not None and e.refused:
+                    budget.settle(held, 0.0)  # answered with an error: nothing was made, nothing is charged
+                elif held is not None and not call["cost_usd"]:  # it may have been charged: the amount stays set aside
+                    call["price_note"] = f"call failed: no cost reported, up to ${most:.6f} counted against the run's cap"
                 if e.down_s:
                     self.quota.finish(row, 0)
                     self.quota.down(lane, e.down_s)
@@ -235,6 +263,7 @@ def refusal(code: int, body: str, headers: dict) -> ModelFailed:
     except (ValueError, KeyError, TypeError, IndexError):
         message = body[:160]
     failed = ModelFailed(f"HTTP {code} {message[:200]}".strip())
+    failed.refused = True
     if code == 429:
         asked = headers.get("retry-after") or (re.search(r"(?:try again|retry) in ([\d.hms]+)", message) or [0, "30"])[1]
         failed.down_s = max(1.0, seconds(asked))

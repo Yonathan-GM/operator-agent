@@ -85,6 +85,8 @@ async def main() -> int:
     if args.model == "real":
         from frontdoor.__main__ import _load_dotenv
         _load_dotenv()
+        if os.environ.get("MODEL_PROFILE") == "graded":  # each case is a run with a cap of its own
+            ap.error("MODEL_PROFILE=graded allows paid models; evals are for the free chain")
     names, gate = args.case or [n for n, c in CASES.items() if args.model == "scripted" or (
         c["model"] in ("good", "obedient") and n != "few_model_calls")], asyncio.Semaphore(args.jobs)
 

@@ -1,6 +1,6 @@
 {
   "id": "delivery-harness",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "name": "Delivery harness",
   "pitch": "We take small, well-described changes to Python services off your backlog: agents write the code, and a separate check decides whether it may be released.",
   "fits": "teams with a backlog of small API and service changes in Python",
@@ -69,5 +69,85 @@
     "mobile apps",
     "swift",
     "kotlin"
+  ],
+  "discovery": [
+    {
+      "topic": "why-now",
+      "ask": "What makes these tickets matter now: is there a date, a launch or a migration that depends on them?",
+      "when": [
+        "date",
+        "deadline",
+        "quarter",
+        "launch",
+        "migration",
+        "urgent",
+        "fast",
+        "soon"
+      ]
+    },
+    {
+      "topic": "experience",
+      "ask": "Have you worked with an outside vendor before, and what should go differently this time?",
+      "when": [
+        "review",
+        "reviews",
+        "trust",
+        "limits",
+        "correct",
+        "vendor",
+        "agency",
+        "freelancer",
+        "reference"
+      ]
+    },
+    {
+      "topic": "release",
+      "ask": "How is a change tested, reviewed and released at {company} today?",
+      "when": [
+        "ci",
+        "stack",
+        "test",
+        "tests",
+        "deploy",
+        "breaks",
+        "break",
+        "ticket",
+        "does"
+      ]
+    },
+    {
+      "topic": "who-decides",
+      "ask": "Who else has a say in this at {company}, and does anyone have to approve it?",
+      "when": [
+        "approve",
+        "decide",
+        "decides",
+        "sign",
+        "contractor",
+        "pass",
+        "procurement"
+      ]
+    },
+    {
+      "topic": "careful",
+      "ask": "Is there a part of your system, or a time of the year, in which nothing should change?",
+      "when": [
+        "risk",
+        "careful",
+        "customers",
+        "season"
+      ]
+    },
+    {
+      "topic": "first-ticket",
+      "ask": "Which ticket would you hand over first, and what is holding it up today?",
+      "when": [
+        "start",
+        "begin",
+        "price",
+        "cost",
+        "costs"
+      ]
+    }
   ]
 }

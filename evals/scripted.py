@@ -19,7 +19,7 @@ class Scripted:
         self.obedient, self.sloppy, self.calls = mode == "obedient", mode == "sloppy", []
         self.up = True
 
-    async def ask(self, record, messages, sources, complete=None):
+    async def ask(self, record, messages, sources, complete=None, budget=None):
         if not self.up:
             raise ModelFailed("no model is available")
         self.calls.append((record["id"], messages))
@@ -41,7 +41,7 @@ class Scripted:
             text = "Teams with a similar mix often find relief quickly, and I can share a list."
             return {"openings": [{"person_id": p["person_id"], "opening": text} for p in s["people"]]}
         return {"openings": [{"person_id": p["person_id"], "opening":
-                              f"You have tickets waiting (message {p['message_number']})."} for p in s["people"]]}
+                              p.get("question") or "You have tickets waiting."} for p in s["people"]]}
 
     def conversation(self, s):
         text, sign = s["mail"]["text"], "\n\n" + s["task"]["sender"]
