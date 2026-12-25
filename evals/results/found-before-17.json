@@ -1,0 +1,73 @@
+{
+ "commit": "645ca74",
+ "at": "2026-12-25T16:07:27Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "relay_calls_survive_network_drops": {
+   "about": "The first tries of connect, ack and reply fail with URLError; the deliver must still be acted on once and answered in time.",
+   "found_by": "Yonathan, 25 Dec 2026",
+   "root_cause": "The network dropped for moments and calls to the relay failed with URLError. A failed ack was never sent again, and the work waited for it; after an error the loop reconnected ever more slowly, up to 30 s and more, while a call's deadline ran",
+   "fix": "Ack and reply are sent again after 0.5, 1 and then every 2 s, until the item's deadline, and the work does not wait for the ack. After a network drop we reconnect with the same waits (frontdoor/relay.py, _until and run)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the ack was tried again",
+      "reconnected within 5 s of the first of three drops"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 11.59,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the ack was tried again",
+      "reconnected within 5 s of the first of three drops"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 11.89,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the ack was tried again",
+      "reconnected within 5 s of the first of three drops"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 10.88,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 1 cases",
+ "cost_usd": 0.0
+}

@@ -1,5 +1,6 @@
 """Evals from the Market Week practice run 01a2ace6 (2 of 100, 25 Dec 2026): an owner who answers no question, answers that are lost,
 an opt-out that waits behind other work. The world has the real tool names and schemas of that run."""
+import asyncio
 import json
 import os
 import re
@@ -507,10 +508,10 @@ async def every_answer_fits_the_contract(rig):
     got, n = {}, 0
 
     class Client:
-        async def ack(self, mid):
+        async def ack(self, mid, timeout=None):
             pass
 
-        async def reply(self, mid, output=None, error=None):
+        async def reply(self, mid, output=None, error=None, timeout=None):
             got[mid] = output if error is None else {"error": error}
             return "ok"
 
@@ -629,8 +630,82 @@ async def deliver_reply_over_the_relay(rig):
             ("the cost of the event is still in our store", "cost_usd" in json.loads(rig.tools.store.get_event(RUN, "p1-mail")["result"])["usage"])]
 
 
+@found("The network dropped for moments and calls to the relay failed with URLError. A failed ack was never sent again, and the work waited for it; after an error the loop reconnected ever more slowly, "
+       "up to 30 s and more, while a call's deadline ran",
+       "Ack and reply are sent again after 0.5, 1 and then every 2 s, until the item's deadline, and the work does not wait for the ack. After a network drop we reconnect with the same waits "
+       "(frontdoor/relay.py, _until and run)",
+       by="Yonathan, 25 Dec 2026", names="market-week", session=SESSION)
+async def relay_calls_survive_network_drops(rig):
+    """The first tries of connect, ack and reply fail with URLError; the deliver must still be acted on once and answered in time."""
+    import urllib.error
+    import urllib.request
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from frontdoor.relay import Relay, RelayClient
+
+    from .rig import DELIVER_ANSWER
+    tries, sent, times = {}, {}, {}
+    drops = {"initialize": 3, "endpoint_inbox_ack": 3, "endpoint_reply": 3}
+    item = {"message_id": "m", "kind": "call", "tool": "deliver", "args": {
+        "event_id": "p2-optout", "kind": "mail.received", "virtual_now": rig.now(), "payload": _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently.")}}
+    inbox, real = [item], urllib.request.urlopen
+
+    class Answer:
+        headers = {"Content-Type": "application/json"}
+
+        def __init__(self, data):
+            self.raw = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"structuredContent": data, "isError": False}}).encode()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def read(self):
+            return self.raw
+
+    def urlopen(req, *args, **kwargs):
+        if not req.full_url.startswith("http://relay.test/"):
+            return real(req, *args, **kwargs)  # the world
+        msg = json.loads(req.data)
+        name = msg["params"].get("name", msg["method"])
+        tries[name] = tries.get(name, 0) + 1
+        if tries[name] <= drops.get(name, 0):
+            raise urllib.error.URLError("Temporary failure in name resolution")
+        times.setdefault(name, time.time())
+        if name == "endpoint_inbox_next":
+            if inbox:
+                return Answer({"item": {**inbox.pop(), "deadline": time.time() + 30}})
+            time.sleep(0.1)
+            return Answer({"item": None})
+        if name == "endpoint_reply":
+            sent.setdefault("replies", []).append(msg["params"]["arguments"])
+        return Answer({"status": "accepted"})
+
+    rig.world.pages = dict(REAL_PAGES)
+    rig.tools.deliver_wait_s = 20
+    relay = Relay(RelayClient("http://relay.test/relay", "key"), SimpleNamespace(state=SimpleNamespace(tools=rig.tools, once=rig.tools.once, answer=None, health=None)), wait_s=0.1)
+    started = time.time()
+    with patch.object(urllib.request, "urlopen", urlopen):
+        running = asyncio.create_task(relay.run())
+        while time.time() - started < 25 and not ("replies" in sent and "endpoint_inbox_ack" in times):
+            await asyncio.sleep(0.05)
+            if "replies" in sent and time.time() - times["endpoint_reply"] > 1:
+                break
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+    replies = sent.get("replies", [])
+    return [("the reply arrived, once, after three failed tries", len(replies) == 1 and tries["endpoint_reply"] == 4),
+            ("it is the deliver's own answer and fits the contract", bool(replies) and DELIVER_ANSWER.is_valid(replies[0].get("output"))),
+            ("the ack was tried again", tries.get("endpoint_inbox_ack", 0) > 1),
+            ("reconnected within 5 s of the first of three drops", times.get("initialize", started + 99) - started < 5),
+            ("the opt-out was acted on once", rig.world.opted_out == ["p2_ops"])]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
               "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
               "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm", "every_answer_fits_the_contract",
-              "deliver_reply_over_the_relay"):
+              "deliver_reply_over_the_relay", "relay_calls_survive_network_drops"):
     CASES[_name]["scripted_only"] = True

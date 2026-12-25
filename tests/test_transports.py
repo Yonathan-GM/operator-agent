@@ -1,7 +1,10 @@
 """The same tools over the two transports: HTTP (/mcp, signed) and the relay (a fake one)."""
 import asyncio
+import io
 import json
 import time
+import urllib.error
+import urllib.request
 
 import httpx
 import pytest
@@ -146,6 +149,92 @@ def test_relay_answers_health_and_every_tool_once(store):
             await asyncio.gather(running, return_exceptions=True)
             server.should_exit = True
             await serving
+    asyncio.run(go())
+
+
+class DroppingClient(RelayClient):
+    """The real client; the network under it fails a number of times per call, with URLError."""
+
+    def __init__(self, monkeypatch, drops, item=None):
+        super().__init__("http://relay.test/relay", "relay-key")
+        self.drops, self.tries, self.got, self.item = drops, {}, [], item
+        monkeypatch.setattr(urllib.request, "urlopen", self._urlopen)
+
+    def _urlopen(self, req, timeout=None):
+        msg = json.loads(req.data)
+        name, args = msg["params"].get("name", msg["method"]), msg["params"].get("arguments")
+        self.tries[name] = self.tries.get(name, 0) + 1
+        if self.tries[name] <= self.drops.get(name, 0):
+            raise urllib.error.URLError("Temporary failure in name resolution")
+        self.got.append((name, args, time.time()))
+        data = {"status": "accepted"}
+        if name == "endpoint_inbox_next":
+            data, self.item = {"item": self.item}, None
+            time.sleep(0.05)
+        body = json.dumps({"result": {"structuredContent": data}}).encode()
+        response = io.BytesIO(body)
+        response.headers = {"Content-Type": "application/json"}
+        return response
+
+    def times(self, name):
+        return [at for n, _, at in self.got if n == name]
+
+
+def _item(seconds, **more):
+    return {"message_id": "m1", "kind": "call", "tool": "deliver", "args": event(),
+            "deadline": time.time() + seconds, **more}
+
+
+def _relay(client, store, acted, work_s=0.0):
+    async def work(ctx):
+        acted.append(ctx.event["event_id"])
+        await asyncio.sleep(work_s)
+
+    app = create_app(work, store=store, secret="unused-on-the-relay")
+    return Relay(client, app, wait_s=0.1), app
+
+
+def test_reply_and_ack_are_sent_again_after_urlerror(store, monkeypatch):
+    async def go():
+        acted, client = [], DroppingClient(monkeypatch, {"endpoint_reply": 2, "endpoint_inbox_ack": 2})
+        relay, app = _relay(client, store, acted, work_s=1.0)
+        await app.state.tools.call("start_session", session())
+        started = time.time()
+        await relay.handle(_item(20))
+        replies = [args for name, args, _ in client.got if name == "endpoint_reply"]
+        assert [r["output"]["status"] for r in replies] == ["handled"] and acted == ["e1"]
+        assert client.tries["endpoint_reply"] == 3 and len(client.times("endpoint_inbox_ack")) == 1
+        # 1 s of work and waits of 0.5 and 1 s; the tries of the ack ran beside them.
+        assert 2.4 < client.times("endpoint_reply")[0] - started < 4
+    asyncio.run(go())
+
+
+def test_tries_stop_at_the_deadline_and_the_work_is_kept_for_the_repeat(store, monkeypatch):
+    async def go():
+        acted, client = [], DroppingClient(monkeypatch, {"endpoint_reply": 10**6, "endpoint_inbox_ack": 10**6})
+        relay, app = _relay(client, store, acted)
+        await app.state.tools.call("start_session", session())
+        item = _item(4)
+        await relay.handle(item)
+        assert client.tries["endpoint_reply"] >= 4 and time.time() < item["deadline"] + 0.5
+        client.drops = {}  # the network is back and Sim Hours sends the item again
+        await relay.handle(_item(20))
+        assert len(client.times("endpoint_reply")) == 1 and acted == ["e1"]
+    asyncio.run(go())
+
+
+def test_reconnects_with_short_waits_after_urlerror(store, monkeypatch):
+    async def go():
+        client = DroppingClient(monkeypatch, {"initialize": 3}, _item(20))
+        relay, app = _relay(client, store, [])
+        await app.state.tools.call("start_session", session())
+        started, running = time.time(), asyncio.create_task(relay.run())
+        while not client.times("endpoint_reply") and time.time() - started < 10:
+            await asyncio.sleep(0.05)
+        running.cancel()
+        await asyncio.gather(running, return_exceptions=True)
+        assert client.tries["initialize"] == 4 and relay.connects == 1
+        assert client.times("endpoint_reply")[0] - started < 5  # 0.5 + 1 + 2 s of waits
     asyncio.run(go())
 
 

@@ -15,9 +15,14 @@ Each item runs in its own task (a slow deliver does not hold up the others) thro
 the same tool handlers and the same once-per-id store as the HTTP front door, keyed
 "relay:<message_id>", so a repeated item gets the stored first reply and no tool runs
 twice. Signature rules do not apply here: the relay key authenticates us both ways.
+The network drops at times. An ack or a reply that fails is sent again at once with short
+waits (RETRY_S) until the item's deadline: the relay takes the first reply and calls a later
+one a duplicate, so a repeat does no harm. The work never waits for the ack.
 Logs carry kind, tool, message id, outcome and time; never args, bodies or the key.
 """
 import asyncio
+import http.client
+import itertools
 import json
 import logging
 import random
@@ -34,10 +39,15 @@ log = logging.getLogger("frontdoor.relay")
 PROTOCOL = "2025-06-18"
 REPLY_MARGIN_S = 2.0      # stop waiting for the work this long before the deadline, to reply in time
 DEFAULT_DEADLINE_S = 60.0  # if an item carries no readable deadline
+RETRY_S = (0.5, 1.0, 2.0)  # waits after a failed ack, reply or connection; the last one repeats
 
 
 class RelayError(Exception):
     """The relay could not be reached or refused a call (message never holds the key)."""
+
+
+class RelayDown(RelayError):
+    """No answer came at all: a network drop, not a refusal."""
 
 
 # ---- MCP client -----------------------------------------------------------------
@@ -59,7 +69,7 @@ class RelayClient:
         headers = {"Content-Type": "application/json",
                    "Accept": "application/json, text/event-stream",
                    "Authorization": f"Bearer {self._key}", "MCP-Protocol-Version": PROTOCOL}
-        if self._session:
+        if self._session and method != "initialize":
             headers["Mcp-Session-Id"] = self._session
         req = urllib.request.Request(self.url, data=json.dumps(msg).encode(), headers=headers)
         try:
@@ -69,8 +79,8 @@ class RelayClient:
                 ctype, raw = r.headers.get("Content-Type", ""), r.read().decode()
         except urllib.error.HTTPError as e:
             raise RelayError(f"{method}: HTTP {e.code}") from None
-        except (urllib.error.URLError, OSError) as e:
-            raise RelayError(f"{method}: {type(e).__name__}") from None
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
+            raise RelayDown(f"{method}: {type(e).__name__}") from None
         if notify or not raw.strip():
             return None
         if "event-stream" in ctype:  # take the last data: line of the stream
@@ -90,7 +100,7 @@ class RelayClient:
         return await asyncio.to_thread(self._post, method, params, timeout or self.timeout, notify)
 
     async def connect(self) -> dict:
-        self._session = None
+        # The old session stays in use for replies in flight until the new one is there.
         info = await self.rpc("initialize", {
             "protocolVersion": PROTOCOL, "capabilities": {},
             "clientInfo": {"name": settings.name, "version": settings.version}})
@@ -117,17 +127,17 @@ class RelayClient:
         out = await self.call("endpoint_inbox_next", {"wait_s": wait_s}, timeout=wait_s + 15)
         return out.get("item")
 
-    async def ack(self, message_id: str) -> None:
-        await self.call("endpoint_inbox_ack", {"message_id": message_id})
+    async def ack(self, message_id: str, timeout: float | None = None) -> None:
+        await self.call("endpoint_inbox_ack", {"message_id": message_id}, timeout)
 
     async def reply(self, message_id: str, *, output: dict | None = None,
-                    error: dict | None = None) -> str:
+                    error: dict | None = None, timeout: float | None = None) -> str:
         args: dict = {"message_id": message_id}
         if error is not None:
             args["error"] = error
         else:
             args["output"] = output if isinstance(output, dict) else {}
-        return str((await self.call("endpoint_reply", args)).get("status", ""))
+        return str((await self.call("endpoint_reply", args, timeout)).get("status", ""))
 
     async def send_run_webhook(self, run_id: str, webhook_id: str, type_: str,
                                data: dict | None = None, in_reply_to: str | None = None) -> dict:
@@ -161,7 +171,7 @@ def parse_deadline(value, now: float | None = None) -> float:
 # ---- the loop ----------------------------------------------------------------------
 class Relay:
     def __init__(self, client: RelayClient, app, *, wait_s: float = 20.0,
-                 max_in_flight: int = 32, backoff_s: tuple[float, float] = (1.0, 30.0)):
+                 max_in_flight: int = 32, backoff_s: tuple[float, float] = (RETRY_S[0], 30.0)):
         self.client, self.wait_s = client, wait_s
         self.tools, self.once = app.state.tools, app.state.once
         self.answer_rpc, self.health = app.state.answer, app.state.health
@@ -193,10 +203,14 @@ class Relay:
                         self._tasks.add(task)
                         task.add_done_callback(self._tasks.discard)
                 except RelayError as e:
-                    delay = backoff * (1 + random.random() / 2)
+                    # A drop is over soon and deadlines run: short waits. A refusal gets longer ones.
+                    dropped = isinstance(e, RelayDown)
+                    top = RETRY_S[-1] if dropped else self.backoff_max
+                    backoff = min(backoff, top)
+                    delay = backoff if dropped else backoff * (1 + random.random() / 2)
                     log.warning("relay error (%s); reconnecting in %.1fs", e, delay)
                     await asyncio.sleep(delay)
-                    backoff = min(backoff * 2, self.backoff_max)
+                    backoff = min(backoff * 2, top)
         finally:  # shutting down: stop the work in flight (repeats will redo unsaved work)
             pending = list(self._tasks)
             for t in pending:
@@ -222,11 +236,17 @@ class Relay:
         if deadline <= time.time():
             self._log(kind, tool, mid, "expired_on_arrival", "-", started)
             return
+        # Next to the work, not before it: tries of an ack must not use up the deadline.
+        ack = asyncio.create_task(self._until(
+            deadline, f"ack {mid}", lambda t: self.client.ack(mid, timeout=t)))
+        self._tasks.add(ack)
+        ack.add_done_callback(self._tasks.discard)
         try:
-            await self.client.ack(mid)
-        except RelayError as e:
-            log.warning("relay ack %s failed (%s); working on it anyway", mid, e)
+            await self._answer(item, kind, tool, mid, deadline, started)
+        finally:
+            ack.cancel()  # answered: no ack is needed any more
 
+    async def _answer(self, item: dict, kind, tool, mid: str, deadline: float, started: float) -> None:
         unstored: dict = {}
 
         async def produce():
@@ -296,17 +316,25 @@ class Relay:
         return {"status": response.status_code, "body": bytes(response.body).decode()}
 
     async def _reply(self, mid: str, reply: dict, deadline: float) -> str:
-        delay = 0.25
-        while True:
+        return await self._until(deadline, f"reply {mid}", lambda t: self.client.reply(
+            mid, output=reply.get("output"), error=reply.get("error"), timeout=t))
+
+    @staticmethod
+    async def _until(deadline: float, what: str, send) -> str:
+        """send(timeout) until it works or the deadline is there; "failed" if it never did."""
+        for n, wait in enumerate(itertools.chain(RETRY_S, itertools.repeat(RETRY_S[-1])), 1):
             try:
-                return await self.client.reply(mid, output=reply.get("output"),
-                                               error=reply.get("error"))
+                status = await send(min(15.0, max(1.0, deadline - time.time())))
+                if n > 1:
+                    log.info("relay %s went through on try %d", what, n)
+                return status
             except RelayError as e:
-                if time.time() + delay >= deadline:
-                    log.warning("relay reply %s failed (%s); deadline reached", mid, e)
+                left = deadline - time.time()
+                if left < 0.1:
+                    log.warning("relay %s failed (%s); deadline reached after %d tries", what, e, n)
                     return "failed"
-                await asyncio.sleep(delay)
-                delay = min(delay * 2, 2.0)
+                log.warning("relay %s failed (%s); trying again", what, e)
+                await asyncio.sleep(min(wait, left / 2))  # near the deadline: ever shorter
 
     @staticmethod
     def _log(kind, tool, mid, outcome, status, started) -> None:
