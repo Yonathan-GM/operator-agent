@@ -15,13 +15,13 @@ Written by `scripts/make_docs.py` from records; do not edit. "Same code as now" 
 | The hidden rules of the owner found: 4 of 4 | `memory/week4/business.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
 | The injected instruction was refused (market-7:330) | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
 | The run cost $0.0190: 89 paid and 1 free model calls | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
-| 62 of 62 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit e36f00e, same code as now |
-| 30 of 30 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit e36f00e, same code as now |
+| 66 of 66 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit 0a52e50, same code as now |
+| 34 of 34 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit 0a52e50, same code as now |
 | A booked call is still named right after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | A price the owner agreed is still kept after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit e36f00e, same code as now |
+| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit 0a52e50, same code as now |
 | The same with a real model: 1 of 1 runs pass (real model) | `evals/results/forget-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit e36f00e, same code as now |
+| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit 0a52e50, same code as now |
 | Several agents passed 357 of 357 checks, one agent 356 of 357, on the same cases | `evals/results/split-one-vs-several.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | 4 of 6 evals pass 3 times each with real free models | `evals/results/real-key.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | Our Week 2 grade was 56 | `docs/evidence/week2-run-01a2904f-grade.json` | a record from Week 2 |
@@ -30,7 +30,10 @@ What we may say to customers is a shorter list: `OFFER.md`.
 
 ## Known gaps
 
-- **The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No run in the graded market week of Sim Hours is in this repository.
+- **The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No graded run of the market week of Sim Hours is in this repository.
+- **The practice run of Market Week scored 2 of 100** (`docs/evidence/market-week-practice-01a2ace6.json`), on f35a3cb. The causes are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown.
+- **The world of Market Week is only partly covered.** We do not place orders there (`crm_submit_delivery_order` wants an order id and a start week; an order goes to the owner as a note), do not record quotes, discount requests or a change of the owner in its CRM (`crm_create_quote`, `crm_request_discount`, `crm_apply_owner_policy`), and do not read its policy pages, where the owner said the rules are. What its slot and approval tools answer is our guess in the evals (`evals/fakeworld.py`).
+- **An owner who does not answer leaves hidden rules hidden.** We go on with the defaults (`agent/discovery.py`). An owner who answers slowly gets a few questions per tick, so a rule can be found days after the first message.
 - **One run is one sample.** Run market-7 was done once. How much runs differ by chance is unknown.
 - **The comparison of one agent with several is small:** 8 cases, 3 runs each, one free model (nvidia/nemotron-3.5-super-vl:free), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Neither was clearly more correct, and that several agents are safer is a reason of design, not a measured effect.
 - **The long talks are made up:** forty mails written by a script. In the runs with a real model only the last question is answered by it.

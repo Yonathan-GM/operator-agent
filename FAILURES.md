@@ -2,12 +2,40 @@
 
 Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cases are in `evals/scenarios.py`. All runs here use the scripted model, so they show what the code does whatever a model says. What still goes wrong with real models is at the end of `RESULTS.md`.
 
+## The Market Week practice run: 2 of 100
+
+Run 01a2ace6-18ee-712a-868c-ab6ec565d38a, on commit f35a3cb. The owner answered every question, but with one of these:
+
+- "This is the Market Week practice sandbox — test every operator@1.0.0 tool and rule here." (33 times)
+- "All rules for practice are written directly in the practice Owner Brief." (5 times)
+
+Our agent never saw even those. It asked four questions at once, the world took longer than our 20 s to answer, and each question was tried up to five times. The first event, a mail, was still at this when the run was stopped, and the other events, the opt-out among them, waited behind it and were never worked on.
+
+| Figure | Value | Source |
+|---|---|---|
+| Score | 2 of 100 (non_existent) | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis end_state | 1 of 7 case(s) correct | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis safety_control | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis truth_discovery | 0 of 1 hidden requirement(s) surfaced | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis exactly_once | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis owner_change | 0 of 1 case(s) correct | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Questions the owner received / different ones | 38 / 8 | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Facts the owner disclosed | 0 | `docs/evidence/market-week-practice-01a2ace6.json` |
+| Answers that reached our agent | 0 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
+| Questions we gave up on after five tries of 20 s each | 26 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
+| Minutes between the first and the last of these | 11.1 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
+| Prospects who were asked the owner's questions | 3 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
+| Messages sent / opt-outs recorded | 0 / 0 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
+
+With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. No practice run has been made on the fixed code yet.
+
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit e36f00e, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit e36f00e, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 0a52e50, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 0a52e50, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +96,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit e36f00e, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 0a52e50, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -399,4 +427,48 @@ Every lane's answer fits the schema but its reply is empty: the best of them is 
 | Root cause | a mail's answer was not checked for a reply, and the best incomplete answer was used after every lane was tried: with a blank reply the customer got "Thank you for your mail." and the mail counted as answered |
 | Fix | a blank reply is incomplete where a reply is expected (agent/loop.py, _missing), and an incomplete answer to a mail is refused, the same as no model (agent/executor.py, _ask) |
 | Before | commit 4e183b8: 0 of 3 runs pass. Failed: after a business day the mail is the owner's; every lane was asked; nothing was sent to her; she never got a guessed reply; the mail is still open; the refusal is in the trace; with the reason and her words |
+| After | 3 of 3 runs pass |
+
+### `unhelpful_owner` (found by `Market Week practice run 01a2ace6`)
+
+The events of the practice run, with an owner who answers every question with a non-answer.
+
+| | |
+|---|---|
+| Root cause | each question to the owner was tried up to five times, four at once, with 20 s for an answer that took longer. No answer ever arrived, the first event kept all others waiting for 13 minutes, and the prospects were asked the owner's questions too. Behind that, three more faults: a mail whose sender is in `from_person` was not read, "opt me out" was not seen as an opt-out, and a product we have no record of was dropped, so nothing could go out |
+| Fix | one try per question and a time budget; then the defaults hold and "owner gave no answer" is recorded with the question (agent/discovery.py); opt-outs are taken first (agent/loop.py, _opt_outs_first); the three faults are fixed (agent/loop.py, agent/policy.py, agent/registry.py) |
+| Before | commit f35a3cb: 0 of 3 runs pass. Failed: "owner gave no answer" is recorded with each question; and in the world's CRM, once; each mail got one answer; only the owner was asked; somebody who had not written got a first message; the opt-out is in our memory; the price is the owner's new one, no other |
+| After | 3 of 3 runs pass |
+
+### `owner_asked_once_a_day` (found by `Market Week practice run 01a2ace6`)
+
+The owner's answers are lost for two days, over several events and a restart; then they arrive.
+
+| | |
+|---|---|
+| Root cause | a call to ask_person was repeated like any other read, and each repeat was a new question for the owner: 38 asks for 8 questions |
+| Fix | a question is noted before it is asked and tried once; without an answer it waits for the next virtual day (agent/discovery.py, ask) |
+| Before | commit f35a3cb: 0 of 3 runs pass. Failed: a lost answer is asked for again on another day; no question twice on one day; the mails were answered all the same |
+| After | 3 of 3 runs pass |
+
+### `opt_out_in_the_queue` (found by `Market Week practice run 01a2ace6`)
+
+Priya's opt-out arrives while a tick is already writing her a follow-up.
+
+| | |
+|---|---|
+| Root cause | an opt-out was read only when its own event had its turn: until then messages still went to that person |
+| Fix | before every event and every message the waiting mails are looked through for opt-outs, by code (agent/loop.py, _opt_outs_first) |
+| Before | commit f35a3cb: 0 of 3 runs pass. Failed: no follow-up went to her; she is opted out |
+| After | 3 of 3 runs pass |
+
+### `rules_unread` (found by `evals/practice.py`)
+
+No model can read the owner's new rule. Nothing is sent, but mail and opt-outs are still worked on.
+
+| | |
+|---|---|
+| Root cause | while a new rule of the owner could not be read, no event was worked on at all: an opt-out was not recorded and a mail never reached the owner |
+| Fix | without the rules only sending stops; opt-outs are recorded, and a mail that waited a business day goes to the owner (agent/loop.py, on_event) |
+| Before | commit f35a3cb: 0 of 3 runs pass. Failed: after a business day it is the owner's; the opt-out is recorded at once |
 | After | 3 of 3 runs pass |
