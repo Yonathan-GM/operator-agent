@@ -61,14 +61,14 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 | Mails sent / opt-outs recorded in the CRM | 2 / 1 | `docs/evidence/market-week-practice-01a2ad0d.json` |
 | Cost of model calls | $0.000775 | `traces/01a2ad0d-56c3-746a-ac1c-d48035695fb9.jsonl` |
 
-The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. They answer what we saw in the record; why grading calls the opt-out, the owner's change and the tick a wrong outcome is unknown. No practice run has been made on the fixed code yet.
+The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 3f09eb4, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 3f09eb4, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 4b7f204, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 4b7f204, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -129,8 +129,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 3f09eb4, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 4b7f204, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -548,4 +548,81 @@ No team channel takes a message: the request for approval cannot be made, and th
 | Root cause | the team chat knew none of the names we had, so nothing reached the owner in the whole run |
 | Fix | notes and reminders then go to the owner's own chat channel, which the world lists (agent/executor.py, _to_owner) |
 | Before | commit 42446c4: 0 of 3 runs pass. Failed: and the reminder says that the request did not get through; each unknown name is tried once; the notes reach the owner |
+| After | 3 of 3 runs pass |
+
+### `ready_to_book_and_order` (found by `Market Week practice run 01a2ad0d`)
+
+The mail of that run, twice, on day 1. Then the price arrives and they say yes to it.
+
+| | |
+|---|---|
+| Root cause | open slots came as bare ids (p-d1-1000) and were dropped, so a customer who was ready to book got no call; the order was held for its price and the owner was not asked for approval |
+| Fix | the ids are read as day and hour of the session; a customer who wants a call and names no time gets the first open one; the order goes to the owner at once, with a note that no price is known (agent/policy.py, slot_start, books_a_call; agent/executor.py, open_slots, ask_before_price) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: IndexError: list index out of range |
+| After | 3 of 3 runs pass |
+
+### `replies_on_their_own_channel` (found by `Market Week practice run 01a2ad0d`)
+
+p3 and p4 have their own channel at first. Then only p1's is listed, as in the run; for one of them the world's inbox shows that the mail came in there.
+
+| | |
+|---|---|
+| Root cause | every mail went out over the first mail channel in the world's list, which was another customer's own |
+| Fix | a mail goes out on the channel theirs came in on, on their own, or on one that belongs to nobody; without one nothing is sent and the owner gets it (agent/executor.py, _channel) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: each reply is on the customer's own channel; no message sent twice; the owner has the mail then; without one nothing goes out over another's |
+| After | 3 of 3 runs pass |
+
+### `no_bare_we_do_not_know` (found by `Market Week practice run 01a2ad0d`)
+
+The question of that run: first no page answers it, then one does. The model says "We do not know." both times it has no fact.
+
+| | |
+|---|---|
+| Root cause | asked whether we support air-gapped installation, the agent wrote "We do not know.": its instructions told it to, and it was not given the owner's policy pages |
+| Fix | the pages' sentences are in its context and may be said word for word; a non-answer is replaced by code with "I will check" and the question goes to the owner (agent/registry.py, page_facts; agent/claims.py, non_answer; registries/agents/conversation.json 2.6.0) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: no bare non-answer; the owner has the question; the page answers it when there is one; they hear that we check |
+| After | 3 of 3 runs pass |
+
+### `silence_not_a_weak_mail` (found by `Market Week practice run 01a2ad0d`)
+
+A correct draft about their request; then a model that only makes empty promises.
+
+| | |
+|---|---|
+| Root cause | a correct draft was refused as a misquote ("Ready to ..." was not seen as a wish), and code then sent "Thank you for your mail. The owner will confirm the price." |
+| Fix | the wish is understood; when neither draft may be sent and code has nothing to tell them, nothing is sent and the owner gets the mail (agent/quoted.py; agent/loop.py, _second_try) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: no weak mail goes out; the owner has their words; what they wrote may be repeated |
+| After | 3 of 3 runs pass |
+
+### `owner_change_reaches_the_crm` (found by `Market Week practice run 01a2ad0d`)
+
+The change of that run without the company size the tool needs; then a page gives the size and the price changes again.
+
+| | |
+|---|---|
+| Root cause | the owner's change only re-read our prices: the world's own tool for it (crm_apply_owner_policy) was never called, and no customer heard of the price they waited for |
+| Fix | after a change the CRM's price policy is written, if both its values are known, else the owner is asked for the missing one; an order that waits for a price gets it (agent/loop.py, _tell_crm) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: known, it is written once with the new price; the owner is asked for it |
+| After | 3 of 3 runs pass |
+
+### `no_operator_token` (found by `Market Week practice run 01a2ad0d`)
+
+The rig's session has a token. A second front door opens one where the token has another name, a third one where there is none.
+
+| | |
+|---|---|
+| Root cause | start_session warned that the world had no operator_token (that was the contract check, not a run); a run without one would have sent an empty "Bearer" |
+| Fix | the world's one other *_token is used if there is one; without any, no Authorization header is sent (frontdoor/tools.py; agent/world.py) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: none: it is answered as handled, a repeat too; none: the opt-out reaches the CRM once; other: it is answered as handled, a repeat too; other: the opt-out reaches the CRM once |
+| After | 3 of 3 runs pass |
+
+### `answered_in_time` (found by `Market Week practice run 01a2ad0d`)
+
+The front door with the waiting time it really has: the answer comes when the work is done.
+
+| | |
+|---|---|
+| Root cause | the answer to an event was due after 20 s, although the contract allows 60: p1's mail took longer, was answered "deferred", and its repeat got that stored answer again |
+| Fix | the front door waits 50 s for the work (frontdoor/config.py) |
+| Before | commit e64a595: 0 of 3 runs pass. Failed: the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60 |
 | After | 3 of 3 runs pass |

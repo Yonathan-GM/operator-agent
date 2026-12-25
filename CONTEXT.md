@@ -38,7 +38,7 @@ Budget 3000 tokens. Measured over 15 calls: middle 633, largest 1269. Calls in w
 
 ## conversation
 
-Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.5.0.
+Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.6.0.
 
 Budget 3000 tokens. Measured over 74 calls: middle 1836, largest 2062. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
 
@@ -55,7 +55,7 @@ Budget 3000 tokens. Measured over 74 calls: middle 1836, largest 2062. Calls in 
 | thread | no | 74 | 247 | 450 |
 | said | no | 14 | 30 | 59 |
 
-In the recipe, not needed in this run: order.
+In the recipe, not needed in this run: facts, order.
 
 ## pilot-delivery
 
@@ -77,8 +77,8 @@ or the agreed amount, although the mail that made the promise was no longer in t
 
 | Eval | Mails | Size of the whole talk (tokens) | Context of the last answer | Passed | Record |
 |---|---|---|---|---|---|
-| `compaction_booked_call`, scripted model | 85 | 4308 | 2997 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
-| `compaction_agreed_price`, scripted model | 86 | 4307 | 2989 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
+| `compaction_booked_call`, scripted model | 85 | 4308 | 2999 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
+| `compaction_agreed_price`, scripted model | 86 | 4307 | 2991 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
 | `compaction_booked_call`, real model | 85 | 4327 | 2989 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
 | `compaction_agreed_price`, real model | 86 | 4326 | 2991 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
 
