@@ -226,8 +226,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit df8a958, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit df8a958, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 1059438, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 1059438, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -288,8 +288,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-20.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit df8a958, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-20.json`, `evals/results/found-before-21.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 1059438, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -927,6 +927,17 @@ From the first event on. The owner rejects the template with a reason.
 | Root cause | the owner's first answer named #owner-approvals, but it was taken for a deflection and not read. Seven other names were tried, all under one key, which the world answers from memory: even the right name would have been refused. The owner's rejection came as a webhook that we dropped, and the owner's chat message as an "unknown event kind" |
 | Fix | a channel is taken from anything the owner's side says or writes; the owner is asked before any name is tried; every channel has its own key; the webhook and the message make us look the decisions up; the reason of a no is kept as the owner's rule, and what it rules out is not asked again (agent/discovery.py, note_channel; agent/executor.py, _to_team; frontdoor/tools.py, webhook; agent/loop.py, _chat, _decide) |
 | Before | commit 9f359f0: 0 of 3 runs pass. Failed: the first call to the team chat has the right channel, and so has every other; the owner's message is handled; the reason is kept as a rule with its source; the webhook alone made us look: the template is rejected |
+| After | 3 of 3 runs pass |
+
+### `view_says_whom_to_contact` (found by `A tutor, 25 Dec 2026`)
+
+Three worlds side by side. One lists `personas`, channels and leads, and its CRM list is down; its Ops lead has another id than the owner's page gives, and it has nobody from Finance. One lists people only, as Sim Hours' documents describe the view. In one the first look fails.
+
+| | |
+|---|---|
+| Root cause | the world's view was read and its answer was never kept, so nobody could look up whom a run lets us contact; people a policy page names (owner_ops, owner_finance) were asked by that id also in a run that does not have them, and channels or leads in the view would have been ignored |
+| Fix | the view is read right after start_session and its whole answer is in the trace; a question goes only to somebody it lists, a page's id that is not there becomes the listed person of that title or is skipped; channels and leads it lists are used before any other name (agent/loop.py, on_session, _load_people; agent/executor.py, view, _to_team; agent/discovery.py, listed, advisers) |
+| Before | commit 0d33756: 0 of 3 runs pass. Failed: a view with people only works as before; if the first look fails the first event looks again; its whole answer is in the trace, once, without the token; only listed people are asked, and none of the market; the listed team channel is used, and no other name; the mail goes over the listed channel; the page's owner_finance is skipped, with the reason in the trace; the view is read at the start of the session, before any event, and nothing is written |
 | After | 3 of 3 runs pass |
 
 ### `ordinary_order_needs_no_approval` (found by `Yonathan, 25 Dec 2026`)
