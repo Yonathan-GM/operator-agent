@@ -3,6 +3,7 @@ an opt-out that waits behind other work. The world has the real tool names and s
 import json
 import os
 import re
+import time
 
 from .cases import CASES, approve_all, case, outreach_done
 from .rig import RUN
@@ -409,8 +410,8 @@ CHANGE = {"new_rule": "Effective now: Product A pilot price is $4,500 (450000 ce
 
 
 @found("p1's mail was answered \"deferred: saved; work continues\" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got "
-       "the same answer. The other answers were \"handled\" with counters in the summary, and none had the contract's `ack`",
-       "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `ack` and `summary` what the event led to "
+       "the same answer. The other answers were \"handled\" with counters in the summary",
+       "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `summary` what the event led to "
        "(agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer)", by=RUN3, names="market-week", session=SESSION)
 async def answers_to_deliver(rig):
     """The events of that run, one after the other, with the waiting time the front door really has."""
@@ -431,8 +432,8 @@ async def answers_to_deliver(rig):
     out["p-tick"] = await rig.deliver("tick", {"day": 5, "note": "Rehearsal wrap-up tick."}, event_id="p-tick")
     says = {"p1-mail": "call booked", "p2-optout": "opt-out recorded", "p3-airgap": "handed to the owner", "p-owner-change": "change is in force", "p-tick": ""}
     return [("each is answered handled", {a["status"] for a in out.values()} == {"handled"}), ("the repeat gets the first answer", again == out["p1-mail"]),
-            ("ack says what the event led to", all(isinstance(out[e].get("ack"), str) and out[e]["ack"] and x in out[e]["ack"] for e, x in says.items())),
-            ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "ack", "summary", "usage"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
+            ("the summary says what the event led to", all("Outcome: " in out[e]["summary"] and x in out[e]["summary"] for e, x in says.items())),
+            ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "summary", "usage"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
             ("the first mail did not wait for questions to the owner", asked == 0), ("they are asked at the tick", len(w.questions) > 0)]
 
 
@@ -489,7 +490,75 @@ async def written_rules_in_the_crm(rig):
             ("the change is in the CRM's price policy, with the size the owner named", w.policy == [(450000, 40)])]
 
 
+
+@found("Sim Hours' contract check failed output_schema on deliver: we sent `ack` as text. With DELIVER_ACK=off it failed again, because the check always sends the same event_id and "
+       "we repeated the stored first answer, `ack` included",
+       "`ack` is never sent, and every answer is fitted to the output schema when it leaves, a stored one too (frontdoor/schemas.py, fit_output; frontdoor/tools.py, call)",
+       by="Sim Hours' Check contract, 25 Dec 2026", names="market-week", session=SESSION)
+async def every_answer_fits_the_contract(rig):
+    """Every way deliver can answer, over the relay as Sim Hours calls it, against the contract's own fields."""
+    from types import SimpleNamespace
+
+    from frontdoor.relay import Relay
+    from frontdoor.store import Store
+    from frontdoor.tools import Tools
+
+    from .rig import DELIVER_ANSWER, RUN
+    got, n = {}, 0
+
+    class Client:
+        async def ack(self, mid):
+            pass
+
+        async def reply(self, mid, output=None, error=None):
+            got[mid] = output if error is None else {"error": error}
+            return "ok"
+
+    async def deliver(name, tools, event_id, kind="tick", payload=None):
+        nonlocal n
+        n += 1
+        relay = Relay(Client(), SimpleNamespace(state=SimpleNamespace(tools=tools, once=tools.once, answer=None, health=None)))
+        await relay.handle({"message_id": name, "kind": "call", "tool": "deliver", "deadline": time.time() + 60, "args": {
+            "event_id": event_id, "kind": kind, "virtual_now": rig.now(), "payload": payload or {}}})
+
+    async def breaks(ctx):
+        raise RuntimeError("broken")
+
+    async def long(ctx):
+        return {"summary": "x" * 5000, "ack": "text", "status": "done"}
+    new = lambda name, work: Tools(Store(os.path.join(rig.folder, f"{name}.sqlite3")), work, deliver_wait_s=5, stop_wait_s=1)  # noqa: E731
+    rig.world.pages = dict(REAL_PAGES)
+    await deliver("no session", new("empty", None), "e")
+    for name, work in (("failed", breaks), ("long", long), ("no loop", None)):
+        tools = new(name, work)
+        await tools.call("start_session", {"run_id": "r"})
+        await deliver(name, tools, "e")
+    await deliver("deferred", rig.tools, "a", "mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    await rig.settle()
+    rig.tools.deliver_wait_s = 20
+    await deliver("deferred, again", rig.tools, "a", "mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    await deliver("handled", rig.tools, "b", "mail.received", _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently."))
+    await deliver("owner", rig.tools, "c", "owner.changed", CHANGE)
+    await deliver("tick", rig.tools, "d")
+    await deliver("unknown kind", rig.tools, "check", "check-kind")
+    # What an older version of ours stored for the check's one event_id; then a restart.
+    store = rig.tools.store
+    store.save_event(RUN, {"event_id": "check-event_id", "kind": "check-kind", "virtual_now": rig.now(), "payload": {}}, "ignored")
+    old = {"event_id": "check-event_id", "status": "ignored", "ack": "not acted on: the run is stopped", "summary": "the run is stopped"}
+    store.answer_event(RUN, "check-event_id", old)
+    rig._boot()
+    await rig.tools.call("stop", {"stop_id": "s", "reason": "check", "virtual_now": rig.now()})
+    await deliver("stored by an older version", rig.tools, "check-event_id", "check-kind")
+    await deliver("stopped", rig.tools, "late")
+    wrong = [name for name, a in got.items() if not DELIVER_ANSWER.is_valid(a)]
+    status = {name: a.get("status") for name, a in got.items()}
+    return [(f"all {n} answers fit the contract" + (f", not: {', '.join(wrong)}" if wrong else ""), n == len(got) == 12 and not wrong),
+            ("the four statuses all came up", {"handled", "deferred", "ignored", "accepted"} == set(status.values())),
+            ("a stored answer is the same but for what does not fit", got["stored by an older version"] == {k: v for k, v in old.items() if k != "ack"}),
+            ("a repeat gets the first answer", got["deferred, again"] == got["deferred"])]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
               "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
-              "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm"):
+              "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm", "every_answer_fits_the_contract"):
     CASES[_name]["scripted_only"] = True

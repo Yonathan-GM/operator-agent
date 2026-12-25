@@ -15,7 +15,7 @@ from .config import settings
 from .gate import Stopped, WorldGate
 from .once import Once
 from .schemas import (CONTRACT, CONTRACT_VERSION, DELIVER_STATUSES, EVENT_KINDS, SUMMARY_MAX,
-                      check_input)
+                      check_input, fit_output)
 from .store import Store
 
 log = logging.getLogger("frontdoor")
@@ -63,7 +63,7 @@ class Tools:
         """The one entry for both transports. ValueError = bad input."""
         if name != "start_session":  # that one takes whatever it is sent
             check_input(name, args)
-        return await getattr(self, name)(args)
+        return fit_output(name, await getattr(self, name)(args))
 
     # ---- the five tools ------------------------------------------------
     async def describe(self, _args: dict) -> dict:
@@ -166,9 +166,7 @@ class Tools:
         else:
             status, summary = "accepted", "saved; no operator loop is connected"
         usage = usage or {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
-        ack = result.get("ack") if state in ("done", "deferred", "ignored") else None
-        ack = str(ack or {"handled": "handled", "ignored": f"not acted on: {summary}"}.get(status, "received and saved"))[:SUMMARY_MAX]
-        return {"event_id": event_id, "status": status, **({"ack": ack} if settings.deliver_ack else {}),
+        return {"event_id": event_id, "status": status,
                 "summary": str(summary)[:SUMMARY_MAX], "usage": dict(usage)}
 
     def _start_work(self, session: dict, row: dict) -> None:

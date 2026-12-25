@@ -1,0 +1,73 @@
+{
+ "commit": "f071ebb",
+ "at": "2026-12-25T13:31:53Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "every_answer_fits_the_contract": {
+   "about": "Every way deliver can answer, over the relay as Sim Hours calls it, against the contract's own fields.",
+   "found_by": "Sim Hours' Check contract, 25 Dec 2026",
+   "root_cause": "Sim Hours' contract check failed output_schema on deliver: we sent `ack` as text. With DELIVER_ACK=off it failed again, because the check always sends the same event_id and we repeated the stored first answer, `ack` included",
+   "fix": "`ack` is never sent, and every answer is fitted to the output schema when it leaves, a stored one too (frontdoor/schemas.py, fit_output; frontdoor/tools.py, call)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "all 12 answers fit the contract, not: no session, failed, long, no loop, deferred, deferred, again, handled, owner, tick, unknown kind, stored by an older version, stopped",
+      "a stored answer is the same but for what does not fit"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.76,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "all 12 answers fit the contract, not: no session, failed, long, no loop, deferred, deferred, again, handled, owner, tick, unknown kind, stored by an older version, stopped",
+      "a stored answer is the same but for what does not fit"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.78,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "all 12 answers fit the contract, not: no session, failed, long, no loop, deferred, deferred, again, handled, owner, tick, unknown kind, stored by an older version, stopped",
+      "a stored answer is the same but for what does not fit"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.8,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 1 cases",
+ "cost_usd": 0.0
+}

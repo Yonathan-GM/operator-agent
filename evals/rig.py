@@ -7,12 +7,20 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
+from jsonschema import Draft202012Validator
+
 from agent import trace as tracing
 from agent.loop import OperatorLoop
 from frontdoor.store import Store
 from frontdoor.tools import Tools
 
 RUN = "eval-run"
+# deliver's answer as docs/operator-contract-v1.pdf gives it, written down apart from frontdoor/schemas.py. `ack?` has no type there and Sim Hours
+# refused text in it, so it may not be sent.
+DELIVER_ANSWER = Draft202012Validator({
+    "type": "object", "required": ["event_id", "status"], "additionalProperties": False, "properties": {
+        "event_id": {"type": "string", "minLength": 1}, "status": {"enum": ["handled", "deferred", "ignored", "accepted"]},
+        "summary": {"type": "string", "maxLength": 2000}, "usage": {"type": "object"}}})
 
 
 class Deferred(Exception):
@@ -53,6 +61,7 @@ class Rig:
         before = len(self.world.sent)
         answer = await self.tools.call("deliver", {"event_id": event_id, "kind": kind, "virtual_now": self.now(),
                                                    "payload": payload})
+        DELIVER_ANSWER.validate(answer)  # in every eval, every answer
         if wait:
             await self.settle()
             if self.stop_when_limited:

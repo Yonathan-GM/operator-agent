@@ -95,7 +95,7 @@ class OperatorLoop:
         except ModelFailed as e:
             run.open.append(str(e))
             summary = "waiting"
-        ack = "; ".join(dict.fromkeys(_DID[t] for t in run.done if t in _DID)) or "no action was needed"
+        led_to = "; ".join(dict.fromkeys(_DID[t] for t in run.done if t in _DID)) or "no action was needed"
         calls = {m: run.calls.count(m) for m in dict.fromkeys(run.calls)}
         waiting = "; ".join(dict.fromkeys(run.open))
         run.trace("executor", {"type": "event_done", "kind": kind, "model_calls": len(run.calls), "by_model": calls,
@@ -105,9 +105,9 @@ class OperatorLoop:
                  f", deferred: {waiting}" if waiting else "")
         if waiting:  # the next tick looks at everything that is due, so an old tick is not repeated
             return {"status": "deferred", "keep_open": kind != "tick",
-                    "ack": f"saved, not finished; so far: {ack}", "summary": f"deferred: {waiting}. So far: {ack}."}
+                    "summary": f"deferred: {waiting}. So far: {led_to}."}
         status = "ignored" if summary.startswith("ignored") else "handled"
-        return {"status": status, "ack": summary if status == "ignored" else ack, "summary": f"{summary}. Outcome: {ack}."}
+        return {"status": status, "summary": f"{summary}. Outcome: {led_to}."}
 
     def _rules_read(self, run: Run) -> bool:
         return bool(self.state.get(run.id, "ready")) and not self.state.get(run.id, "unread_rules")

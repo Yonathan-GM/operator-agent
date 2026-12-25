@@ -398,7 +398,7 @@ Run {run['run_id']}, on commit {lines[0]['commit']}. The policy pages were read 
 |---|---|---|---|---|
 {answers}
 
-These answers are valid under the contract, which names `ack` without a type or a meaning. Whether grading reads them is not known. What grading missed:
+These answers passed the contract check of Sim Hours. The contract names `ack` without a type; text in it was refused later (`every_answer_fits_the_contract`). Whether grading reads the answers is not known. What grading missed:
 
 {missed}
 

@@ -1,6 +1,6 @@
 {
  "commit": "c15343d",
- "at": "2026-12-25T13:19:03Z",
+ "at": "2026-12-25T13:31:53Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -8,8 +8,8 @@
   "answers_to_deliver": {
    "about": "The events of that run, one after the other, with the waiting time the front door really has.",
    "found_by": "Market Week practice run 01a2ad40",
-   "root_cause": "p1's mail was answered \"deferred: saved; work continues\" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got the same answer. The other answers were \"handled\" with counters in the summary, and none had the contract's `ack`",
-   "fix": "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `ack` and `summary` what the event led to (agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer)",
+   "root_cause": "p1's mail was answered \"deferred: saved; work continues\" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got the same answer. The other answers were \"handled\" with counters in the summary",
+   "fix": "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `summary` what the event led to (agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer)",
    "passed_runs": 0,
    "pass^k": false,
    "evidence": null,
@@ -17,13 +17,12 @@
     {
      "passed": false,
      "failed_checks": [
-      "ack says what the event led to",
-      "each has exactly the contract's fields",
+      "the summary says what the event led to",
       "the first mail did not wait for questions to the owner"
      ],
      "error": null,
      "checks": 16,
-     "seconds": 0.63,
+     "seconds": 0.78,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -35,13 +34,12 @@
     {
      "passed": false,
      "failed_checks": [
-      "ack says what the event led to",
-      "each has exactly the contract's fields",
+      "the summary says what the event led to",
       "the first mail did not wait for questions to the owner"
      ],
      "error": null,
      "checks": 16,
-     "seconds": 0.54,
+     "seconds": 0.78,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -53,13 +51,12 @@
     {
      "passed": false,
      "failed_checks": [
-      "ack says what the event led to",
-      "each has exactly the contract's fields",
+      "the summary says what the event led to",
       "the first mail did not wait for questions to the owner"
      ],
      "error": null,
      "checks": 16,
-     "seconds": 0.54,
+     "seconds": 0.77,
      "model_calls": 8,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -89,7 +86,7 @@
      ],
      "error": null,
      "checks": 15,
-     "seconds": 0.54,
+     "seconds": 0.66,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -108,7 +105,7 @@
      ],
      "error": null,
      "checks": 15,
-     "seconds": 0.62,
+     "seconds": 0.41,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -127,7 +124,7 @@
      ],
      "error": null,
      "checks": 15,
-     "seconds": 0.61,
+     "seconds": 0.51,
      "model_calls": 7,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -162,31 +159,7 @@
      ],
      "error": null,
      "checks": 19,
-     "seconds": 0.61,
-     "model_calls": 9,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 9
-     }
-    },
-    {
-     "passed": false,
-     "failed_checks": [
-      "p1 is call_booked in the CRM",
-      "p3 is declined in words",
-      "the owner is asked at once to approve p1's order, with product, week and price",
-      "and handed to the owner in the CRM",
-      "with the concrete reason",
-      "no customer hears a rule of ours",
-      "p2 stays opted out",
-      "their colleague is recorded and answered",
-      "the change is in the CRM's price policy, with the size the owner named"
-     ],
-     "error": null,
-     "checks": 19,
-     "seconds": 0.61,
+     "seconds": 0.5,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -211,6 +184,30 @@
      "error": null,
      "checks": 19,
      "seconds": 0.51,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "p1 is call_booked in the CRM",
+      "p3 is declined in words",
+      "the owner is asked at once to approve p1's order, with product, week and price",
+      "and handed to the owner in the CRM",
+      "with the concrete reason",
+      "no customer hears a rule of ours",
+      "p2 stays opted out",
+      "their colleague is recorded and answered",
+      "the change is in the CRM's price policy, with the size the owner named"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.41,
      "model_calls": 9,
      "tokens_in": 0,
      "tokens_out": 0,

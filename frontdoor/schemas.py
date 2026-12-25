@@ -2,12 +2,16 @@
 
 Source: docs/operator-contract-v1.pdf. A field with "?" in the contract is optional here
 and is left out of an answer rather than sent as null. Where the contract names a field
-but not its type (measure, products, ack, in_flight items, usage, ...), the schema has no type and
+but not its type (measure, products, in_flight items, usage, ...), the schema has no type and
 says so, so that a guess of ours never refuses a call.
 
 Inputs allow unknown extra fields; outputs do not.
 """
+import logging
+
 from jsonschema import Draft202012Validator
+
+log = logging.getLogger("frontdoor")
 
 CONTRACT = "operator"
 CONTRACT_VERSION = "1"
@@ -78,8 +82,8 @@ OUTPUT = {
     "start_session": _obj({"accepted": _BOOL}, {"message": _STR}, extra=False),
     "deliver": _obj(
         {"event_id": _ID, "status": {"type": "string", "enum": list(DELIVER_STATUSES)}},
-        {"ack": _untyped("acknowledgement"),
-         "summary": {"type": "string", "maxLength": SUMMARY_MAX},
+        # `ack?` is never sent: the contract does not give its type, and Sim Hours' check refused text in it (25 Dec 2026).
+        {"summary": {"type": "string", "maxLength": SUMMARY_MAX},
          "usage": USAGE},
         extra=False),
     "status": _obj(
@@ -105,6 +109,19 @@ TOOL_SPECS = [{"name": name, "description": _DESCRIPTIONS[name],
 TOOL_NAMES = frozenset(INPUT)
 
 _INPUT_CHECKS = {name: Draft202012Validator(schema) for name, schema in INPUT.items()}
+
+
+def fit_output(tool: str, out: dict) -> dict:
+    """The answer without any optional field that breaks the output schema. An answer stored by an older version of ours is
+    repeated too, so this is done when an answer leaves, not when it is made."""
+    schema, bad = OUTPUT[tool], set()
+    for k, v in out.items():
+        known = schema["properties"].get(k)
+        if k not in schema["required"] and (known is None or not Draft202012Validator(known).is_valid(v)):
+            bad.add(k)
+    if bad:
+        log.warning("%s: left out of the answer, not in the contract: %s", tool, sorted(bad))
+    return {k: v for k, v in out.items() if k not in bad}
 
 
 def check_input(tool: str, args: dict) -> None:

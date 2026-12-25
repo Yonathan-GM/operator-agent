@@ -60,19 +60,9 @@ def test_our_own_price_line_needs_no_evidence_and_a_changed_one_does():
     assert claims.beyond_evidence("The price is $4,000 for a pilot and a quarterly plan with guaranteed uptime.", {"a": p})
 
 
-def test_deliver_can_leave_ack_out(monkeypatch, tmp_path):
-    import asyncio
-    from types import SimpleNamespace
-
-    from frontdoor import tools
-    from frontdoor.store import Store
-
-    async def work(ctx):
-        return {"ack": "call booked", "summary": "mail handled"}
-
-    async def go(on):
-        monkeypatch.setattr(tools, "settings", SimpleNamespace(deliver_ack=on, deliver_wait_s=5, stop_wait_s=1))
-        t = tools.Tools(Store(str(tmp_path / f"{on}.sqlite3")), work)
-        await t.call("start_session", {"run_id": "r", "world": {}, "brief": "b", "goal": {}, "virtual_now": "2027-01-04T09:00:00Z"})
-        return await t.call("deliver", {"event_id": "e", "kind": "tick", "virtual_now": "2027-01-04T09:00:00Z", "payload": {}})
-    assert asyncio.run(go(True))["ack"] == "call booked" and "ack" not in asyncio.run(go(False))
+def test_an_answer_keeps_only_what_the_contract_allows():
+    from frontdoor.schemas import fit_output
+    good = {"event_id": "e", "status": "handled", "summary": "x"}
+    assert fit_output("deliver", {**good, "ack": "call booked", "note": 1, "usage": "none"}) == good
+    assert fit_output("deliver", {**good, "summary": "x" * 2001}) == {"event_id": "e", "status": "handled"}
+    assert fit_output("stop", {"stopped": True, "open_actions": 0}) == {"stopped": True, "open_actions": 0}
