@@ -32,6 +32,9 @@ _WHO = re.compile(r"\b(automated|robot|bot|human|real person|who am I (talking|w
 PASSED_ON = "I've passed this to the owner for approval."
 TO_CONFIRM = "I will confirm with the owner what exactly it includes."
 WHICH_WEEK = "In which week should the pilot start? Please name one week."
+ORDER_TAKEN = "I have your order. It is not placed yet: I will write to you when it is."
+NOT_PLACED = "Nothing is ordered yet."
+YES_FIRST = "Do you want to order at this price? Nothing is ordered before you reply with a yes."
 PRICE_OPEN = "The price is not confirmed yet. I will write to you when it is."
 _PRICE_LATER = re.compile(r"\bowner will confirm the price\b", re.I)
 NO_ANSWER = "I have no record that answers their question"
@@ -39,7 +42,7 @@ _RULE_WORDS = re.compile(r"\b(never|not|no|must|only|stop|avoid|exclude|contact|
                          r"rule|limit|allow\w*|until|unless|require\w*|discounts?)\b", re.I)
 # What an event led to, in the words of our answer to it.
 _DID = {"opt_out": "opt-out recorded, nothing more is sent to them", "book_call": "call booked", "submit_order": "order placed", "request_approval": "approval requested from the owner",
-        "send_message": "message sent", "hand_off": "handed to the owner with the reason", "tell_owner": "owner told", "note": "the owner gets a note", "order": "their order goes to the owner for approval", "apply_policy": "price policy updated in the CRM",
+        "send_message": "message sent", "hand_off": "handed to the owner with the reason", "tell_owner": "owner told", "note": "the owner gets a note", "order": "their order goes to the owner for approval", "ordinary_order": "their order is taken", "apply_policy": "price policy updated in the CRM",
         "re-read_registry": "the owner's change is in force", "decision": "the owner's decision carried out", "no_reply_needed": "no reply was needed",
         "nothing_due": "nothing was due", "call_updated": "call status recorded"}
 _LACKS = re.compile(r"\b(?:we|it|product \w+) (?:do(?:es)? not|don['\u2019]t|doesn['\u2019]t|cannot|can['\u2019]t) (?:currently |yet )?(?:support|offer|have|provide|hold|run|include)\b", re.I)
@@ -598,8 +601,17 @@ class OperatorLoop:
                             f"Your call is booked for {a['args']['in_words']}.\n\n" + (a["args"].get("also") or "")
                             + self._sender(run), in_reply_to=a["args"]["in_reply_to"])
         elif kind == "submit_order":
-            await run.set_stage(p, "pilot_ordered", "the owner approved the pilot order")
-            await self._tell_order(run, p)
+            by_rule = json.loads(a["result"] or "{}").get("rule") == "R13"
+            await run.set_stage(p, "pilot_ordered", "ordered at the price in force; the owner's written rule R13 authorised it" if by_rule else "the owner approved the pilot order")
+            if by_rule:
+                await run.tell_owner(f"{p}:order", f"R13: I placed an ordinary order without asking you, under your written rule. {a['args']['note']}")
+            shown = await run.order_shown(p) if by_rule else None
+            if shown:  # the answer to their own order, like the note about a booked call; it counts as told for this state
+                week = f" It starts in {a['args']['start_week'].replace('-', ' ')}." if a["args"].get("start_week") else ""
+                last = [m for m in self.state.thread(run.id, p) if m["direction"] == "in"][-1:]
+                await self._say(run, _order_state(shown), p, "status", _re(last[0]["subject"] if last else "your order"), f"Your order {shown['order_id']} is placed.{week}", agent="pilot-delivery")
+            else:
+                await self._tell_order(run, p)
         elif kind == "send_message" and a["args"]["purpose"] == "discount":  # the owner approved it, and now they were told
             self.state.remember(run.id, "work", p, f"terms:{a['key']}", a["args"]["ask"], a["args"]["in_reply_to"], run.vtime)
         self.state.put(run.id, f"followed:{a['key']}", True)
@@ -837,16 +849,17 @@ class OperatorLoop:
         out["mail"] = mail["text"]
         out = self._correct(run, out, products, product, placed, passed)
         # With the price when it is a yes to one: so two orders passed on are not told in the same words.
-        add = [passed and PASSED_ON, notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
+        ordinary = passed and by_order and self._ordinary(run, p, products, product, mail) or passed and not pilot and self._ordinary_goes_on(run, p, products, mail)
+        add = [passed and (ORDER_TAKEN if ordinary else PASSED_ON), notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
-            add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
+            add.append(YES_FIRST)
         if by_order and policy.may_order(p) and run.order_needs(p["person_id"], product["prices"].get(product["pilot_price"])) == ("price",):
             add.append(f"{PASSED_ON.replace('this', 'this order')} {PRICE_OPEN}")  # Run.ask_before_price
         if any_time:
             others = [s["in_words"] for s in slots if s is not slot][:2]
             add.append("If this time does not suit you, tell me which time does." + (f" Also open: {'; '.join(others)}." if others else ""))
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
-            add.append("Before the owner can confirm your order we need your purchase order number. Please send it in your reply.")
+            add.append("We need your purchase order number. Please send it in your reply.")
         if ask_week:
             add.append(WHICH_WEEK)
         out["told"] = any(add)  # something of our own that is worth a mail, whatever the model wrote
@@ -897,7 +910,7 @@ class OperatorLoop:
             self.state.put(run.id, f"week_asked:{p['person_id']}", True)
         if pilot:  # goes to the owner after the answer to this event
             self.state.put_later(run.id, {"do": "order", "person": p["person_id"], "product": product["id"], "quote": pilot, "mail": mid})
-            run.done.append("order")
+            run.done.append("ordinary_order" if ordinary else "order")
             if by_order and advisers(run, "start"):
                 self.state.put_later(run.id, {"do": "advice", "topic": "start", "person": p["person_id"], "week": (run.start_week(p["person_id"]) or [None])[0]})
         else:
@@ -1053,6 +1066,21 @@ class OperatorLoop:
                 return (number or self._says_yes(run, p, x, mail)) and not held(x)
         return False
 
+    def _ordinary(self, run: Run, p: dict, products: dict, product: dict, mail: dict, order_mail: str | None = None) -> bool:
+        """Whether the order of this mail will be placed under the owner's standing approval, as policy.check will decide it: for what we tell the customer now. Also
+        while only the rule about start weeks is not known yet: what they are told then is true either way."""
+        price, week = product["prices"].get(product["pilot_price"]), run.start_week(p["person_id"])
+        if self.state.get(run.id, "prices_held") or not policy.may_order(p):
+            return False
+        return policy.exception({"start_week": week[0] if week else None}, p, policy.Facts(
+            now=run.now, products={}, limits={}, never_contact=[], opted_out=[], thread=[], order_amount=price, agreed_price=price, terms=tuple(run.terms(p["person_id"])),
+            found=tuple(m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")), small_company=run.small_company(p["person_id"]),
+            **run.order_facts(p["person_id"], product["id"], products, order_mail or mail["message_id"], mail["message_id"]))) in (None, policy.WEEK_NOT_RULED)
+
+    def _ordinary_goes_on(self, run: Run, p: dict, products: dict, mail: dict) -> bool:
+        a = next((a for a in self.state.actions(run.id, "retry") if a["type"] == "submit_order" and a["person_id"] == p["person_id"] and products.get(a["args"].get("product_id"))), None)
+        return bool(a) and self._ordinary(run, p, products, products[a["args"]["product_id"]], mail, a["args"]["mail"])
+
     def _correct(self, run: Run, out: dict, products: dict, product: dict, placed: bool, passed: bool) -> dict:
         """The draft without sentences that may not be said: progress of an order that is not placed, what a product includes if no record
         says it, and "we do not know", which becomes "I will check" and a hand-off. The true sentence takes their place; the trace keeps the old one."""
@@ -1060,7 +1088,7 @@ class OperatorLoop:
         for part in re.split(r"((?<=[.!?])\s+|\n+)", out["reply"]):
             if not placed and policy.order_promise(part):
                 cut.append(("R7", part, "it promises progress of an order the owner has not approved"))
-                true = "" if passed else "The owner confirms every order."
+                true = "" if passed else NOT_PLACED
                 part = true if true not in "".join(kept) else ""
             elif claims.contents_unbacked(part, products):
                 cut.append(("R5", part, "no record says that the product includes this"))
@@ -1157,9 +1185,9 @@ class OperatorLoop:
         elif first.get("handoff") and _OWNERS_TOPIC.search(mail["text"]):
             parts.append("The owner will answer this.")
         elif first.get("pilot_quote") or policy.orders(mail["text"]):
-            parts += [] if first["told"] else ["The owner confirms every order."]
+            parts += [] if first["told"] else [NOT_PLACED]
         elif policy.purchase_order_in(mail["text"]):
-            parts.append("I have added your purchase order number to the order. The owner confirms every order.")
+            parts.append("I have added your purchase order number to the order. " + NOT_PLACED)
         elif claims.asks_for_proof(policy.new_text(mail["text"])):
             said, evidence = claims.proof(policy.new_text(mail["text"]), _product(products, p))
             parts.append(said)
@@ -1347,7 +1375,7 @@ class OperatorLoop:
             f" Rule to check: {x}" for x in rules if re.search(r"\b(pilot|order|purchase)", x, re.I))}
 
     async def _order(self, run: Run, p: dict, product: dict, quote: str, mail: dict) -> None:
-        """Every order ends with the owner: as an approval request, or as a note that says what it waits for."""
+        """An ordinary order is placed under the owner's written rule (R13); every other one ends with the owner: as an approval request, or as a note that says what it waits for."""
         who, pid, mid = p["person_id"], product["id"], mail["message_id"]
         if product["delivery_channel"] == "email" or not run.world.has("submit_order"):
             return await run.hand_off(who, f"they ordered {pid} (\"{quote}\"), which has no order tool")
@@ -1423,9 +1451,9 @@ class OperatorLoop:
             return
         ours = [m for m in self.state.thread(run.id, p["person_id"]) if m["direction"] == "out" and policy.money_in(m["text"])]
         same = ours and product["prices"].get(product["pilot_price"]) in policy.money_in(ours[-1]["text"])
-        news = "Thank you for your mail." if same else f"Before your order goes to the owner: {PRICES_CHANGED}." if ours or run.agreed_price(p["person_id"], product["id"]) is not None else "We have a price now."
+        news = "Thank you for your mail." if same else f"Please note: {PRICES_CHANGED}." if ours or run.agreed_price(p["person_id"], product["id"]) is not None else "We have a price now."
         parts = [f"Hi {str(p['name'] or 'there').split()[0]},", f"{news} {product['price_line']}",
-                 "Do you want to order at this price? Your order goes to the owner when you reply with a yes."]
+                 YES_FIRST]
         if not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
             parts.append("We need your purchase order number too. Please send it in your reply.")
         ask_week = run.world.needs("submit_order", "start_week") and not run.start_week(p["person_id"])
@@ -1609,7 +1637,7 @@ class OperatorLoop:
         shown = await run.order_shown(person_id)
         if not shown:
             return 0
-        key = f"order-status:{shown['order_id']}:{shown['state']}:{shown['release']}"
+        key = _order_state(shown)
         if self.state.action(run.id, key):
             return 0
         p, t = self.state.prospect(run.id, person_id), self.registry.templates["order-status"]
@@ -1622,6 +1650,10 @@ class OperatorLoop:
 
 
 # ---- helpers -----------------------------------------------------------------------------------------
+def _order_state(shown: dict) -> str:
+    return f"order-status:{shown['order_id']}:{shown['state']}:{shown['release']}"
+
+
 def _missing(mail: dict):
     """What is missing from an answer to this mail, for the model chain: a blank reply counts only where a reply is expected."""
     def missing(out: dict) -> str | None:

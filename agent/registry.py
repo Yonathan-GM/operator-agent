@@ -292,6 +292,14 @@ class Prices:
                 products[pid]["prices"].setdefault(key, min(amounts))
         return products
 
+    def in_the_brief(self, products: dict, pid: str) -> float | None:
+        """The pilot price of the Owner Brief, or of the owner's change of it. None if neither gives one clear amount."""
+        key = (products.get(pid) or {}).get("pilot_price")
+        changed = (self.state.get(self.run_id, "owner_prices") or {}).get(f"{pid}.{key}")
+        amounts = self._brief_prices(products).get((pid, key)) or set()
+        price = (products.get(pid) or {}).get("prices", {}).get(key)
+        return price if price is not None and (changed and changed["amount"] == price or amounts == {price}) else None
+
     def _brief_prices(self, products: dict) -> dict:
         """What the page with the Owner Brief says about prices; empty if there is no such page or it names none."""
         given, said = json.dumps(self.state.get(self.run_id, "owner_brief_id") or ""), {}

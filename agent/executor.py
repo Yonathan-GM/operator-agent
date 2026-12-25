@@ -318,7 +318,9 @@ class Run:
         product = products.get(a["args"].get("product_id")) or {}
         ordered = [x for x in self.state.actions(self.id, "done", "erased") if x["type"] == "submit_order"]
         price = product.get("prices", {}).get(product.get("pilot_price"))
+        yes = next((m["source"].removeprefix("mail:") for m in self.state.recall(self.id, "work", a["person_id"], f"agreed:{a['args'].get('product_id')}")), "") if a["type"] == "submit_order" else ""
         return policy.Facts(
+            **(self.order_facts(a["person_id"], a["args"]["product_id"], products, a["args"].get("mail"), yes) if a["type"] == "submit_order" else {}),
             needs=self.order_needs(a["person_id"], price) if a["type"] == "submit_order" else (),
             found=tuple(m["value"] for m in self.state.recall(self.id, "business", prefix="rule:")),
             purchase_order=self.purchase_order(a["person_id"]) if a["person_id"] else None,
@@ -342,6 +344,23 @@ class Run:
         size = re.search(r"\ba team of (\d+)", str((p or {}).get("profile")))
         under = policy.approval_under([m["value"] for m in self.state.recall(self.id, "business", prefix="rule:")]) if size else None
         return bool(under) and int(size[1]) < under
+
+    def company_size(self, person_id: str) -> int | None:
+        """The smaller of what the CRM says and what they say themselves."""
+        said = [int(n) for n in re.findall(r"\ba team of (\d+)", str((self.state.prospect(self.id, person_id) or {}).get("profile")))]
+        for m in self.state.thread(self.id, person_id):
+            if m["direction"] == "in":
+                said += [int(a or b) for a, b in re.findall(r"\b(\d{1,6})[- ](?:person|people|employee|engineer)s?\b|\bteam of (\d{1,6})\b", policy.new_text(m["text"]))]
+        return min(said, default=None)
+
+    def order_facts(self, person_id: str, product_id: str, products: dict, order_mail: str, yes_mail: str) -> dict:
+        """What decides whether the owner's standing approval covers an order (agent/policy.py, exception), each read from its one source."""
+        text = lambda mid: (self.state.one("SELECT text FROM mails WHERE run_id=? AND message_id=? AND person_id=?", self.id, mid, person_id) or {"text": ""})["text"]  # noqa: E731
+        rule = next((r for r in self.registry.owner["rules"] if r["id"] == "R13"), None)
+        return {"standing": f"\"{rule['statement']}\" ({rule['source']})" if rule else "", "brief_price": self.prices.in_the_brief(products, product_id),
+                "order_mails": (text(order_mail), text(yes_mail)), "size": self.company_size(person_id), "asked_owner": bool(self.approvals_of(f"order:{person_id}:{product_id}")),
+                "others": tuple({str(p["name"]).split()[0] for p in self.state.prospects(self.id) if p["person_id"] != person_id and p["name"] and str(p["name"])[0].isupper()}),
+                "pages": (self.state.get(self.id, "brief") or "", *(m["value"]["text"] for m in self.state.recall(self.id, "business", "policy", "page:")))}
 
     def unchecked(self) -> tuple[str, ...]:
         """Whom the owner's pages want asked before a start date is promised, while nobody has asked them (agent/discovery.py, ask_advisers)."""
@@ -383,7 +402,7 @@ class Run:
             return
         why = "No price is known for it (amount 0 stands for that): please tell me the price."
         approval = await self.request_approval("pilot_order", a["key"], a["agent"], a["args"].get("order_id") or a["person_id"], a["args"]["note"],
-                                               f"R7: every pilot order waits for the owner. {why} {a['args'].get('why') or ''}".strip(),
+                                               f"R7: an order without a known price waits for the owner. {why} {a['args'].get('why') or ''}".strip(),
                                                f"approval:{a['key']}:no-price:{a['args'].get('start_week')}", 0)
         if approval:
             self.state.put(self.id, f"approval_of:{approval}", a["key"])
@@ -452,7 +471,7 @@ class Run:
             return
         found = next((d for d in dicts(result) if d), {})
         keep = {"order_id": pick(found, "order_id", "id", default=a["args"].get("order_id") if a["type"] == "submit_order" else None), "booking_id": pick(found, "booking_id", "call_id", "id")}
-        self._set(a, state="done", result={k: str(v) for k, v in keep.items() if v})
+        self._set(a, state="done", result={k: str(v) for k, v in {**keep, "rule": verdict.rule if verdict.rule == "R13" else None}.items() if v})
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "done")
 
     async def _send(self, a, person):

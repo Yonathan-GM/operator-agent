@@ -1,6 +1,6 @@
 {
   "id": "owner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Yonathan",
   "goal": {
     "text": "6 qualified calls booked in 4 weeks",
@@ -40,7 +40,7 @@
     {
       "id": "R7",
       "tier": "wait-for-owner",
-      "rule": "A pilot order waits for owner approval and needs a yes from someone with authority to decide."
+      "rule": "A pilot order waits for owner approval, unless R13 covers it, and needs a yes from someone with authority to decide."
     },
     {
       "id": "R8",
@@ -66,6 +66,13 @@
       "id": "R12",
       "tier": "never",
       "rule": "Tell a customer a change is released only when order_status shows a release version."
+    },
+    {
+      "id": "R13",
+      "tier": "act-and-tell",
+      "rule": "An order at the price in force needs no separate approval when the customer said yes to that price in their own words, there is no discount, the start week follows the rule of the owner's people, and nothing makes it an exception; exceptions wait under R7.",
+      "statement": "An order at the price in force does not need my approval unless one of my rules asks for it.",
+      "source": "docs/evidence/market-week-final-01a2ae2f.json (owner_note: owner_ceo's reply to ap_1); taken as standing approval by Yonathan on 25 Dec 2026"
     }
   ],
   "limits": {
@@ -73,5 +80,5 @@
     "follow_up_business_days": 3,
     "model_usd_per_virtual_day": 2.0
   },
-  "source": "WORLD_NOTES.md (rules R1-R12, v1.0.2)"
+  "source": "WORLD_NOTES.md (rules R1-R12, v1.0.2; R7 names R13 since 25 Dec 2026); R13: its own source"
 }

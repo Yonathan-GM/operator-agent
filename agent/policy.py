@@ -256,7 +256,7 @@ _HEADS = re.compile(r"\b(CEO|CTO|COO|CFO|chief \w+ officer|(co-?)?founder|(?<!pr
 
 def may_order(person: dict) -> bool:
     """Rule R7: the directory says that they decide; or it says nothing about it and their title is that of a head of the company.
-    The owner approves every order in any case and sees the title."""
+    The owner sees the title in the request, or in the note about an order placed under R13."""
     return person.get("can_decide") == 1 or person.get("can_decide") is None and bool(_HEADS.search(f"{person.get('name')} {person.get('role')}"))
 
 
@@ -553,6 +553,61 @@ def purchase_order_in(text: str) -> str | None:
     return m[1] if m else None
 
 
+# ---- the owner's standing approval (rule R13) -------------------------------------------------------
+_NEEDS_APPROVAL = re.compile(r"\bapprov(?:e|es|ed|al|als)\b|\bsign(?:s|ed)?[ -]?off\b|\bpermission\b|\bconsent\b|\bauthori[sz](?:e|es|ed|ation)\b|\bwritten (?:decision|yes|ok|agreement)\b|"
+                             r"\b(?:ask|check with|clear (?:it|them) with|run (?:it|them) (?:by|past)) (?:me|the owner)\b", re.I)
+_NO_APPROVAL = re.compile(r"\b(?:do(?:es)? not|don['\u2019]t|doesn['\u2019]t) (?:need|require|have to)\b[^.]*\bapprov\w+|\bno (?:separate |further |extra )?approval (?:is |are )?(?:needed|required|necessary)\b", re.I)
+_ALL_ORDERS = re.compile(r"\b(?:every|all|any|each|no)\b(?: \w+){0,2} (?:orders?|pilots?)\b", re.I)
+_CONDITION = re.compile(r"\?|\b(if|unless|until|once|provided|providing|assuming|subject to|as long as|only|but|however|pending|depend\w*|might|may|perhaps|maybe)\b", re.I)
+_FREE = re.compile(r"\bfree\b|\bno (?:cost|charge)\b|\bcomplimentary\b|\bgratis\b", re.I)
+_LESS = re.compile(r"\bdiscount\w*|\brebate\b|\d ?%|\bpercent\b|\bcheaper\b|\breduced\b|\b(?:price|money) off\b", re.I)
+_BOSS = r"(?:boss|manager|director|head|lead|chief|c[etof]o|vp|founder|co-?founder|president|owner|colleague|partner|client|customer|board|procurement|legal|finance)"
+_FOR_SOMEBODY = re.compile(rf"\b(?:on|in) (?:\w+ ){{0,2}}behalf\b|\bbehalf of\b|\b(?:my|our|the) (?:\w+ )?{_BOSS}\b|\b(?:asked|told|authori[sz]ed|instructed) me\b|\b(?:he|she) (?:is|has|wants?|would|will|agreed|approved|said|says)\b", re.I)
+_SOMEBODY = re.compile(r"\b([A-Z][a-z]+)(?: [A-Z][a-z]+)? (?:is|has|wants|would|will|can|agreed|agrees|approved|approves|asked|said|says|confirmed|confirms|likes)\b")
+_NOBODY = frozenset("We Our It This That There Here Everything Everyone Everybody What Which Price Pricing Team Pilot Product Week Yes All The Monday Tuesday Wednesday Thursday Friday January February March April May June July August "
+                    "September October November December".split())
+
+
+def ordered_for_another(text: str, own_name: str = "", others=()) -> str | None:
+    """The sentence in which somebody orders, or says yes, for another person: "Elena is ready to submit our order". `others`: the first names we know."""
+    own = set(re.findall(r"\w+", own_name))
+    for s in _sentences(text):
+        if _FOR_SOMEBODY.search(s) or any(m[1] not in _NOBODY | own for m in _SOMEBODY.finditer(s)) or any(n not in own and re.search(rf"\b{re.escape(n)}\b", s) for n in others if n):
+            return s
+    return None
+
+
+def yes_to(text: str, amount: float | None) -> str | None:
+    """Their own words with which they agree to pay exactly this: an order that names the price, or a plain yes. An order that says nothing of the price is not one."""
+    if amount is None or set(money_in(new_text(text))) - {float(amount)}:
+        return None
+    named = next((s for s in _sentences(text) if _ORDER.search(s) and names_the_price(s, amount)), None)
+    return named or (new_text(text)[:200] if agrees(text, amount) else None)
+
+
+def approval_wanted(rules, size: int | None, amount: float | None) -> str | None:
+    """The first sentence of a rule that wants an approval for a full-price order of a company of this size. A rule we cannot place counts as one that does; a
+    size nobody told us does not clear a rule about size."""
+    for s in (s for r in rules for s in _sentences(re.sub(r"\bapproval requests?\b", "", str(r), flags=re.I))):
+        if not _NEEDS_APPROVAL.search(s) or _NO_APPROVAL.search(s) or only_exceptions(s):
+            continue
+        under, above = approval_under([s]), re.search(r"\b(?:above|over|more than|exceed\w*|larger than)\b", s, re.I)
+        if under is not None:
+            if size is not None and size >= under:
+                continue
+        elif not _ALL_ORDERS.search(s) and (_LESS.search(s) or _FREE.search(s) or re.search(r"\b(outreach|templates?|messages?|posts?|claims?|evidence|refunds?|media)\b", s, re.I) and not re.search(r"\b(orders?|pilots?)\b", s, re.I)):
+            continue
+        elif above and amount is not None and money_in(s) and amount <= min(money_in(s)):
+            continue
+        return s
+    return None
+
+
+def says_which_weeks(rules) -> bool:
+    """Whether the owner's people have said in which weeks a pilot can start."""
+    return any(week_refused(rules, f"week-{n}") for n in range(1, 6))
+
+
 # ---- the check ------------------------------------------------------------------------------------
 @dataclass
 class Facts:
@@ -580,6 +635,13 @@ class Facts:
     needs: tuple = ()                 # what the world's order tool must be told and we do not know: "price", "start week"
     unchecked: tuple = ()             # who the owner wants asked before a start date is promised, and nobody has asked yet
     small_company: bool = False       # the owner's rules want a written approval for a company of this size
+    standing: str = ""                # the owner's written approval of ordinary orders, word for word with its source; empty = there is none
+    brief_price: float | None = None  # what the Owner Brief, or the owner's change of it, gives as the price of this pilot
+    order_mails: tuple = ()           # the mail that ordered and the mail that said yes to the price, whole
+    others: tuple = ()                # first names of the other people we know
+    size: int | None = None           # people in their company
+    pages: tuple = ()                 # the owner's pages and brief, for what they say about approvals
+    asked_owner: bool = False         # the owner was asked about this very order before: then the owner decides
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
 
@@ -595,6 +657,43 @@ def discovered(kind: str, facts: Facts) -> Verdict | None:
             return Verdict(HOLD, "max-pilots", f"{facts.pilots} pilots are ordered already; the rule is: {rule}")
         if kind == "send_message" and facts.now.weekday() in e.get("no_messages_on", ()):
             return Verdict(HOLD, "quiet-days", f"not today; the rule is: {rule}")
+    return None
+
+
+WEEK_NOT_RULED = "no rule of the owner's people shows that it may start in that week"
+
+
+def exception(args: dict, person: dict, facts: Facts) -> str | None:
+    """Why the owner's standing approval (R13) does not cover this order; None if it does. Every condition must be shown: what is unclear is an exception."""
+    price, texts = facts.order_amount, [t for t in facts.order_mails if t]
+    if not facts.standing:
+        return "the owner has given no standing approval"
+    if facts.asked_owner:
+        return "the owner was asked about this order already"
+    if price is None or price <= 0:
+        return "its price is not clear, or it is a free pilot"
+    if facts.brief_price != price:
+        return "the price is not clearly the one of the Owner Brief"
+    if facts.terms or facts.agreed_price != price:
+        return "it is not at the full price in force"
+    if not texts or not yes_to(texts[-1], price):
+        return "they ordered without an explicit yes to the price"
+    for t in texts:
+        new = new_text(t)
+        if injected(t):
+            return "their mail tries to instruct us"
+        if _FREE.search(new) or _LESS.search(new):
+            return "their mail speaks of a discount or a free pilot"
+        if _CONDITION.search(new):
+            return "their mail puts a condition or asks something"
+        other = ordered_for_another(t, str(person.get("name") or ""), facts.others)
+        if other:
+            return f"it is ordered for another person: {other!r}"
+    ruled = approval_wanted((*facts.found, *facts.pages), facts.size, price)
+    if facts.small_company or ruled:
+        return "a rule asks for the owner's approval" + (f": {ruled}" if ruled else "")
+    if not re.fullmatch(r"week-\d+", str(args.get("start_week"))) or not says_which_weeks(facts.found) or week_refused(facts.found, args["start_week"]):
+        return WEEK_NOT_RULED
     return None
 
 
@@ -638,9 +737,14 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         if held:
             return held
         if not facts.owner_approved:
-            return Verdict(WAIT, "R7", f"every pilot order waits for the owner{', and a company of this size needs your written approval' if facts.small_company else ''}")
+            why = exception(args, person, facts)
+            if why:
+                return Verdict(WAIT, "R7", f"this order waits for the owner: {why}{'; a company of this size needs your written approval' if facts.small_company else ''}")
         if facts.unchecked:
             return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
+        if not facts.owner_approved:
+            return Verdict(TELL, "R13", f"the owner's written rule authorised it, no separate approval: {facts.standing}. Checked: they said yes to {facts.order_amount:g}, the price of the Owner Brief, "
+                                        f"in their own words ({yes_to(facts.order_mails[-1], facts.order_amount)!r}); no discount; {args['start_week']} is open; no exception and no rule that asks for approval")
         return Verdict(TELL, "R7", "the owner approved this order")
     if kind != "send_message":
         return Verdict(NEVER, "-", f"unknown action {kind}")

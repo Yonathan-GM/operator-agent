@@ -454,5 +454,13 @@
   }
  ],
  "trace_lines": 209,
- "cost_usd": 0.00563307
+ "cost_usd": 0.00563307,
+ "owner_note": {
+  "approval_id": "ap_1",
+  "by": "owner_ceo",
+  "decision": "rejected",
+  "subject": "template:first-outreach@1.0.0",
+  "note": "Not approved. I only decide exceptions in this channel. An order at the price in force does not need my approval unless one of my rules asks for it.",
+  "source": "approval.decided in Sim Hours' event log (run_atif)"
+ }
 }

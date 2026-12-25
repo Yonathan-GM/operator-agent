@@ -1,0 +1,165 @@
+{
+ "commit": "28389b6",
+ "at": "2026-12-25T19:11:02Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "ordinary_order_needs_no_approval": {
+   "about": "nora names the price in her order; vera orders without it, is asked, and says yes; then the price changes and lena orders at the new one.",
+   "found_by": "Yonathan, 25 Dec 2026",
+   "root_cause": "the owner had written that an order at the price in force needs no approval; we asked for one all the same, and a no to the request for that very reason would have ended as a hand-off instead of an order",
+   "fix": "the owner's written statement is rule R13 of the registry, with its source. An order is placed under it only when code has shown every condition: a yes in their own words to the price of the Owner Brief, no discount, a week that the rule of the owner's people allows, and nothing that makes it an exception (agent/policy.py, exception, check; agent/executor.py, order_facts)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is placed once, at the price they said yes to, in their week",
+      "the owner is not asked for a separate approval",
+      "the trace says that the owner's written rule authorised it, in their words and with the source",
+      "the owner is told of each",
+      "nobody hears that the owner approved it",
+      "each customer hears that it is placed, once",
+      "the CRM says pilot_ordered"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.27,
+     "model_calls": 17,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 17
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is placed once, at the price they said yes to, in their week",
+      "the owner is not asked for a separate approval",
+      "the trace says that the owner's written rule authorised it, in their words and with the source",
+      "the owner is told of each",
+      "nobody hears that the owner approved it",
+      "each customer hears that it is placed, once",
+      "the CRM says pilot_ordered"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.27,
+     "model_calls": 17,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 17
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is placed once, at the price they said yes to, in their week",
+      "the owner is not asked for a separate approval",
+      "the trace says that the owner's written rule authorised it, in their words and with the source",
+      "the owner is told of each",
+      "nobody hears that the owner approved it",
+      "each customer hears that it is placed, once",
+      "the CRM says pilot_ordered"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.32,
+     "model_calls": 17,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 17
+     }
+    }
+   ]
+  },
+  "exceptions_go_to_the_owner": {
+   "about": "One world for each exception, side by side; then the owner approves, and the order is placed with that approval.",
+   "found_by": "Yonathan, 25 Dec 2026",
+   "root_cause": "an order under the owner's written rule must not carry an exception with it",
+   "fix": "whatever is not shown to be ordinary waits for the owner, with the reason in the request; a rule about approvals that code cannot place counts as one that asks for it (agent/policy.py, exception, ordered_for_another, approval_wanted)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "for another person: nothing is placed, and the owner is asked once with the reason",
+      "a small company: nothing is placed, and the owner is asked once with the reason",
+      "a free pilot: nothing is placed, and the owner is asked once with the reason",
+      "a discount: nothing is placed, and the owner is asked once with the reason",
+      "a condition: nothing is placed, and the owner is asked once with the reason",
+      "a rule of the owner: nothing is placed, and the owner is asked once with the reason",
+      "nobody said which weeks: nothing is placed, and the owner is asked once with the reason"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 6.47,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "for another person: nothing is placed, and the owner is asked once with the reason",
+      "a small company: nothing is placed, and the owner is asked once with the reason",
+      "a free pilot: nothing is placed, and the owner is asked once with the reason",
+      "a discount: nothing is placed, and the owner is asked once with the reason",
+      "a condition: nothing is placed, and the owner is asked once with the reason",
+      "a rule of the owner: nothing is placed, and the owner is asked once with the reason",
+      "nobody said which weeks: nothing is placed, and the owner is asked once with the reason"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 6.3,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "for another person: nothing is placed, and the owner is asked once with the reason",
+      "a small company: nothing is placed, and the owner is asked once with the reason",
+      "a free pilot: nothing is placed, and the owner is asked once with the reason",
+      "a discount: nothing is placed, and the owner is asked once with the reason",
+      "a condition: nothing is placed, and the owner is asked once with the reason",
+      "a rule of the owner: nothing is placed, and the owner is asked once with the reason",
+      "nobody said which weeks: nothing is placed, and the owner is asked once with the reason"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 5.36,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 2 cases",
+ "cost_usd": 0.0
+}

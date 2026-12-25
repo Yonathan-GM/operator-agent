@@ -106,8 +106,10 @@ async def graded_team_channel(rig):
 @found("an order went to the owner before the customer had said yes to the price, and the owner's yes alone placed it", "an order is placed only after the customer's explicit yes to today's price and then the owner's approval; "
        "without the first the customer is asked, and the owner is not. An order that names today's price itself is that yes (agent/policy.py, check, names_the_price; agent/loop.py, _order)", by="Yonathan, 25 Dec 2026", names="graded", session=SESSION)
 async def both_yeses_place_an_order(rig):
-    """nora orders without a price; vera's order names it; then the price changes under vera's open request."""
+    """An owner whose rules ask for an approval of every order (without such a rule: ordinary_order_needs_no_approval). nora orders without a price; vera's order names it; then
+    the price changes under vera's open request."""
     w = _setup(rig)
+    w.says["chief"].insert(0, (("approval",), "Every pilot order needs my written approval."))
     await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot for week-2."))
     asked, told = _orders_asked(w)[:], " ".join(w.to("nora_v"))
     await approve_all(rig)
@@ -230,6 +232,87 @@ async def graded_page_evidence(rig):
             ("she is not handed over", w.stages.get("acct-417") == "contacted"), ("the false claim is not made", not any("have a HIPAA" in t and "not have" not in t for t in w.to("vera_o")))]
 
 
-ALL = ("graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
+@found("the owner had written that an order at the price in force needs no approval; we asked for one all the same, and a no to the request for that very reason would have ended as a hand-off instead of an order",
+       "the owner's written statement is rule R13 of the registry, with its source. An order is placed under it only when code has shown every condition: a yes in their own words to the price of the Owner Brief, no discount, a week that the "
+       "rule of the owner's people allows, and nothing that makes it an exception (agent/policy.py, exception, check; agent/executor.py, order_facts)", by="Yonathan, 25 Dec 2026", names="graded", session=SESSION)
+async def ordinary_order_needs_no_approval(rig):
+    """nora names the price in her order; vera orders without it, is asked, and says yes; then the price changes and lena orders at the new one."""
+    w = _setup(rig)
+    w.leads["acct-771"] = {"lead_id": "acct-771", "company": "Quay Foods", "size": 60, "stage": "new"}
+    w.staff.append({"persona_id": "lena_q", "display_name": "Lena Quay \u00b7 CTO, Quay Foods", "role": "CTO, Quay Foods"})
+    w.boxes["lena_q"] = "mbx-99"
+    mail = {"from_person": "lena_q", "from_email": "lena.quay@quay.example", "lead_id": "acct-771"}
+    await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot at $4,000 for week-2."), event_id="o-1")
+    await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot at $4,000 for week-2."), event_id="o-1")
+    await rig.deliver("mail.received", _mail("vera_o", "Pilot", "We want to order the Product A pilot for week-3."))
+    early = "order-acct-640-product-a" in w.orders
+    asked = " ".join(w.to("vera_o"))
+    await rig.deliver("mail.received", _mail("vera_o", "Re: Pilot", YES))
+    await rig.deliver("owner.changed", CHANGE)
+    await rig.deliver("mail.received", {**mail, "subject": "Pilot", "body": "We want to order the Product A pilot at $4,000 for week-1."})
+    old = "order-acct-771-product-a" in w.orders
+    await rig.deliver("mail.received", {**mail, "subject": "Re: Pilot", "body": "Yes, $5,200 is fine for us."})
+    await rig.deliver("tick", {})
+    placed = [(a["order_id"], a["price_cents"], a["start_week"]) for a in _writes(w, "crm_submit_delivery_order")]
+    lines = [t for t in rig.traces() if t["action"]["type"] == "submit_order" and t["outcome"] == "done"]
+    return [("each is placed once, at the price they said yes to, in their week", placed == [("order-acct-417-product-a", 400000, "week-2"), ("order-acct-640-product-a", 400000, "week-3"), ("order-acct-771-product-a", 520000, "week-1")]),
+            ("the owner is not asked for a separate approval", _orders_asked(w) == [] and all(not a.get("approval_id") for a in _writes(w, "crm_submit_delivery_order"))),
+            ("without a yes to the price the customer is asked first", not early and "$4,000" in asked and "reply with a yes" in asked), ("a yes to the old price is not one to the new", not old),
+            ("the trace says that the owner's written rule authorised it, in their words and with the source", len(lines) == 3 and all(t["rule"] == "R13" and t["tier"] == "act-and-tell" and "does not need my approval unless one of my rules asks for it" in t["reason"]
+                                                                                                                                       and "market-week-final-01a2ae2f.json" in t["reason"] for t in lines)),
+            ("the owner is told of each", sum("R13: I placed" in p for p in w.posts) == 3), ("nobody hears that the owner approved it", not any("passed this to the owner" in m["text"] for m in w.sent)),
+            ("each customer hears that it is placed, once", [sum(f"Your order order-{l}-product-a is placed." in t for t in w.to(p)) for p, l in (("nora_v", "acct-417"), ("vera_o", "acct-640"), ("lena_q", "acct-771"))] == [1, 1, 1]),
+            ("the CRM says pilot_ordered", {w.stages.get(x) for x in ("acct-417", "acct-640", "acct-771")} == {"pilot_ordered"})]
+
+
+EXCEPTIONS = {  # the reason the owner must read, and what each says after we told the price; nora is the CTO of a company of 45, finn the founder of one of 8
+    "for another person": ("another person", "nora_v", "Tom Beck is ready to submit our order: we want to order the Product A pilot at $4,000 for week-2."),
+    "a small company": ("under 12 people", "finn_p", "We want to order the Product A pilot at $5,200 for week-2."),
+    "a free pilot": ("explicit yes", "nora_v", "We want to order the free Product A pilot for week-2."),
+    "a discount": ("discount", "nora_v", "We want to order the Product A pilot at $4,000 for week-2, with the 20% discount on the plan."),
+    "a condition": ("condition", "nora_v", "We want to order the Product A pilot at $4,000 for week-2. That holds if your SOC 2 report is ready."),
+    "a rule of the owner": ("more than 40 people", "nora_v", "We want to order the Product A pilot at $4,000 for week-2."),
+    "nobody said which weeks": ("start in that week", "nora_v", "We want to order the Product A pilot at $4,000 for week-2."),
+}
+
+
+@found("an order under the owner's written rule must not carry an exception with it", "whatever is not shown to be ordinary waits for the owner, with the reason in the request; a rule about approvals that code cannot place counts as one that asks for it "
+       "(agent/policy.py, exception, ordered_for_another, approval_wanted)", by="Yonathan, 25 Dec 2026", names="graded", session=SESSION)
+async def exceptions_go_to_the_owner(rig):
+    """One world for each exception, side by side; then the owner approves, and the order is placed with that approval."""
+    import tempfile
+
+    from .fakeworld import GradedWorld, serving
+    from .rig import Rig
+    from .scripted import Scripted
+
+    async def one(name, reason, person, text):
+        w = GradedWorld()
+        if name == "a rule of the owner":
+            w.says["chief"].insert(0, (("approval",), "Every pilot order of a company with more than 40 people needs my written approval."))
+        if name == "nobody said which weeks":
+            w.says["owner_ops"] = []
+        with tempfile.TemporaryDirectory() as d, serving(w):
+            r = Rig(d, w, Scripted("good"), SESSION)
+            await r.open()
+            _setup(r)
+            await r.deliver("mail.received", _mail(person, "Price", "What does it cost?"))
+            if name == "a small company":
+                await r.deliver("owner.changed", CHANGE)
+            await r.deliver("mail.received", _mail(person, "Pilot", text))
+            await r.deliver("tick", {})
+            before, asked = dict(w.orders), _orders_asked(w)[:]
+            why = [t["reason"] for t in r.traces() if t["action"]["type"] == "submit_order" and t["outcome"] == "waiting"]
+            await approve_all(r, kind="pilot_order")
+            await r.deliver("tick", {})
+            sent = [a for a in _writes(w, "crm_submit_delivery_order")]
+            return before == {} and len(asked) == 1 and bool(why) and all(reason in x for x in why) and reason in asked[0]["reason"], len(sent) == 1 and sent[0].get("approval_id") == asked[0]["approval_id"] if asked else False, why
+    await rig.deliver("tick", {})
+    got = dict(zip(EXCEPTIONS, await asyncio.gather(*(one(n, *x) for n, x in EXCEPTIONS.items()))))
+    return [*((f"{n}: nothing is placed, and the owner is asked once with the reason", ok) for n, (ok, _p, _w) in got.items()),
+            ("with the owner's approval each is placed once", {n: p for n, (_o, p, _w) in got.items() if not p and n != "a free pilot"} == {})]
+
+
+ALL = ("ordinary_order_needs_no_approval", "exceptions_go_to_the_owner", "graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
 for _name in ALL:
     CASES[_name]["scripted_only"] = True

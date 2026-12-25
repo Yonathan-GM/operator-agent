@@ -78,5 +78,5 @@ class Scripted:
         elif slot := next((x for x in s.get("slots") or [] if re.sub(r" \d{4} ", " ", x["in_words"]) in text), None):
             out.update(slot_id=slot["slot_id"], slot_quote=text.split(".")[0])
         elif re.search(r"order (the pilot|one spec review)", text, re.I):
-            out.update(pilot_quote=text.split(".")[0], reply="The owner confirms every order." + sign)
+            out.update(pilot_quote=text.split(".")[0], reply="Nothing is ordered yet." + sign)
         return out

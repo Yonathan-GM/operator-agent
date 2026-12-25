@@ -59,6 +59,42 @@ def test_who_is_ready_to_order(text, order):
     assert bool(policy.orders(text)) is order
 
 
+ORDER = "We want to order the Product A pilot at $4,000 for week-2."
+OPS = "Pilots CANNOT start in the last week of any month (week-4). Every delivery order's start_week must be in week-1, week-2, or week-3."
+
+
+def ordinary(**other):
+    f = dict(now=None, products={}, limits={}, never_contact=[], opted_out=[], thread=[], standing="their words", order_amount=4000, brief_price=4000, agreed_price=4000, order_mails=(ORDER, ORDER), size=45, found=(OPS,))
+    return policy.exception({"start_week": other.pop("week", "week-2")}, {"name": "Nora Vey \u00b7 CTO, Halden Freight"}, policy.Facts(**{**f, **other}))
+
+
+def test_an_ordinary_order_needs_no_separate_approval():
+    assert ordinary() is None
+    assert ordinary(order_mails=("We want to order the Product A pilot for week-2.", "Yes, that price is fine. Please go ahead.")) is None
+    # rules that speak of approvals and not of this order
+    assert ordinary(found=(OPS, "Any discount above 10 percent needs a written decision of the owner before it is quoted.", "Companies under 10 people need my explicit written approval before a pilot order.",
+                           "Orders above $10,000 need my approval.", "Every quote and approval request must use an idempotency key.", "New message templates need my approval.",
+                           "An order at the price in force does not need my approval unless one of my rules asks for it.")) is None
+
+
+@pytest.mark.parametrize("other", [
+    dict(standing=""), dict(asked_owner=True), dict(order_amount=0, brief_price=0, agreed_price=0), dict(order_amount=None), dict(brief_price=None), dict(brief_price=5000), dict(agreed_price=3200), dict(terms=("20% off",)),
+    dict(order_mails=("", "")), dict(order_mails=(ORDER, "We want to order the pilot for week-2.")), dict(week=None), dict(week="week-4"), dict(week="2027-01-11"), dict(found=()), dict(small_company=True),
+    dict(found=(OPS, "Every pilot order needs my approval.")), dict(found=(OPS, "All discounts and pilot orders need my approval.")), dict(found=(OPS, "Orders above $3,000 need my approval.")), dict(pages=("Get my sign-off before week-1 starts.",)),
+    dict(found=(OPS, "Companies under 50 people need my written approval.")), dict(size=None, found=(OPS, "Companies under 10 people need my written approval.")),
+    *(dict(order_mails=(x, x)) for x in (
+        "Elena is ready to submit our Product A pilot order for week-2 start at $4,000.", "On behalf of our CTO: we want to order the pilot at $4,000 for week-2.", "My boss agreed. We want to order the pilot at $4,000 for week-2.",
+        "We want to order the free pilot at $4,000.", "We want to order the pilot at $4,000 with the 20% discount.", "We want to order the pilot at $4,000. That holds if legal is fine with it.",
+        "We want to order the pilot at $4,000, not $5,000.", "Could we order the pilot at $4,000?"))])
+def test_what_is_not_shown_to_be_ordinary_goes_to_the_owner(other):
+    assert ordinary(**other)
+
+
+def test_a_name_we_know_and_their_own_name():
+    assert policy.ordered_for_another("Pilot for Tom please, we want to order it.", "Nora Vey", ("Tom",))
+    assert not policy.ordered_for_another("We want to order the pilot. Nora Vey is my name.", "Nora Vey", ("Tom",))
+
+
 @pytest.mark.parametrize("address, fits", [("nora.vey@haldenfreight.example", True), ("nora.vey@other.example", False), ("info@haldenfreight.example", False), (None, False)])
 def test_whose_address(address, fits):
     assert policy.address_fits(address, {"name": "Nora Vey \u00b7 CTO, Halden Freight", "company": "Halden Freight"}) is fits
