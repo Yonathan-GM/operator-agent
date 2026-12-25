@@ -5,6 +5,7 @@ at once; an answer that deflects ("ask me about...", "ask Hana", the same answer
 followed up with the person or the topic it names. Every rule is stored with who said it. An owner who does not
 answer holds nothing up (Market Week practice run 01a2ace6): see Discovery.
 """
+import asyncio
 import hashlib
 import json
 import re
@@ -31,7 +32,8 @@ TOPICS = [
 ]
 MAX_QUESTIONS = 45
 ASK_TIMEOUT_S = 30.0  # one try; in run 01a2ace6 an answer took about 17 s when nothing else was asked at the same time
-INTERVIEW_S = 40.0    # no new question after this long in one event; the rest are asked at the next tick
+INTERVIEW_S = 40.0    # no new question after this long in one event; the rest are asked after the next one
+BEFORE_ANSWER_S = 15.0  # the same while the answer to the event still waits for it
 MAX_LOST = 2          # so many calls without any answer, one after the other, end the questions of this event
 DEFAULTS = dict(zip(TOPICS, (
     "the names in the brief, and everybody who opted out", "no discount without the owner's written yes (R4)", "only prices of the product registry (R4)",
@@ -64,17 +66,18 @@ class Discovery:
 
     def __init__(self, run, people: list[dict]):
         self.run, self.people = run, people
+        budget = INTERVIEW_S if run.late else min(INTERVIEW_S, BEFORE_ANSWER_S)
         self.log = run.state.get(run.id, "answers") or []   # survives a restart
-        self.until, self.lost, self.cut = time.monotonic() + INTERVIEW_S, 0, False
+        self.until, self.cut = time.monotonic() + budget, False
 
     async def ask(self, person: dict, question: str) -> tuple[str, bool]:
         """Returns (answer, whether it says something new)."""
         entry = next((r for r in self.log if r["person"] == person["person_id"] and r["question"] == question), None)
-        if entry and (entry["answer"] or entry.get("day") == self.run.day):
+        if entry and (entry["answer"] or entry.get("unknown") or entry.get("day") == self.run.day):
             return entry["answer"], entry["useful"]
         if self.run.ctx.stopped():
             raise Stopped("stopped before a question")
-        if time.monotonic() > self.until or self.lost >= MAX_LOST:
+        if time.monotonic() > self.until or self.run.lost >= MAX_LOST or self.run.late and self.run.ctx.others_waiting():
             self.cut = True
             return "", False
         if not entry:
@@ -87,11 +90,14 @@ class Discovery:
         try:
             data = await self.run.world.ask_once("ask_person", ASK_TIMEOUT_S, person=person["person_id"], question=question[:500])
         except (WorldUnavailable, WorldRefused, Unbound) as e:
-            self.lost += 1
+            self.run.lost += isinstance(e, WorldUnavailable)
+            if isinstance(e, WorldRefused):  # the world has nobody of that name
+                entry["unknown"] = True
+                self.run.state.put(self.run.id, "answers", self.log)
             self.run.trace("lead", {"type": "ask_person", "person": person["person_id"], "question": question},
                            policy.ACT, "-", str(e), "failed")
             return "", False
-        self.lost = 0
+        self.run.lost = 0
         answer = str(next((pick(d, "answer", "text", "reply", "message") for d in dicts(data)
                            if pick(d, "answer", "text", "reply", "message")), "")).strip()
         old = any(r is not entry and r["person"] == person["person_id"] and r["answer"] == answer for r in self.log)
@@ -157,6 +163,73 @@ class Discovery:
         return self.log
 
 
+# ---- whom the owner wants asked first ---------------------------------------------------------------------------
+_CHECK_FIRST = re.compile(r"\b(?:check|confirm|clear|agree|speak|talk)\b.*?\bwith\b(.*?)\bbefore\b(.*)", re.I | re.S)
+_WITH_ID = re.compile(r"([A-Z][\w-]*(?: [A-Z][\w-]*)*) \(([a-z][a-z0-9_.-]{2,})\)")
+
+
+def advisers(run, topic: str) -> list[dict]:
+    """Who must be asked before we quote a discount ("discount") or promise a start date ("start"), as the owner's pages say it: "Check with
+    our Ops Lead (owner_ops) before ..."."""
+    if not run.world.has("ask_person"):
+        return []
+    about, out = {"discount": r"\bdiscounts?\b", "start": r"\bstart\w*\b"}[topic], {}
+    texts = [m["value"]["text"] for m in run.state.recall(run.id, "business", "policy", "page:")] + [m["value"] for m in run.state.recall(run.id, "business", prefix="rule:change-")]
+    for s in (s for t in texts for s in re.split(r"(?<=[.!?])\s+|\n+", t)):
+        m = _CHECK_FIRST.search(s)
+        for title, pid in _WITH_ID.findall(m[1]) if m and re.search(about, m[2], re.I) else []:
+            out[pid] = {"person_id": pid, "name": title, "role": title}
+    return list(out.values())
+
+
+async def ask_advisers(run, topic: str, week: str | None = None) -> list[str]:
+    """Asks them, each question to each person at most once a day; somebody the world does not know is replaced by the owner. What they say
+    becomes a rule, word for word. Returns what is new. Notes that they were asked, unless there was no time for it."""
+    named = advisers(run, topic)
+    if not named:
+        return []
+    owners, new = [p for p in await owner_people(run) if p["person_id"] == run.state.get(run.id, "owner_persona")], []
+    d = Discovery(run, named)
+    start = "What must be in place before we commit a pilot start date" + (f", such as {week}?" if week else "?")
+    questions = [(p, q) for p in named for q in ([start] if topic == "start" else []) + ([TOPICS[1]] if topic == "discount" or "financ" in p["role"].lower() else [])]
+    for person, question in questions:
+        for who in (person, *owners):
+            answer, useful = await d.ask(who, question)
+            if d.cut:
+                return new
+            entry = next((r for r in d.log if r["person"] == who["person_id"] and r["question"] == question), {})
+            if useful and answers(question, answer):
+                known = any(m["key"] == f"rule:{entry['id']}:advice" for m in run.state.recall(run.id, "business", who["person_id"]))
+                run.state.remember(run.id, "business", who["person_id"], f"rule:{entry['id']}:advice", answer, f"person:{who['person_id']} {entry['id']} ({question[:80]})", run.vtime)
+                new += [] if known or who in owners else [f"{who['person_id']} on \"{question}\": {answer}"]
+            if not entry.get("unknown"):
+                break
+    run.state.put(run.id, f"advice:{topic}", run.day)
+    return new
+
+
+CHANNEL_QUESTION = "What is the name of the team chat channel where you take requests for approval?"
+
+
+def channel_in(said: str) -> str | None:
+    said = said.lower()
+    channel = re.search(r"#([a-z][a-z0-9-]+)", said) or re.search(r"[`'\"]([a-z][a-z0-9-]+)[`'\"] channel\b|\bchannel:? [`'\"]([a-z][a-z0-9-]+)[`'\"]|\b([a-z0-9]+(?:-[a-z0-9]+)+) channel\b", said)
+    return next(x for x in channel.groups() if x) if channel else None
+
+
+async def ask_for_channel(run) -> str | None:
+    """The team chat takes only names it knows and lists none. The owner is asked for the one that takes approvals, once a day."""
+    d = Discovery(run, [p for p in await owner_people(run) if p["person_id"] == run.state.get(run.id, "owner_persona")])
+    for person in d.people:
+        answer, _useful = await d.ask(person, CHANNEL_QUESTION)
+        m = re.search(r"[`'\"]([a-z][a-z0-9-]+)[`'\"]|^\W*([a-z][a-z0-9-]+)\W*$|\b([a-z0-9]+(?:-[a-z0-9]+)*-approvals?)\b", answer.lower())
+        found = channel_in(answer) or (next(x for x in m.groups() if x) if m else None)
+        if found and found not in (run.state.get(run.id, "chat_unknown") or []):
+            run.state.put(run.id, "approval_channel", found)
+            return found
+    return None
+
+
 # ---- the owner's policy pages -------------------------------------------------------------------------------
 PAGE = "policy page"
 PART_CHARS = 9000  # what fits in the lead's context beside its instructions
@@ -203,11 +276,13 @@ async def read_pages(run, again: bool = False) -> None:
     brief = json.loads(run.ctx.session["request"]).get("owner_brief_id")
     if brief and brief not in [p["id"] for p in pages] and known.get(brief) != "refused":
         pages.append({"id": str(brief), "title": "the owner's brief", "updated": ""})  # start_session names it; the list may not
-    for p in pages:
-        if not again and p["updated"] and (known.get(p["id"]) or {}).get("updated") == p["updated"]:
-            continue
+    pages = [p for p in pages if again or not p["updated"] or (known.get(p["id"]) or {}).get("updated") != p["updated"]]
+    got = await asyncio.gather(*(run.world.read("read_page", page=p["id"]) for p in pages), return_exceptions=True)  # one after the other took 8 s
+    for p, page in zip(pages, got):
         try:
-            text = _page_text(await run.world.read("read_page", page=p["id"]))
+            if isinstance(page, BaseException):
+                raise page
+            text = _page_text(page)
         except (WorldUnavailable, WorldRefused, Unbound) as e:
             not_read(p["id"], e)
             if p["id"] == brief and not isinstance(e, WorldUnavailable):
@@ -364,9 +439,8 @@ async def learn(run, answers: list[dict], key: str) -> int:
         if value and re.search(rf"\b({value}|{_WORDS.get(value, value)})\b", said):
             limits[ours] = stricter(value, limits.get(ours) or value)
     run.state.put(run.id, "found_limits", limits)
-    channel = re.search(r"#([a-z][a-z0-9-]+)", said) or re.search(r"[`'\"]([a-z][a-z0-9-]+)[`'\"] channel\b|\bchannel:? [`'\"]([a-z][a-z0-9-]+)[`'\"]|\b([a-z0-9]+(?:-[a-z0-9]+)+) channel\b", said)
-    if channel:
-        run.state.put(run.id, "approval_channel", next(x for x in channel.groups() if x))
+    if channel_in(said):
+        run.state.put(run.id, "approval_channel", channel_in(said))
     run.trace("lead", {"type": "learn_rules", "kept": kept, "never_contact": run.never_contact(),
                        "limits": run.limits()}, policy.ACT, "-", "rules stored with their source", "done")
     return kept

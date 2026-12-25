@@ -24,6 +24,19 @@ def test_nothing_about_who_opted_out(text):
     assert policy.empty_words(text, True, [({"priya@quillstack.test"}, "Priya Shah")])
 
 
+@pytest.mark.parametrize("text, week", [
+    ("A pilot can start in week 3 at the earliest.", 3), ("The earliest start is week-4.", 4), ("No pilot starts before week 5.", 5), ("Pilots start in week 6 or later.", 6),
+    ("We are closed in week 1. A pilot takes two weeks.", None), ("Start: week-2.", None)])
+def test_the_earliest_week_somebody_named(text, week):
+    assert policy.earliest_week([text]) == week
+
+
+def test_a_price_they_heard_and_did_not_object_to():
+    out, more = {"direction": "out", "text": "The price is $4,000 for a pilot."}, {"direction": "in", "text": "Hm."}
+    assert policy.told_and_quiet([more, out], 4000)
+    assert not policy.told_and_quiet([more, out, more], 4000) and not policy.told_and_quiet([more, out], 4500) and not policy.told_and_quiet([more], 4000)
+
+
 @pytest.mark.parametrize("text", ["Teams with a similar mix often find relief.", "I can share a short list.",
                                   "We have helped many companies."])
 def test_invented(text):

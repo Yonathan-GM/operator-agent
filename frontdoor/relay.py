@@ -33,6 +33,7 @@ from datetime import datetime
 
 from .config import settings
 from .schemas import TOOL_NAMES
+from .tools import LATE_S
 
 log = logging.getLogger("frontdoor.relay")
 
@@ -178,6 +179,7 @@ class Relay:
         self.backoff_min, self.backoff_max = backoff_s
         self._slots = asyncio.Semaphore(max_in_flight)
         self._tasks: set[asyncio.Future] = set()  # item handlers and their shielded work
+        self._most_left = 0.0  # the longest time to a deadline any call had on arrival: one that has less came late
         self.connects = 0  # for tests and /health-style checks
 
     async def run(self) -> None:
@@ -233,7 +235,12 @@ class Relay:
         if not mid:
             log.warning("relay item without message_id ignored (kind=%s)", kind)
             return
-        if deadline <= time.time():
+        left = deadline - time.time()
+        if kind == "call":
+            self._most_left = max(self._most_left, left)
+            LATE_S.set(self._most_left - left)
+            log.info("relay item id=%s tool=%s has %.1f s left, came %.1f s late", mid, tool, left, self._most_left - left)
+        if left <= 0:
             self._log(kind, tool, mid, "expired_on_arrival", "-", started)
             return
         # Next to the work, not before it: tries of an ack must not use up the deadline.

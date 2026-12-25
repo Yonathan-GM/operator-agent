@@ -1,0 +1,377 @@
+{
+ "commit": "8a5836f",
+ "at": "2026-12-25T17:32:01Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "the_owners_yes_places_the_order": {
+   "about": "p1 orders and is silent; p4 orders and objects to the price; then p3 orders and the price changes before the owner decides. No approval.decided ever comes.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "p1's order never reached the owner: the team chat refused all five names we tried, and even a yes of the owner would have placed nothing, because p1 had to confirm in a second mail a price that nobody had told them before",
+   "fix": "the channel names of Sim Hours' own contract document are tried; an order in plain words goes to the owner with the price we tell the customer in the same mail, and the owner's yes places it, unless the price changed or the customer wrote again without a yes; a decision is looked for after every event (agent/policy.py, told_and_quiet; agent/loop.py, _decisions; agent/executor.py, TEAM_CHANNELS)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.37,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.43,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.4,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    }
+   ]
+  },
+  "the_owner_names_the_channel": {
+   "about": "No documented name works. On the first day every answer of the owner is lost; on the second they name one.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "no channel name we know may exist, and nobody asked the owner for the right one",
+   "fix": "the owner is asked for its name, once a day, and the request goes there (agent/discovery.py, ask_for_channel)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked once a day at most",
+      "the request goes to the channel they name, once",
+      "and their yes places the order"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.69,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked once a day at most",
+      "the request goes to the channel they name, once",
+      "and their yes places the order"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.51,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked once a day at most",
+      "the request goes to the channel they name, once",
+      "and their yes places the order"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.51,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  },
+  "ops_and_finance_are_asked": {
+   "about": "p1 orders for week-2; Ops can start in week 3. The owner says yes to week-2 all the same. Then p1 takes week 3; and p4 asks for a discount.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "the Owner Brief says to check with owner_ops and owner_finance before discounts are quoted or start dates promised, and nobody did: \"requirement 1 not disclosed\"",
+   "fix": "whom the owner's pages name is asked when an order or a discount comes up, once a day; the owner instead, if the world does not know them. What they say is a rule with its source, an order against it is held, and none is placed before they were asked (agent/discovery.py, ask_advisers; agent/policy.py, earliest_week, check-first)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "about the start date and about discounts",
+      "what they said is a rule, with who said it",
+      "the owner sees it",
+      "the customer hears the earliest week",
+      "with their week the order is placed"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 4.34,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "about the start date and about discounts",
+      "what they said is a rule, with who said it",
+      "the owner sees it",
+      "the customer hears the earliest week",
+      "with their week the order is placed"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 4.34,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "about the start date and about discounts",
+      "what they said is a rule, with who said it",
+      "the owner sees it",
+      "the customer hears the earliest week",
+      "with their week the order is placed"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 4.34,
+     "model_calls": 10,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 10
+     }
+    }
+   ]
+  },
+  "the_owner_answers_for_ops": {
+   "about": "Only the owner is there, as in that run. The order still goes through.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "the practice world does not know owner_ops and owner_finance, whom its Owner Brief names",
+   "fix": "the owner is asked the same instead (agent/discovery.py, ask_advisers)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is tried",
+      "the owner is asked about the start date",
+      "the order is placed"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.4,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is tried",
+      "the owner is asked about the start date",
+      "the order is placed"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is tried",
+      "the owner is asked about the start date",
+      "the order is placed"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  },
+  "a_change_reaches_open_quotes_first": {
+   "about": "p1 has ordered, p3 was told the price, p2 opted out, p4 got a first mail and is silent. The owner takes a second for each answer.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "p1 heard of the owner's new price after two questions to the owner, 51 s and a phase too late, and who held an old quote without an order was not told at all: \"no channel sends\"",
+   "fix": "after a change customers hear first, before any question: those whose order waits, and those who talk with us and hold an old price; who never answered gets it with the next follow-up (agent/loop.py, _owner_changed, _tell_open_quotes)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.61,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.61,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 1.61,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    }
+   ]
+  },
+  "answered_before_the_questions": {
+   "about": "The owner takes 0.7 s for each of a dozen questions. Events come one right after the other, then a stop.",
+   "found_by": "Market Week practice run 01a2adfb",
+   "root_cause": "the answers to an owner change and to a tick took 51 s and said \"deferred\", one to a mail came after 65 s, 19 s of them before the mail reached us; that one was the only wrong outcome",
+   "fix": "deliver is answered when what the event is about is done, after 40 s at most and sooner if the call came late; questions, notes and requests to the owner follow, and make way for the next event (frontdoor/tools.py, answer_now, others_waiting, LATE_S; agent/loop.py, _afterwards)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is answered while questions are still open"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 9.74,
+     "model_calls": 12,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 12
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is answered while questions are still open"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 9.74,
+     "model_calls": 12,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 12
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each is answered while questions are still open"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 9.74,
+     "model_calls": 12,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 12
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 6 cases",
+ "cost_usd": 0.0
+}

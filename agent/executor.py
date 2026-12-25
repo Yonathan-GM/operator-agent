@@ -9,6 +9,7 @@ import re
 from frontdoor.gate import Stopped, WriteUncertain
 
 from . import context, policy
+from .discovery import advisers
 from .model import ModelFailed
 from .registry import PricesUnknown, render
 from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
@@ -20,6 +21,7 @@ STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "decl
           "handed_to_owner", "opted_out")
 
 
+TEAM_CHANNELS = ("approvals", "refund-approvals", "finance", "accounts", "refunds", "office-orders", "owner", "sales")  # the last two are ours
 NO_CHANNEL = "no mail channel of theirs"
 
 
@@ -60,6 +62,9 @@ class Run:
         self.trigger = f"{ctx.event['kind']}:{self.event_id}"
         self.done: list[str] = []
         self.open: list[str] = []      # why this event is not finished yet
+        self.late = False              # whether the event is answered already, and only what can wait is left
+        self.lost = 0                  # questions without an answer in a row, in this event (agent/discovery.py)
+        self._listed = None            # the world's channels, read once per event
         self.calls: list[str] = []     # the model of every call made for it
 
     # ---- trace -----------------------------------------------------------------
@@ -314,8 +319,12 @@ class Run:
                 a["person_id"]) else self.agreed_price(a["person_id"], a["args"].get("product_id")),
             terms=self.terms(a["person_id"]), signature=self.signature(), template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
             owner_approved=approved is not None and approved == self._approvable(now),
-            open_slots=tuple(open_slots),
+            open_slots=tuple(open_slots), unchecked=self.unchecked() if a["type"] == "submit_order" else (),
             release=(order or {}).get("release"), has_order=order is not None)
+
+    def unchecked(self) -> tuple[str, ...]:
+        """Whom the owner's pages want asked before a start date is promised, while nobody has asked them (agent/discovery.py, ask_advisers)."""
+        return () if self.state.get(self.id, "advice:start") else tuple(p["person_id"] for p in advisers(self, "start"))
 
     @staticmethod
     def _approvable(a) -> str:
@@ -333,13 +342,16 @@ class Run:
         kind = {"submit_order": "pilot_order"}.get(a["type"]) or \
             ("discount" if a["args"].get("purpose") == "discount" else "message")
         amount = round(facts.order_amount * 100) if a["type"] == "submit_order" and facts.order_amount is not None else None
+        unsaid = a["args"].get("told_why") or "" if a["type"] == "submit_order" and facts.agreed_price != facts.order_amount else ""
         approval = await self.request_approval(
             kind, a["key"], a["agent"], a["args"].get("order_id") if self.world.takes("request_approval", "amount") and a["args"].get("order_id") else f"{shown['to'] or a['person_id']}", a["args"].get("rendered") or a["args"].get("note") or a["key"],
-            f"{verdict.rule}: {verdict.reason}. {a['args'].get('why') or ''}".strip(),
+            f"{verdict.rule}: {verdict.reason}. {unsaid}{a['args'].get('why') or ''}".strip(),
             f"approval:{a['key']}:v{a['registry_version']}" + (f":{a['args']['start_week']}" if a["args"].get("start_week") else ""), amount or 0)
         self._opened(a["key"], f"{kind.replace('_', ' ')} for {shown['to'] or a['person_id']}")
         if approval:  # stays when a new price clears approval_id: a no to this request is a no to the order
             self.state.put(self.id, f"approval_of:{approval}", a["key"])
+            if a["type"] == "submit_order":  # the owner knows of the order: after a price change they get a note, and a request when the customer has agreed
+                self.state.put(self.id, f"asked_early:{a['key']}", approval)
         self._set(a, state="waiting", approval_id=approval)
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
 
@@ -438,11 +450,16 @@ class Run:
                                 f"sent:{a['key']}", self.vtime)
         return result
 
+    async def _list_channels(self) -> list[dict]:
+        if self._listed is None:
+            self._listed = dicts(await self.world.read("list_channels"))
+        return self._listed
+
     async def _channel(self, person: dict) -> str | None:
         """The mail channel for this person: the one their mail came in on, their own, or one that belongs to nobody. Never another person's."""
         if not self.world.has("list_channels"):
             return None
-        mails = [str(pick(c, "channel_id", "id")) for c in dicts(await self.world.read("list_channels")) if pick(c, "channel_id", "id")
+        mails = [str(pick(c, "channel_id", "id")) for c in await self._list_channels() if pick(c, "channel_id", "id")
                  and "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower()]
         me, others = person["person_id"], [p["person_id"] for p in self.state.prospects(self.id) if p["person_id"] != person["person_id"]]
         of = lambda who, c: bool(re.match(rf"{re.escape(who)}([._-]|$)", c, re.I) or re.match(rf"{re.escape(self.lead(who))}[._-]e?mail", c, re.I))  # noqa: E731
@@ -468,7 +485,7 @@ class Run:
     async def _channels(self) -> list[str]:
         """The ids of the chat channels the world lists that belong to the owner's side, not to a prospect."""
         try:
-            listed = dicts(await self.world.read("list_channels"))
+            listed = await self._list_channels()
         except (Unbound, WorldRefused, WorldUnavailable):
             return []
         prospects = [p["person_id"].lower() for p in self.state.prospects(self.id)]
@@ -478,12 +495,12 @@ class Run:
 
     async def _to_team(self, op: str, key: str, **ours):
         """A write to the owner's team chat. Its channel names are not listed anywhere: one the owner's side named comes first, then those of the
-        world's channel list, then the name the contract documents. The world refuses an unknown name without doing anything, so the next can
+        world's channel list, then the names that Sim Hours' contract document gives. The world refuses an unknown name without doing anything, so the next can
         be tried; which names it does not know is kept."""
         if not self.world.takes(op, "channel"):
             return await self.world.write(self.ctx, op, key, **ours)
         told, works = self.state.get(self.id, "approval_channel"), self.state.get(self.id, "chat_channel")
-        for channel in dict.fromkeys(x for x in (told, works, *(await self._channels()), "approvals", "owner", "sales", "finance") if x):
+        for channel in dict.fromkeys(x for x in (told, works, *(await self._channels()), *TEAM_CHANNELS) if x):
             unknown = self.state.get(self.id, "chat_unknown") or []
             if channel in unknown:
                 continue
@@ -563,6 +580,13 @@ class Run:
         kind = "hand_off" if hand_off else "tell_owner"
         shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{about}:{self.event_id}"[:200]
         self.state.remember(self.id, "work", about, key, text, self.trigger, self.vtime)
+        if not hand_off and not self.late:  # it goes out after the answer to the event
+            self.done.append("note")
+            return self.state.put_later(self.id, {"do": "note", "key": key, "about": about, "text": text, "agent": agent})
+        await self.send_note(shown, key, agent)
+
+    async def send_note(self, shown: dict, key: str, agent: str) -> None:
+        text = shown["text"]
         owner = self.state.get(self.id, "owner_persona")
         # A team chat that works or was named comes first; else the owner's own channel, before any name is tried.
         team, own = lambda: self._to_team("tell_owner", key, text=text[:1900]), lambda: self._to_owner(key, text[:1900])

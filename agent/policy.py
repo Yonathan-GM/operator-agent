@@ -293,6 +293,21 @@ def start_week_rule(texts: list[str]) -> str | None:
     return said.pop() if len(said) == 1 else None
 
 
+_EARLIEST = re.compile(r"\b(?:earliest|soonest|not before|no (?:earlier|sooner) than|only (?:from|after)|(?:cannot|can['\u2019]?t|can not|never|not|no)\b[^.]{0,40}\bbefore)\b"
+                       r"[^.]{0,30}?\bweek[ -]?(\d{1,2})\b|\bweek[ -]?(\d{1,2})\b,? (?:at the (?:earliest|soonest)|or later|onwards?)\b", re.I)
+
+
+def earliest_week(rules) -> int | None:
+    """The first week in which the owner's people say that a pilot can start; the latest one, if they name several."""
+    return max((int(m[1] or m[2]) for r in rules for s in _sentences(r) if re.search(r"\b(pilots?|start\w*)\b", s, re.I) for m in [_EARLIEST.search(s)] if m), default=None)
+
+
+def told_and_quiet(thread: list[dict], amount: float) -> bool:
+    """Whether we told them this amount and they have not written since."""
+    first = next((i for i, m in enumerate(thread) if m["direction"] == "out" and float(amount) in money_in(m["text"])), None)
+    return first is not None and not any(m["direction"] == "in" for m in thread[first:])
+
+
 def agrees(text: str, amount: float) -> bool:
     """A plain yes to the price we just told them. A yes with a but, another amount or a time is not one."""
     said = [s for s in _sentences(text) if not s.endswith("?") and not _TIME.search(s)]
@@ -508,6 +523,7 @@ class Facts:
     pilots: int = 0                   # pilots ordered so far
     terms: tuple = ()                 # what the owner agreed with this person, word for word
     needs: tuple = ()                 # what the world's order tool must be told and we do not know: "price", "start week"
+    unchecked: tuple = ()             # who the owner wants asked before a start date is promised, and nobody has asked yet
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
 
@@ -552,16 +568,24 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if kind == "submit_order":
         if not may_order(person):
             return Verdict(NEVER, "R7", "the yes did not come from someone known to decide")
-        if facts.order_amount is not None and facts.agreed_price != facts.order_amount:
+        # An order in plain words before any price was named: they are told the price at once, and the owner's yes to that price is enough
+        # if they have not written since. Any other price needs a yes of theirs.
+        told = args.get("price_told") is not None and args["price_told"] == facts.order_amount and told_and_quiet(facts.thread, facts.order_amount)
+        if facts.order_amount is not None and facts.agreed_price != facts.order_amount and not told:
             agreed = f"they agreed to {facts.agreed_price:g}" if facts.agreed_price is not None else "they were told no price"
             return Verdict(HOLD, "price-agreed", f"{agreed}, the price is {facts.order_amount:g} now: they must say yes to it first")
         if facts.needs:
             return Verdict(HOLD, "order-details", f"not known yet: {', '.join(facts.needs)}")
+        week, first = re.fullmatch(r"week-(\d+)", str(args.get("start_week"))), earliest_week(facts.found)
+        if week and first and int(week[1]) < first:
+            return Verdict(HOLD, "start-week", f"the owner's people say that a pilot can start in week {first} at the earliest")
         held = discovered(kind, facts)
         if held:
             return held
         if not facts.owner_approved:
             return Verdict(WAIT, "R7", "every pilot order waits for the owner")
+        if facts.unchecked:
+            return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
         return Verdict(TELL, "R7", "the owner approved this order")
     if kind != "send_message":
         return Verdict(NEVER, "-", f"unknown action {kind}")
@@ -576,6 +600,12 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         return Verdict(NEVER, "R9", "it announces open times and names none")
     if _RELEASED.search(text) and facts.has_order and not facts.release:
         return Verdict(NEVER, "R12", "order_status shows no release")
+    if args["purpose"] == "price-news":  # a correction of what we quoted, not a follow-up; it still counts as a message
+        ours = []
+        for mail in facts.thread:
+            ours = [] if mail["direction"] == "in" else ours + [mail]
+        if person.get("stage") == "declined" or len(ours) >= facts.limits["max_unanswered"]:
+            return Verdict(NEVER, "R2", "they said no" if person.get("stage") == "declined" else f"{len(ours)} messages without an answer already")
     if args["purpose"] in ("first", "follow-up"):
         if person.get("stage") == "declined":
             return Verdict(NEVER, "declined", "they said no: outreach to them has ended")

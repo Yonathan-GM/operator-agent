@@ -24,6 +24,9 @@ from jsonschema import Draft202012Validator
 from frontdoor.gate import NotDone, Stopped
 
 
+QUICK_S = 8.0  # the first try of a call that may be repeated; an answer that takes longer is mostly one that got lost
+
+
 class WorldUnavailable(Exception):
     """Temporary; the call may or may not have happened."""
 
@@ -314,12 +317,13 @@ class World:
         props = _schema(self.bound[op]).get("properties", {}) if self.has(op) else {}
         return next((props[t].get("enum") or [] for t in OPS[op].args.get(name, ()) if t in props), [])
 
-    async def _retry(self, fn, *args, stopped=lambda: False):
+    async def _retry(self, fn, *args, stopped=lambda: False, quick=False):
+        """quick: the first try waits only QUICK_S. In run 01a2adfb single calls hung for the whole 20 s and then went through at once."""
         for attempt in range(self.attempts):
             if stopped():
                 raise Stopped("stopped before the call")
             try:
-                return await asyncio.to_thread(fn, *args)
+                return await asyncio.to_thread(fn, *args, *([QUICK_S] if quick and attempt == 0 else []))
             except WorldUnavailable:
                 if attempt == self.attempts - 1:
                     raise
@@ -329,7 +333,7 @@ class World:
         tool = self.bound.get(op)
         if not tool:
             raise Unbound(f"{op}: {self.unbound.get(op)}")
-        return await self._retry(self.client.call, tool["name"], build_args(op, tool, ours))
+        return await self._retry(self.client.call, tool["name"], build_args(op, tool, ours), quick=True)
 
     async def ask_once(self, op: str, timeout: float, **ours):
         """A read that is an act for the other side, such as a question to a person: one attempt, never a second by itself."""
@@ -349,7 +353,7 @@ class World:
             # Without a key the world cannot recognise a repeat: one attempt only.
             if not repeat_safe:
                 return await asyncio.to_thread(self.client.call, name, a)
-            return await self._retry(self.client.call, name, a, stopped=ctx.stopped)
+            return await self._retry(self.client.call, name, a, stopped=ctx.stopped, quick=True)
 
         return await ctx.write(tool["name"], args, key, call, repeat_safe=repeat_safe)
 

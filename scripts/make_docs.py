@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import FOURTH, FOURTH_TRACE, PRACTICE, SECOND, SPLIT, THIRD, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
+from .make_results import FIFTH, FOURTH, PRACTICE, SECOND, SPLIT, THIRD, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -438,10 +438,10 @@ def claims(r: Records) -> str:
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
-    practice, second, third, fourth, practice_commit = load(PRACTICE), load(SECOND), load(THIRD), load(FOURTH), json.loads(open(FOURTH_TRACE).readline())["commit"]
+    practice, second, third, fourth, fifth = load(PRACTICE), load(SECOND), load(THIRD), load(FOURTH), load(FIFTH)
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No graded run of the market week of Sim Hours is in this repository.",
-        f"**Our practice runs of Market Week scored {practice['composite']}, {second['composite']}, {third['composite']} and {fourth['composite']} of 100** (`{PRACTICE}`, `{SECOND}`, `{THIRD}`, `{FOURTH}`), below the {third['baseline']} of a run without an agent; the last on {practice_commit}. The causes we could see are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown. Grading called the opt-out a wrong outcome although it was handled and in the CRM: Sim Hours had recorded our answers to deliver as null. We conclude from its record that the float in `usage` was the reason and no longer send `usage`; Sim Hours has not confirmed this. The `ack` field that the contract names for an answer is never sent: its type is not given, and Sim Hours refused text in it. If grading wants it, we do not know in what form.",
+        f"**Our practice runs of Market Week scored {practice['composite']}, {second['composite']}, {third['composite']}, {fourth['composite']} and {fifth['composite']} of 100** (`{PRACTICE}`, `{SECOND}`, `{THIRD}`, `{FOURTH}`, `{FIFTH}`), against {fifth['baseline']} for a run without an agent; the last on {fifth['commit']}. The causes we could see are fixed and have evals (`FAILURES.md`), but no practice run was made since the last fixes, so a better score is not shown. Up to the fourth run Sim Hours recorded our answers to deliver as null; without the float in `usage` it recorded them in full. No hidden requirement was disclosed in a practice run: the two people the Owner Brief names for it are not in the practice world. No request for approval has reached an owner in Sim Hours yet, so no order was placed there; the channel names we try now are from its contract document. The `ack` field that the contract names for an answer is never sent: its type is not given, and Sim Hours refused text in it. If grading wants it, we do not know in what form.",
         "**The world of Market Week is only partly covered.** We do not record quotes or discount requests in its CRM (`crm_create_quote`, `crm_request_discount`). A change of the owner is written there (`crm_apply_owner_policy`) only when the smallest company size for a free pilot is known too; else the owner is asked for it. Its open slots are bare ids such as `p-d1-1000`: that this means day 1 is confirmed by the world's own day numbers, that it means 10:00 is read from the id alone. A prospect without a mail channel gets no mail, and the owner gets theirs.",
         "**The Owner Brief asks for a check with the Ops Lead and the Finance Controller** before a discount or a start date. In the practice world neither exists; we ask the owner's approval instead, and that both would be found in the graded world is not shown.",
         "**Questions to the owner wait for the first tick** when the first event is a mail and the owner's pages were read (`agent/loop.py`, `_get_ready`). A rule that stands only in the owner's head can then come after the first answer to a customer.",

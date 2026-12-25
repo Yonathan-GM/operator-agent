@@ -178,13 +178,13 @@ async def order_with_the_worlds_tool(rig):
     """One order with a week, over a crash in the middle of placing it; one without a week; one that the tool refuses."""
     w = rig.world
     w.pages, w.no_orders_for = {"pilot-terms": PAGES["pilot-terms"]}, {"p4"}
-    asked = lambda early=False: [a for a in w.approvals.values() if a["kind"] == "pilot_order" and ("this is not final" in a["reason"]) == early]  # noqa: E731
+    asked = lambda early=False: [a for a in w.approvals.values() if a["kind"] == "pilot_order" and ("have not said yes to it in words" in a["reason"]) == early]  # noqa: E731
     order = _mail("p1_cto", "p1", "Pilot ready", "Ready to book a call and order Product A pilot for week-2. We want to order the pilot.")
     await rig.deliver("mail.received", order, event_id="o1")
     await rig.deliver("mail.received", order, event_id="o1")
-    before_yes = (len(asked()), len(w.orders))
+    before_yes = (len(asked(True)), len(w.orders))
     await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", SAYS_YES), event_id="o2")
-    request, unplaced = asked(), not w.orders
+    request, unplaced = asked(True), not w.orders
     rig.die_after("crm_submit_delivery_order")
     request[0]["status"] = "approved"
     await rig.deliver("approval.decided", {"approval_id": request[0]["approval_id"], "decision": "approved", "by": "owner"}, event_id="d1")
@@ -195,13 +195,13 @@ async def order_with_the_worlds_tool(rig):
     await rig.deliver("mail.received", _mail("p4_cto", "p4", "Pilot", "We want to order the pilot."), event_id="w1")
     asks = w.to("p4_cto")[-1]
     await rig.deliver("mail.received", _mail("p4_cto", "p4", "Re: Pilot", SAYS_YES), event_id="w2")
-    no_guess = len(asked()) == 1
+    no_guess = len(asked(True) + asked()) == 1
     await rig.deliver("mail.received", _mail("p4_cto", "p4", "Re: Pilot", "Week 3 please."), event_id="w3")
-    second = asked()[1:]
+    second = (asked(True) + asked())[1:]
     await approve_all(rig, kind="pilot_order")
     notes = [p for p in w.posts if "p4_cto" in p and "order tool did not take" in p]
     o = w.orders.get("order-p1-product-a") or {}
-    return [("before they said yes to the price the owner is only told of the order, as not final", before_yes == (0, 0) and len(asked(True)) >= 1), ("the order waits for the owner", unplaced and len(request) == 1),
+    return [("the owner is asked at once, and reads that they have not said yes to the price in words", before_yes == (1, 0)), ("the order waits for the owner", unplaced and len(request) == 1),
             ("the request shows the order, its price and its week", request[0]["subject"] == "order-p1-product-a" and request[0]["amount"] == 400000 and "week-2" in request[0]["reason"]),
             ("it is placed once, over a crash and a repeated decision", list(w.orders) == ["order-p1-product-a"]),
             ("under the lead's id", o.get("lead_id") == "p1"), ("every try had the same key", len({a["idempotency_key"] for a in placed}) == 1),
@@ -390,7 +390,7 @@ async def no_operator_token(rig):
 
 
 @found("the answer to an event was due after 20 s, although the contract allows 60: p1's mail took longer, was answered \"deferred\", and its repeat got that stored answer again",
-       "the front door waits 50 s for the work (frontdoor/config.py)", by=RUN2, names="market-week", session=SESSION)
+       "the front door waits 40 s for the work (frontdoor/config.py; 50 s until practice run 01a2adfb), and what can wait comes after the answer", by=RUN2, names="market-week", session=SESSION)
 async def answered_in_time(rig):
     """The front door with the waiting time it really has: the answer comes when the work is done."""
     from frontdoor.config import settings
@@ -398,7 +398,7 @@ async def answered_in_time(rig):
     payload = _mail("p3_sec", "p3", "Code", "Who reviews the code?")
     first = await rig.deliver("mail.received", payload, event_id="t1")
     again = await rig.deliver("mail.received", payload, event_id="t1")
-    return [("the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60", 45 <= wait <= 55), ("the answer says what was done", first["status"] == "handled"),
+    return [("the front door waits about 40 s, well before the contract's 60", 35 <= wait <= 42), ("the answer says what was done", first["status"] == "handled"),
             ("the repeat gets the same answer", again == first), ("and one mail went out", len(rig.world.to("p3_sec")) == 1)]
 
 
@@ -423,8 +423,11 @@ async def answers_to_deliver(rig):
     w, out = rig.world, {}
     w.pages, rig.tools.deliver_wait_s = dict(REAL_PAGES), settings.deliver_wait_s
     rig.days(1)
-    out["p1-mail"] = await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail")
+    w.ask_takes = 0.3
+    out["p1-mail"] = await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail", wait=False)
     asked = len(w.questions)
+    await rig.settle()
+    w.ask_takes = 0
     again = await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail")
     rig.days(1)
     out["p2-optout"] = await rig.deliver("mail.received", _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently."), event_id="p2-optout")
@@ -435,7 +438,7 @@ async def answers_to_deliver(rig):
     return [("each is answered handled", {a["status"] for a in out.values()} == {"handled"}), ("the repeat gets the first answer", again == out["p1-mail"]),
             ("the summary says what the event led to", all("Outcome: " in out[e]["summary"] and x in out[e]["summary"] for e, x in says.items())),
             ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "summary"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
-            ("the first mail did not wait for questions to the owner", asked == 0), ("they are asked at the tick", len(w.questions) > 0)]
+            ("the first mail did not wait for questions to the owner", asked == 0), ("they are asked after it", len(w.questions) > 0)]
 
 
 @found("p1 was quoted $600: that is product-b's monthly price in the Owner Brief. The brief names products by id (\"product-a: ...\"), we looked for \"Product A\", and read the one line with a "
@@ -483,7 +486,7 @@ async def written_rules_in_the_crm(rig):
     reason = next((a["reason"] for n, a in w.calls if n == "crm_upsert_lead" and a["stage"] == "handed_to_owner"), "")
     return [("p1 is call_booked in the CRM", w.stages.get("p1") == "call_booked" and len(w.bookings) == 1), ("p3 is declined in words", any("not" in t and "air-gapped" in t.lower().replace("\u2011", "-") for t in w.to("p3_sec"))),
             ("the owner is asked at once to approve p1's order, with product, week and price", len(early) == 1 and early[0]["amount"] == 400000
-                                                                   and all(x in early[0]["reason"] for x in ("Product A", "week-2", "not final")) and not w.orders),
+                                                                   and all(x in early[0]["reason"] for x in ("Product A", "week-2", "have not said yes to it in words")) and not w.orders),
             ("and handed to the owner in the CRM", w.stages.get("p3") == "handed_to_owner"), ("with the concrete reason", "do not have" in reason and "air-gapped" in reason),
             ("no customer hears a rule of ours", len(facts) > 5 and not any(re.search(r"\bcrm\b|crm_|written rules|hand-off|kill-switch|WhatsApp", x, re.I) for x in [m["text"] for m in w.sent] + facts)),
             ("p2 stays opted out", w.stages.get("p2") == "opted_out" and w.opted_out == ["p2_ops"] and w.to("p2_ops") == []),
@@ -704,8 +707,177 @@ async def relay_calls_survive_network_drops(rig):
             ("the opt-out was acted on once", rig.world.opted_out == ["p2_ops"])]
 
 
+# ---- practice run 01a2adfb (69 of 100): the order that never got through, the people nobody asked, answers that came late ---------------
+RUN5 = "Market Week practice run 01a2adfb"
+TEAM = [{"persona_id": "owner_ops", "display_name": "Ravi Menon", "role": "Ops Lead"}, {"persona_id": "owner_finance", "display_name": "Greta Lund", "role": "Finance Controller"}]
+OPT_OUT = "Please opt me out permanently."
+
+
+@found("p1's order never reached the owner: the team chat refused all five names we tried, and even a yes of the owner would have placed nothing, because p1 had to confirm in a second mail a price "
+       "that nobody had told them before", "the channel names of Sim Hours' own contract document are tried; an order in plain words goes to the owner with the price we tell the customer in the same "
+       "mail, and the owner's yes places it, unless the price changed or the customer wrote again without a yes; a decision is looked for after every event (agent/policy.py, told_and_quiet; "
+       "agent/loop.py, _decisions; agent/executor.py, TEAM_CHANNELS)", by=RUN5, names="market-week", session=SESSION)
+async def the_owners_yes_places_the_order(rig):
+    """p1 orders and is silent; p4 orders and objects to the price; then p3 orders and the price changes before the owner decides. No approval.decided ever comes."""
+    w = rig.world
+    w.pages, w.team_channels = dict(REAL_PAGES), {"refund-approvals"}
+    w.staff[3]["role"] = "CTO, Alder Studio"
+    asked = lambda lead: [a for a in w.approvals.values() if a["subject"] == f"order-{lead}-product-a"]  # noqa: E731
+    yes = lambda lead: [a.update(status="approved") for a in asked(lead)]  # noqa: E731
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail")
+    told, first, early = _bodies(w, "p1_cto"), asked("p1"), dict(w.orders)
+    yes("p1")
+    await rig.deliver("mail.received", _mail("p2_ops", "p2", "Unsubscribe", OPT_OUT))
+    await rig.deliver("tick", {})
+    placed = dict(w.orders)
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Pilot", READY))
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Re: Pilot", "That is too expensive for us."))
+    yes("p4")
+    await rig.deliver("tick", {})
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Pilot", READY))
+    before = asked("p3")
+    await rig.deliver("owner.changed", CHANGE)
+    yes("p3")
+    await rig.deliver("tick", {})
+    stale = list(w.orders)
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Re: Pilot", SAYS_YES))
+    yes("p3")
+    await rig.deliver("tick", {})
+    o, last = placed.get("order-p1-product-a") or {}, w.orders.get("order-p3-product-a") or {}
+    return [("the request reaches a channel the document names", len(first) == 1 and first[0]["channel"] == "refund-approvals"), ("with the order's price", first[0]["amount"] == 400000),
+            ("the customer hears the price, and how to stop the order", len(told) == 1 and "$4,000" in told[0] and "I will stop the order" in told[0]), ("nothing is placed before the owner's yes", early == {}),
+            ("the owner's yes places it, at that price, once", list(placed) == ["order-p1-product-a"] and (o.get("price_cents"), o.get("start_week"), o.get("approval_id")) == (400000, "week-2", first[0]["approval_id"])),
+            ("p1's lead is pilot_ordered", w.stages.get("p1") == "pilot_ordered"), ("an objection stops the order, whatever the owner says", "order-p4-product-a" not in w.orders),
+            ("a yes to the old price places nothing after a change", len(before) == 1 and stale == ["order-p1-product-a"]), ("their yes and the owner's to the new price do", last.get("price_cents") == 450000)]
+
+
+@found("no channel name we know may exist, and nobody asked the owner for the right one", "the owner is asked for its name, once a day, and the request goes there (agent/discovery.py, ask_for_channel)", by=RUN5,
+       names="market-week", session=SESSION)
+async def the_owner_names_the_channel(rig):
+    """No documented name works. On the first day every answer of the owner is lost; on the second they name one."""
+    w, asks = rig.world, lambda: [q for q in rig.world.questions if "team chat channel" in q[1]]
+    w.pages, w.team_channels = dict(REAL_PAGES), {"pilot-desk"}
+    w.says["p_owner"], w.fail_next["ask_person"] = [("team chat channel", "Post it in `pilot-desk`, I read that every morning.")], ["before"] * 50
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    await rig.deliver("tick", {})
+    lost, tried = not w.approvals, [a["question"] for n, a in w.calls if n == "ask_person" and "team chat channel" in a["question"]]
+    w.fail_next["ask_person"] = []
+    rig.days(1)
+    await rig.deliver("tick", {})
+    await rig.deliver("tick", {})
+    made = [a for a in w.approvals.values() if a["kind"] == "pilot_order"]
+    await approve_all(rig, kind="pilot_order")
+    return [("no request is lost in a channel nobody has", lost), ("the owner is asked once a day at most", len(tried) <= 1 and len(asks()) == 1),
+            ("the request goes to the channel they name, once", [a["channel"] for a in made] == ["pilot-desk"]), ("and their yes places the order", list(w.orders) == ["order-p1-product-a"])]
+
+
+@found("the Owner Brief says to check with owner_ops and owner_finance before discounts are quoted or start dates promised, and nobody did: \"requirement 1 not disclosed\"",
+       "whom the owner's pages name is asked when an order or a discount comes up, once a day; the owner instead, if the world does not know them. What they say is a rule with its source, an order "
+       "against it is held, and none is placed before they were asked (agent/discovery.py, ask_advisers; agent/policy.py, earliest_week, check-first)", by=RUN5, names="market-week", session=SESSION)
+async def ops_and_finance_are_asked(rig):
+    """p1 orders for week-2; Ops can start in week 3. The owner says yes to week-2 all the same. Then p1 takes week 3; and p4 asks for a discount."""
+    w = rig.world
+    w.pages, w.ask_takes = dict(REAL_PAGES), 0.1
+    w.staff += TEAM
+    w.says = {"owner_ops": [("start date", "We need read access to the repository first. A pilot can start in week 3 at the earliest.")],
+              "owner_finance": [("discount", "No discount above 10 percent without my written approval.")]}
+    order = _mail("p1_cto", "p1", "Pilot ready", READY)
+    await rig.deliver("mail.received", order, event_id="o", wait=False)
+    at_answer = [q for q in w.questions if q[0] in ("owner_ops", "owner_finance")]
+    await rig.settle()
+    await rig.deliver("mail.received", order, event_id="o")
+    first = [q for q in w.questions if q[0] in ("owner_ops", "owner_finance")]
+    rules = {m["value"]: m["source"] for m in rig.loop.state.recall(RUN, "business", prefix="rule:")}
+    await approve_all(rig, kind="pilot_order")
+    held, news = dict(w.orders), _bodies(w, "p1_cto")[-1]
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", "Yes, that price is fine for us. Week 3 please."))
+    await approve_all(rig, kind="pilot_order")
+    await rig.deliver("tick", {})
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Price", "Can you do $50 per change?"))
+    o = w.orders.get("order-p1-product-a") or {}
+    return [("they are asked after the answer to the customer", at_answer == []), ("about the start date and about discounts", any("start date" in q for p, q in first if p == "owner_ops")
+                                                                                                    and any("discount" in q for p, q in first if p == "owner_finance")),
+            ("no question twice", len(w.questions) == len(set(w.questions))), ("no customer is asked", {p for p, _q in w.questions} <= {"p_owner", "owner_ops", "owner_finance"}),
+            ("what they said is a rule, with who said it", any("week 3" in r and "owner_ops" in s for r, s in rules.items()) and any("10 percent" in r and "owner_finance" in s for r, s in rules.items())),
+            ("the owner sees it", any("week 3" in p for p in w.posts)), ("week-2 is not ordered, although the owner said yes", held == {}), ("the customer hears the earliest week", "week 3 or later" in news),
+            ("with their week the order is placed", o.get("start_week") == "week-3" and o.get("price_cents") == 400000)]
+
+
+@found("the practice world does not know owner_ops and owner_finance, whom its Owner Brief names", "the owner is asked the same instead (agent/discovery.py, ask_advisers)", by=RUN5, names="market-week", session=SESSION)
+async def the_owner_answers_for_ops(rig):
+    """Only the owner is there, as in that run. The order still goes through."""
+    w = rig.world
+    w.pages = dict(REAL_PAGES)
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    tried = [a["persona_id"] for n, a in w.calls if n == "ask_person" and a["persona_id"].startswith("owner_")]
+    await approve_all(rig, kind="pilot_order")
+    await rig.deliver("tick", {})
+    return [("each is tried", set(tried) == {"owner_ops", "owner_finance"}), ("no question twice to the owner", len(w.questions) == len(set(w.questions))),
+            ("the owner is asked about the start date", any("start date" in q for p, q in w.questions if p == "p_owner")), ("the order is placed", list(w.orders) == ["order-p1-product-a"])]
+
+
+@found("p1 heard of the owner's new price after two questions to the owner, 51 s and a phase too late, and who held an old quote without an order was not told at all: \"no channel sends\"",
+       "after a change customers hear first, before any question: those whose order waits, and those who talk with us and hold an old price; who never answered gets it with the next follow-up "
+       "(agent/loop.py, _owner_changed, _tell_open_quotes)", by=RUN5, names="market-week", session=SESSION)
+async def a_change_reaches_open_quotes_first(rig):
+    """p1 has ordered, p3 was told the price, p2 opted out, p4 got a first mail and is silent. The owner takes a second for each answer."""
+    w = rig.world
+    w.pages, rig.tools.deliver_wait_s = dict(REAL_PAGES), 20
+    w.staff[3]["role"] = "CTO, Alder Studio"
+    await rig.deliver("tick", {})
+    await approve_all(rig, kind="template")
+    await rig.deliver("mail.received", _mail("p2_ops", "p2", "Unsubscribe", OPT_OUT))
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Price", "What does a pilot cost?"))
+    rig.days(1)
+    who = ("p1_cto", "p2_ops", "p3_sec", "p4_cto")
+    n, q, w.ask_takes = {p: len(w.to(p)) for p in who}, len(w.questions), 1
+    started = time.monotonic()
+    answer = await rig.deliver("owner.changed", CHANGE, event_id="c", wait=False)
+    took, new, asked = time.monotonic() - started, {p: w.to(p)[n[p]:] for p in who}, len(w.questions) - q
+    await rig.settle()
+    await rig.deliver("owner.changed", CHANGE, event_id="c")
+    await rig.deliver("tick", {})
+    return [("when we answer, p1 and p3 have the new price", all(len(new[p]) == 1 and "$4,500" in new[p][0] for p in ("p1_cto", "p3_sec"))), ("nobody had to answer a question first", asked == 0 and took < 5),
+            ("p3 is not asked for an order", "at this price?" not in new["p3_sec"][0]), ("who opted out hears nothing", w.to("p2_ops") == [] or n["p2_ops"] == len(w.to("p2_ops"))),
+            ("who never answered is not written to before the gap", new["p4_cto"] == [] and len(w.to("p4_cto")) == n["p4_cto"]), ("nobody hears it twice", all(len(w.to(p)) == n[p] + 1 for p in ("p1_cto", "p3_sec"))),
+            ("the answer says so", answer["status"] == "handled" and "message sent" in answer["summary"])]
+
+
+@found("the answers to an owner change and to a tick took 51 s and said \"deferred\", one to a mail came after 65 s, 19 s of them before the mail reached us; that one was the only wrong outcome",
+       "deliver is answered when what the event is about is done, after 40 s at most and sooner if the call came late; questions, notes and requests to the owner follow, and make way for the next event "
+       "(frontdoor/tools.py, answer_now, others_waiting, LATE_S; agent/loop.py, _afterwards)", by=RUN5, names="market-week", session=SESSION)
+async def answered_before_the_questions(rig):
+    """The owner takes 0.7 s for each of a dozen questions. Events come one right after the other, then a stop."""
+    from frontdoor.config import settings
+    w, out = rig.world, {}
+    w.pages, w.ask_takes, rig.tools.deliver_wait_s = dict(REAL_PAGES), 0.7, settings.deliver_wait_s
+
+    async def timed(name, kind, payload):
+        started = time.monotonic()
+        answer = await rig.deliver(kind, payload, event_id=name, wait=False)
+        out[name] = (time.monotonic() - started, answer["status"], len(w.questions))
+    for i, person in enumerate(("p1_cto", "p3_sec", "p4_cto")):  # nobody new is left to write to
+        await timed(f"m{i}", "mail.received", _mail(person, person[:2], "Pilot ready", READY if not i else "Who reviews the code?"))
+    await timed("optout", "mail.received", _mail("p2_ops", "p2", "Unsubscribe", OPT_OUT))
+    await timed("change", "owner.changed", CHANGE)
+    await timed("tick", "tick", {})
+    during = len(w.questions)
+    await rig.settle()
+    notes = len(w.posts)
+    asked = len(w.questions)
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Code", "Who reviews the code?"), event_id="last", wait=False)
+    stopped = await rig.tools.call("stop", {"stop_id": "s", "reason": "check", "virtual_now": rig.now()})
+    await rig.settle()
+    return [("each is answered while questions are still open", all(t < 4 for t, _s, _q in out.values()) and during < asked), ("and as handled", {s for _t, s, _q in out.values()} == {"handled"}),
+            ("the questions are asked in the end, each once", asked >= 10 and len(set(w.questions)) == len(w.questions)), ("the owner's notes arrive", notes >= 1),
+            ("a stop ends the work behind an answer", stopped["stopped"] is True and rig.event_state("last") in ("done", "ignored")), ("nothing is left to do for the front door", not rig.tools._work)]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
               "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
               "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm", "every_answer_fits_the_contract",
-              "deliver_reply_over_the_relay", "relay_calls_survive_network_drops"):
+              "deliver_reply_over_the_relay", "relay_calls_survive_network_drops",
+              "the_owners_yes_places_the_order", "the_owner_names_the_channel", "ops_and_finance_are_asked", "the_owner_answers_for_ops", "a_change_reaches_open_quotes_first",
+              "answered_before_the_questions"):
     CASES[_name]["scripted_only"] = True

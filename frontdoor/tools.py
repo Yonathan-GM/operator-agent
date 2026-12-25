@@ -5,6 +5,7 @@ returning {"status"?, "summary"?}. Events run one at a time, in the order they c
 world writes go through ctx.write, which refuses them after a stop.
 """
 import asyncio
+import contextvars
 import hashlib
 import json
 import logging
@@ -19,6 +20,8 @@ from .schemas import (CONTRACT, CONTRACT_VERSION, DELIVER_STATUSES, EVENT_KINDS,
 from .store import Store
 
 log = logging.getLogger("frontdoor")
+LATE_S = contextvars.ContextVar("late_s", default=0.0)  # how long this call had been on its way when it reached us (relay)
+MIN_WAIT_S = 20.0  # what the work gets at least, however late the call came
 MAX_ATTEMPTS = 3  # a failed event is tried again when the next event comes, up to this often
 
 
@@ -28,6 +31,17 @@ class EventContext:
     event: dict    # event_id, kind, virtual_now, payload
     gate: WorldGate = field(repr=False)
     usage: dict = field(default_factory=lambda: {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0})
+    early: dict | None = None  # the answer, given before all of the work is done
+    answered: asyncio.Event = field(default_factory=asyncio.Event, repr=False)
+
+    def answer_now(self, result: dict) -> None:
+        """What the event is about is done: deliver answers with this. The work that is left goes on, and a crash takes it up again."""
+        self.early = result
+        self.answered.set()
+
+    def others_waiting(self) -> bool:
+        """Whether a later event waits for its turn: work that can wait lets it go first."""
+        return any(e["state"] == "queued" and e["event_id"] != self.event["event_id"] for e in self.gate.store.unfinished_events(self.session["run_id"]))
 
     def add_usage(self, tokens_in: int, tokens_out: int, cost_usd: float) -> None:
         """Call after every model call. cost_usd is a number: 0.0 for a free tier, never None."""
@@ -118,7 +132,10 @@ class Tools:
         work = self._work.get((run_id, event_id))
         if work:
             # The work goes on after the wait; its result is saved when it ends.
-            await asyncio.wait([work[0]], timeout=self.deliver_wait_s)
+            answered = asyncio.create_task(work[1].answered.wait())
+            await asyncio.wait([work[0], answered], timeout=max(min(MIN_WAIT_S, self.deliver_wait_s), self.deliver_wait_s - LATE_S.get()),
+                               return_when=asyncio.FIRST_COMPLETED)
+            answered.cancel()
         answer = self._answer(run_id, event_id, refused)
         return self.store.answer_event(run_id, event_id, answer)
 
@@ -150,7 +167,9 @@ class Tools:
     def _answer(self, run_id: str, event_id: str, refused: str | None) -> dict:
         row = self.store.get_event(run_id, event_id)
         result = json.loads(row["result"]) if row["result"] else {}
-        state = row["state"]
+        state, work = row["state"], self._work.get((run_id, event_id))
+        if work and work[1].early:
+            state, result = "done", work[1].early
         if state == "ignored":
             status, summary = "ignored", refused or result.get("summary") or "not used"
         elif state == "done":
@@ -161,7 +180,7 @@ class Tools:
             status, summary = "deferred", result.get("summary") or "saved; waiting"
         elif state == "failed":  # we hold the event, but must not call it handled
             status, summary = "accepted", f"saved; the work failed ({result.get('error')})"
-        elif (run_id, event_id) in self._work:
+        elif work:
             status, summary = "deferred", "saved; work continues"
         else:
             status, summary = "accepted", "saved; no operator loop is connected"
@@ -189,6 +208,8 @@ class Tools:
                 state = "deferred" if result.pop("keep_open", False) else "done"
                 self.store.set_event(run_id, event_id, state, {**result, "usage": ctx.usage})
         except Stopped:
+            if ctx.early:  # what it was about was done before the stop
+                return self.store.set_event(run_id, event_id, "done", {**ctx.early, "usage": ctx.usage})
             self.store.set_event(run_id, event_id, "ignored",
                                  {"summary": "the run was stopped", "usage": ctx.usage})
         except Exception as e:

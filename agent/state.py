@@ -80,6 +80,20 @@ class State:
         self.run("INSERT OR REPLACE INTO kv (run_id, key, value) VALUES (?,?,?)",
                  run_id, key, json.dumps(value))
 
+    # ---- work that goes on after the answer to its event ----
+    def later(self, run_id: str) -> list[tuple[str, dict]]:
+        return [(r["key"], json.loads(r["value"])) for r in self.rows("SELECT key, value FROM kv WHERE run_id=? AND key LIKE 'later:%' ORDER BY key", run_id)]
+
+    def put_later(self, run_id: str, item: dict) -> None:
+        """Kept on disk until it is done, so that a crash or a later event cannot lose it. The same item twice is one."""
+        if not any(x == item for _k, x in self.later(run_id)):
+            n = (self.get(run_id, "later_n") or 0) + 1
+            self.put(run_id, "later_n", n)
+            self.put(run_id, f"later:{n:06}", item)
+
+    def drop(self, run_id: str, key: str) -> None:
+        self.run("DELETE FROM kv WHERE run_id=? AND key=?", run_id, key)
+
     # ---- memory ------------------------------------------------------------
     def remember(self, run_id, scope, subject, key, value, source, vtime) -> int:
         """Adds an entry; the current one with the same scope, subject and key is replaced."""
@@ -130,7 +144,7 @@ class State:
                 for r in self._db.execute("SELECT key, value FROM kv WHERE run_id=?", (run_id,)).fetchall():
                     # The cache of model answers does not say whom it is about, so all of it goes.
                     if r["key"].startswith("cache:") or names.search(r["key"]) and not r["key"].startswith("mail_event:") or (
-                            r["key"].startswith(("answer:openings", "answer:mail", "approval_of", "erasing")) and names.search(r["value"])):
+                            r["key"].startswith(("answer:openings", "answer:mail", "approval_of", "erasing", "later:")) and names.search(r["value"])):
                         self._db.execute("DELETE FROM kv WHERE run_id=? AND key=?", (run_id, r["key"]))
             except BaseException:
                 self._db.execute("ROLLBACK")

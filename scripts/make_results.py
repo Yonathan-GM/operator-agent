@@ -383,6 +383,37 @@ THIRD, THIRD_TRACE = "docs/evidence/market-week-practice-01a2ad40.json", "traces
 FOURTH, FOURTH_TRACE = "docs/evidence/market-week-practice-01a2ad6c.json", "traces/01a2ad6c-7fab-74c6-b6f8-30a0f916dcda.jsonl"
 
 
+FIFTH = "docs/evidence/market-week-practice-01a2adfb.json"
+
+
+def fifth_practice() -> str:
+    run, f = json.load(open(FIFTH)), Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", FIFTH)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), FIFTH)
+    f.add("Requests for approval refused as channel_unknown", f"{len(run['refused_channels'])} ({', '.join(run['refused_channels'])})", FIFTH)
+    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", FIFTH)
+    answers = "\n".join(f"| {x['output'].get('event_id')} | {x['latency_ms'] / 1000:.1f} s | `{x['output']['status']}` | {cell(x['output'].get('summary') or '')} |" for x in run["answers"] if x["tool"] == "deliver")
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The fifth practice run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {run['commit']}. Our answers were recorded in full this time.
+
+{f.table()}
+
+| Event | answered after | status | summary |
+|---|---|---|---|
+{answers}
+
+What the debrief lists as missed:
+
+{missed}
+
+The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owners_yes_places_the_order` on; none has been in a run of Sim Hours yet.
+
+"""
+
+
 def fourth_practice() -> str:
     run, lines = json.load(open(FOURTH)), [json.loads(x) for x in open(FOURTH_TRACE)]
     f, replies, asked = Figures(), run["replies"], run["approval_requests"]
@@ -401,7 +432,7 @@ Run {run['run_id']}, on commit {lines[0]['commit']}. Sim Hours received our answ
 
 {f.table()}
 
-The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals is still unknown: no page, tool description or answer of the owner gives it.
+The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals was still unknown: no page, tool description or answer of the owner gave it.
 
 """
 
@@ -519,7 +550,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{fourth_practice()}
+{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 
