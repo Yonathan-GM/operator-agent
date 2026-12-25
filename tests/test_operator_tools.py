@@ -195,7 +195,7 @@ def test_event_is_on_disk_before_the_work_and_the_answer(db):
         return await call(tools, "deliver", event(a=1))
     out = asyncio.run(go())
     assert seen == [[("e1", '{"a": 1}')]]
-    assert out == {"event_id": "e1", "status": "handled", "summary": "done",
+    assert out == {"event_id": "e1", "status": "handled", "ack": "handled", "summary": "done",
                    "usage": {"tokens_in": 10, "tokens_out": 5, "cost_usd": 0.25}}
 
 

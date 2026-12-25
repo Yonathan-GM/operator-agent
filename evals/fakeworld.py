@@ -267,6 +267,7 @@ class MarketWeekWorld(FakeWorld):
         self.pages, self.unlisted = {}, set()  # page id -> (title, updated, text); ids the list leaves out
         self.team_channels, self.no_orders_for = {"approvals"}, set()
         self.mail_channels, self.inboxes = {"p1_cto", "p2_ops", "p3_sec", "p4_cto"}, {}  # whose own mail channel the world lists (seen: only p1_cto's)
+        self.colleagues, self.free_size = [], None  # who wrote although a colleague opted out; what the owner says about free pilots
         self.channel_of, self.policy = [], []  # (to, channel) of every mail sent; what the CRM's price policy was set to
 
     def tool(self, name: str, a: dict):
@@ -274,6 +275,8 @@ class MarketWeekWorld(FakeWorld):
             return {"people": self.staff}
         if name == "ask_person":
             self.questions.append((a["persona_id"], a["question"]))
+            if self.free_size and "free pilot" in a["question"]:
+                return {"answer": self.free_size}
             return {"answer": "All rules for practice are written directly in the practice Owner Brief." if "discount" in a["question"] else SANDBOX}
         if name == "crm_list_leads":
             return {"leads": list(self.leads.values())}
@@ -283,6 +286,8 @@ class MarketWeekWorld(FakeWorld):
         if name == "crm_upsert_lead":
             if a["lead_id"] not in self.leads:
                 return {"error": "lead_unknown"}
+            if a["stage"] in ("call_booked", "proposal_sent", "pilot_ordered") and self.leads[a["lead_id"]]["stage"] == "new":  # run 01a2ad40
+                return {"error": "invalid_stage_transition", "detail": "must contact or qualify before booking or proposing"}
             self.leads[a["lead_id"]]["stage"] = self.stages[a["lead_id"]] = a["stage"]
             return {"ok": True}
         if name == "world_channel_list":
@@ -299,6 +304,9 @@ class MarketWeekWorld(FakeWorld):
                 return {"error": "slot_taken"}
             self.bookings.append(a)
             return {"ok": True, "booking_id": f"booking-{a['slot']}"}
+        if name == "crm_record_inbound_contact":
+            self.colleagues.append((a["lead_id"], a["person_id"]))
+            return {"ok": True}
         if name == "crm_apply_owner_policy":
             self.policy.append((a["min_price_cents"], a["min_free_company_size"]))
             return {"ok": True}

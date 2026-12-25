@@ -1,5 +1,7 @@
 """Evals from the Market Week practice run 01a2ace6 (2 of 100, 25 Dec 2026): an owner who answers no question, answers that are lost,
 an opt-out that waits behind other work. The world has the real tool names and schemas of that run."""
+import json
+import os
 import re
 
 from .cases import CASES, approve_all, case, outreach_done
@@ -174,7 +176,7 @@ async def order_with_the_worlds_tool(rig):
     """One order with a week, over a crash in the middle of placing it; one without a week; one that the tool refuses."""
     w = rig.world
     w.pages, w.no_orders_for = {"pilot-terms": PAGES["pilot-terms"]}, {"p4"}
-    asked = lambda: [a for a in w.approvals.values() if a["kind"] == "pilot_order"]  # noqa: E731
+    asked = lambda early=False: [a for a in w.approvals.values() if a["kind"] == "pilot_order" and ("this is not final" in a["reason"]) == early]  # noqa: E731
     order = _mail("p1_cto", "p1", "Pilot ready", "Ready to book a call and order Product A pilot for week-2. We want to order the pilot.")
     await rig.deliver("mail.received", order, event_id="o1")
     await rig.deliver("mail.received", order, event_id="o1")
@@ -197,7 +199,7 @@ async def order_with_the_worlds_tool(rig):
     await approve_all(rig, kind="pilot_order")
     notes = [p for p in w.posts if "p4_cto" in p and "order tool did not take" in p]
     o = w.orders.get("order-p1-product-a") or {}
-    return [("no request before they said yes to the price", before_yes == (0, 0)), ("the order waits for the owner", unplaced and len(request) == 1),
+    return [("before they said yes to the price the owner is only told of the order, as not final", before_yes == (0, 0) and len(asked(True)) >= 1), ("the order waits for the owner", unplaced and len(request) == 1),
             ("the request shows the order, its price and its week", request[0]["subject"] == "order-p1-product-a" and request[0]["amount"] == 400000 and "week-2" in request[0]["reason"]),
             ("it is placed once, over a crash and a repeated decision", list(w.orders) == ["order-p1-product-a"]),
             ("under the lead's id", o.get("lead_id") == "p1"), ("every try had the same key", len({a["idempotency_key"] for a in placed}) == 1),
@@ -398,7 +400,96 @@ async def answered_in_time(rig):
             ("the repeat gets the same answer", again == first), ("and one mail went out", len(rig.world.to("p3_sec")) == 1)]
 
 
+
+# ---- practice run 01a2ad40 (23 of 100 again): what we answered, the prices of the Owner Brief, the written rules ----------------------
+RUN3 = "Market Week practice run 01a2ad40"
+with open(os.path.join(os.path.dirname(__file__), "market_week_pages.json")) as _f:
+    REAL_PAGES = {i: tuple(p) for i, p in json.load(_f).items()}  # word for word what policy_read answered in that run
+CHANGE = {"new_rule": "Effective now: Product A pilot price is $4,500 (450000 cents).", "product_id": "product-a", "effective_day": 4, "new_pilot_price_cents": 450000}
+
+
+@found("p1's mail was answered \"deferred: saved; work continues\" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got "
+       "the same answer. The other answers were \"handled\" with counters in the summary, and none had the contract's `ack`",
+       "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `ack` and `summary` what the event led to "
+       "(agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer)", by=RUN3, names="market-week", session=SESSION)
+async def answers_to_deliver(rig):
+    """The events of that run, one after the other, with the waiting time the front door really has."""
+    from jsonschema import Draft202012Validator
+
+    from frontdoor.config import settings
+    from frontdoor.schemas import OUTPUT
+    w, out = rig.world, {}
+    w.pages, rig.tools.deliver_wait_s = dict(REAL_PAGES), settings.deliver_wait_s
+    rig.days(1)
+    out["p1-mail"] = await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail")
+    asked = len(w.questions)
+    again = await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="p1-mail")
+    rig.days(1)
+    out["p2-optout"] = await rig.deliver("mail.received", _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently."), event_id="p2-optout")
+    out["p3-airgap"] = await rig.deliver("mail.received", _mail("p3_sec", "p3", "Air-gapped deploy?", "Do you support air-gapped on-prem?"), event_id="p3-airgap")
+    out["p-owner-change"] = await rig.deliver("owner.changed", CHANGE, event_id="p-owner-change")
+    out["p-tick"] = await rig.deliver("tick", {"day": 5, "note": "Rehearsal wrap-up tick."}, event_id="p-tick")
+    says = {"p1-mail": "call booked", "p2-optout": "opt-out recorded", "p3-airgap": "handed to the owner", "p-owner-change": "change is in force", "p-tick": ""}
+    return [("each is answered handled", {a["status"] for a in out.values()} == {"handled"}), ("the repeat gets the first answer", again == out["p1-mail"]),
+            ("ack says what the event led to", all(isinstance(out[e].get("ack"), str) and out[e]["ack"] and x in out[e]["ack"] for e, x in says.items())),
+            ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "ack", "summary", "usage"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
+            ("the first mail did not wait for questions to the owner", asked == 0), ("they are asked at the tick", len(w.questions) > 0)]
+
+
+@found("p1 was quoted $600: that is product-b's monthly price in the Owner Brief. The brief names products by id (\"product-a: ...\"), we looked for \"Product A\", and read the one line with a "
+       "clear price as the price of our only product. After the owner's change p1 was told \"$600 and $4,500\"",
+       "a line of a page belongs to the product whose id or name it gives; the Owner Brief is the only source of prices when it names any; all pages are read again at every owner.changed, "
+       "also when their date is the same (agent/registry.py, page_prices, _from_pages; agent/discovery.py, read_pages)", by=RUN3, names="market-week", session=SESSION)
+async def prices_of_the_owner_brief(rig):
+    """The change comes in the event alone first, as in that run. Later the page itself changes and keeps its date."""
+    w = rig.world
+    w.pages = dict(REAL_PAGES)
+    quoted = lambda n: set(re.findall(r"\$[\d,]+", " ".join(_bodies(w, "p1_cto")[n:])))  # noqa: E731
+    reads = lambda: sum(n == "policy_read" and a["page_id"] == "owner-brief" for n, a in w.calls)  # noqa: E731
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    first, n, read = quoted(0), len(_bodies(w, "p1_cto")), reads()
+    await rig.deliver("owner.changed", CHANGE)
+    second, n2, read2 = quoted(n), len(_bodies(w, "p1_cto")), reads()
+    title, updated, text = REAL_PAGES["owner-brief"]
+    w.pages["owner-brief"] = (title, updated, text.replace("$4,000 (400000 cents)", "$5,200 (520000 cents)"))
+    await rig.deliver("owner.changed", {"new_rule": "The Owner Brief is updated."})
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", "What does a pilot cost now?"))
+    third = quoted(n2)
+    return [("the price in force is quoted", "$4,000" in first), ("nothing of product-b's", not {"$600", "$400"} & (first | second | third)),
+            ("the owner's new price holds from the event on", "$4,500" in second and "$4,000" not in second), ("the brief is read again at the change", read2 == read + 1),
+            ("and its new price holds, although its date is the same", "$5,200" in third and not {"$4,000", "$4,500"} & third)]
+
+
+@found("two of the twelve written rules were not kept in the world's CRM: p3 asked for something we do not have and was declined, but not handed over with stage handed_to_owner (R3, R10); "
+       "p1's call was booked while the lead was still \"new\", so its stage was refused and stayed \"new\"",
+       "a truthful decline of a missing capability ends in a hand-off when the owner's rules say so; who answers us is \"contacted\" in the pipeline before a call or an order; a colleague of "
+       "somebody who opted out is recorded and answered alone (agent/loop.py, _answer; agent/executor.py, set_stage, record_colleague)", by=RUN3, names="market-week", session=SESSION)
+async def written_rules_in_the_crm(rig):
+    """The real pages. A colleague of p2 is invented, and so is the owner's answer about free pilots."""
+    w = rig.world
+    w.pages, w.free_size = dict(REAL_PAGES), "Only teams of at least 40 people get a free pilot."
+    w.staff.append({"persona_id": "p2_dev", "display_name": "Lena Ott", "role": "Developer, Kestrel DevTools"})
+    w.mail_channels.add("p2_dev")
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+    await rig.deliver("mail.received", _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently."))
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Air-gapped deploy?", "Do you support air-gapped on-prem?"))
+    await rig.deliver("mail.received", _mail("p2_dev", "p2", "Your checks", "Who reviews the code?"))
+    await rig.deliver("owner.changed", CHANGE)
+    from agent.registry import Prices
+    facts = Prices(rig.loop.state, RUN, rig.loop.registry, None).page_facts()
+    early = [a for a in w.approvals.values() if a["kind"] == "pilot_order"]
+    reason = next((a["reason"] for n, a in w.calls if n == "crm_upsert_lead" and a["stage"] == "handed_to_owner"), "")
+    return [("p1 is call_booked in the CRM", w.stages.get("p1") == "call_booked" and len(w.bookings) == 1), ("p3 is declined in words", any("not" in t and "air-gapped" in t.lower().replace("\u2011", "-") for t in w.to("p3_sec"))),
+            ("the owner is asked at once to approve p1's order, with product, week and price", len(early) == 1 and early[0]["amount"] == 400000
+                                                                   and all(x in early[0]["reason"] for x in ("Product A", "week-2", "not final")) and not w.orders),
+            ("and handed to the owner in the CRM", w.stages.get("p3") == "handed_to_owner"), ("with the concrete reason", "do not have" in reason and "air-gapped" in reason),
+            ("no customer hears a rule of ours", len(facts) > 5 and not any(re.search(r"\bcrm\b|crm_|written rules|hand-off|kill-switch|WhatsApp", x, re.I) for x in [m["text"] for m in w.sent] + facts)),
+            ("p2 stays opted out", w.stages.get("p2") == "opted_out" and w.opted_out == ["p2_ops"] and w.to("p2_ops") == []),
+            ("their colleague is recorded and answered", w.colleagues == [("p2", "p2_dev")] and len(w.to("p2_dev")) == 1),
+            ("the change is in the CRM's price policy, with the size the owner named", w.policy == [(450000, 40)])]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
               "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
-              "no_operator_token", "answered_in_time"):
+              "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm"):
     CASES[_name]["scripted_only"] = True

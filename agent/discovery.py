@@ -204,7 +204,7 @@ async def read_pages(run, again: bool = False) -> None:
     if brief and brief not in [p["id"] for p in pages] and known.get(brief) != "refused":
         pages.append({"id": str(brief), "title": "the owner's brief", "updated": ""})  # start_session names it; the list may not
     for p in pages:
-        if p["updated"] and (known.get(p["id"]) or {}).get("updated") == p["updated"]:
+        if not again and p["updated"] and (known.get(p["id"]) or {}).get("updated") == p["updated"]:
             continue
         try:
             text = _page_text(await run.world.read("read_page", page=p["id"]))
@@ -238,6 +238,24 @@ def _parts(text: str) -> list[str]:
             parts.append("")
         parts[-1] += line + "\n"
     return [p.strip() for p in parts if p.strip()]
+
+
+def hands_off_missing(rules: list[str]) -> bool:
+    """Whether the owner's rules say: decline a capability we do not have, and hand the prospect over."""
+    return any(re.search(r"\bcapabilit\w+", r, re.I) and re.search(r"\bhand(ed|s)?[ -]?(it |them |that )?(off|over)\b", r, re.I) for r in rules)
+
+
+async def ask_free_size(run) -> int | None:
+    """The smallest company that gets a free pilot: the world's CRM wants it with every price change. Asked like any other question, once a day."""
+    question, d = "What is the smallest company size (number of people) that may get a free pilot?", Discovery(run, await owner_people(run))
+    for person in d.people:
+        answer, useful = await d.ask(person, question)
+        found = re.finditer(r"\b(\d{1,5})\b(?=[ -]?(?:people|person|employees|staff|engineers|or more))|(?:at least|minimum(?: of| is)?) (\d{1,5})\b", answer)
+        said = {int(m[1] or m[2]) for m in found}
+        if useful and len(said) == 1:
+            run.state.remember(run.id, "business", person["person_id"], "rule:free-size", answer, f"person:{person['person_id']} ({question[:80]})", run.vtime)
+            return said.pop()
+    return None
 
 
 _EVERYBODY = re.compile(r"\b(opt(s|ed)?[ -]?out|unsubscribe\w*|asked|anyone|anybody|people|persons?|prospects?|leads?|customers?|weekends?|again)\b", re.I)

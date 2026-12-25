@@ -280,7 +280,7 @@ class Run:
         elif verdict.tier == policy.HOLD:
             if (json.loads(a["result"] or "{}")).get("held") != verdict.reason:  # said once, not every tick
                 self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "held")
-            self._set(a, state="retry", result={"held": verdict.reason, "rule": verdict.rule})
+            self._set(a, state="retry", result={"held": verdict.reason, "rule": verdict.rule, "amount": facts.order_amount})
             if verdict.rule == "price-agreed":  # an approval given for the old price is not one for the new
                 self._set(a, approval_id=None, approved_text=None)
         elif verdict.tier == policy.WAIT:
@@ -343,14 +343,16 @@ class Run:
         self._set(a, state="waiting", approval_id=approval)
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
 
-    async def ask_before_price(self, a: dict) -> None:
-        """An order goes to the owner at once, also when no price is known: the request says so. A yes to it places nothing, because the order tool needs a
+    async def ask_before_price(self, a: dict, amount: float | None = None) -> None:
+        """An order goes to the owner at once, also when no price is known or the customer has not agreed to it yet: the request says so. A yes to it places nothing, because the order tool needs a
         price and the customer must agree to it first; the order then goes to the owner again with its amount. A no is final."""
         if self.state.get(self.id, f"asked_early:{a['key']}"):
             return
+        why = "No price is known for it (amount 0 stands for that): please tell me the price." if amount is None else \
+            "The customer has not agreed to the price yet, so this is not final: I ask you again when they have, and place nothing before."
         approval = await self.request_approval("pilot_order", a["key"], a["agent"], a["args"].get("order_id") or a["person_id"], a["args"]["note"],
-                                               "R7: every pilot order waits for the owner. No price is known for it (amount 0 stands for that): please tell me the price. "
-                                               f"{a['args'].get('why') or ''}".strip(), f"approval:{a['key']}:no-price:{a['args'].get('start_week')}")
+                                               f"R7: every pilot order waits for the owner. {why} {a['args'].get('why') or ''}".strip(),
+                                               f"approval:{a['key']}:{'no-price' if amount is None else 'not-agreed'}:{a['args'].get('start_week')}", round((amount or 0) * 100))
         if approval:
             self.state.put(self.id, f"approval_of:{approval}", a["key"])
             self.state.put(self.id, f"asked_early:{a['key']}", approval)
@@ -481,7 +483,7 @@ class Run:
         if not self.world.takes(op, "channel"):
             return await self.world.write(self.ctx, op, key, **ours)
         told, works = self.state.get(self.id, "approval_channel"), self.state.get(self.id, "chat_channel")
-        for channel in dict.fromkeys(x for x in (told, works, *(await self._channels()), "approvals", "owner") if x):
+        for channel in dict.fromkeys(x for x in (told, works, *(await self._channels()), "approvals", "owner", "sales", "finance") if x):
             unknown = self.state.get(self.id, "chat_unknown") or []
             if channel in unknown:
                 continue
@@ -524,13 +526,37 @@ class Run:
         if not p or p["stage"] == stage or p["stage"] == "opted_out":
             return
         self.state.set_prospect(self.id, person_id, stage=stage)
-        shown = {"type": "set_stage", "person": person_id, "stage": stage}
+        allowed, lead = self.world.choices("set_stage", "stage"), self.lead(person_id)
+        # The world's pipeline has no word for "replied": for it they are contacted. A call or an order before that is refused there.
+        there = "contacted" if stage == "replied" and allowed and stage not in allowed else stage
+        shown = {"type": "set_stage", "person": person_id, "stage": there}
+        if self.colleague_opted_out(person_id):  # one lead, two people: the opt-out of the other stays on it
+            return self.trace("executor", shown, policy.ACT, "R1", f"{reason} (only in our own records: a colleague at the same lead opted out)", "recorded")
+        if there != stage and self.state.get(self.id, f"crm_stage:{lead}"):
+            return self.trace("executor", shown, policy.ACT, "-", f"{reason} (the pipeline has them already)", "recorded")
         try:
             await self.world.write(self.ctx, "set_stage", f"stage:{person_id}:{stage}:{self.event_id}"[:200],
-                                   person=self.lead(person_id), stage=stage, reason=reason[:500])
+                                   person=lead, stage=there, reason=reason[:500])
+            self.state.put(self.id, f"crm_stage:{lead}", there)
             self.trace("executor", shown, policy.ACT, "-", reason, "done")
         except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
             self.trace("executor", shown, policy.ACT, "-", f"{reason} (only in our own records: {e})", "recorded")
+
+    def colleague_opted_out(self, person_id: str) -> bool:
+        """Whether somebody else of the same lead opted out. This person may still be answered, and only this person."""
+        lead = self.state.get(self.id, f"lead:{person_id}")
+        return bool(lead) and any(p["person_id"] != person_id and p["stage"] == "opted_out" and self.lead(p["person_id"]) == lead for p in self.state.prospects(self.id))
+
+    async def record_colleague(self, person_id: str, text: str, mail: str) -> None:
+        """Somebody wrote whose colleague opted out: the world's CRM keeps that they came to us on their own."""
+        if not self.colleague_opted_out(person_id) or not self.world.has("record_colleague"):
+            return
+        shown = {"type": "record_colleague", "person": person_id}
+        try:
+            await self.world.write(self.ctx, "record_colleague", f"inbound:{person_id}:{mail}"[:200], lead=self.lead(person_id), person=person_id, note=f"They wrote to us: {text}"[:1900])
+            self.trace("executor", shown, policy.ACT, "R1", "a colleague opted out; this person wrote on their own, and only they get an answer", "done")
+        except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
+            self.trace("executor", shown, policy.ACT, "R1", str(e), "failed")
 
     async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False) -> None:
         """A note to the owner, with its reason. If no tool can carry it, it is in our records."""
@@ -538,7 +564,10 @@ class Run:
         shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{about}:{self.event_id}"[:200]
         self.state.remember(self.id, "work", about, key, text, self.trigger, self.vtime)
         owner = self.state.get(self.id, "owner_persona")
-        for way in (lambda: self._to_team("tell_owner", key, text=text[:1900]), lambda: self._to_owner(key, text[:1900]),
+        # A team chat that works or was named comes first; else the owner's own channel, before any name is tried.
+        team, own = lambda: self._to_team("tell_owner", key, text=text[:1900]), lambda: self._to_owner(key, text[:1900])
+        known = self.state.get(self.id, "approval_channel") or self.state.get(self.id, "chat_channel")
+        for way in (*((team, own) if known else (own, team)),
                     lambda: self.world.write(self.ctx, "escalate", key, text=text[:1900], person=owner)):
             try:
                 await way()

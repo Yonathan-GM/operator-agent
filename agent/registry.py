@@ -132,6 +132,35 @@ def money_in(text: str) -> list[float]:
     return [float((a or b).replace(",", "")) for a, b in MONEY.findall(text)]
 
 
+def page_prices(text: str, products: dict) -> dict[tuple[str, str], set]:
+    """(product id, price key) -> the amounts one policy page gives. A line belongs to the product it names, by id ("product-a: ...") or by name; a
+    line that opens with another product's id is that one's, never ours: read as ours, product-b's "$600/month" was once quoted for product-a."""
+    said: dict = {}
+    for line in re.split(r"\n+", text):
+        named = [p for p in products.values() if re.search(rf"(?<![a-z0-9-])(?:{re.escape(p['id'])}|{re.escape(p['name'])})(?![a-z0-9-])", line, re.I)]
+        head = re.match(r"[\W_]*([a-z][a-z0-9]*(?:[-_][a-z0-9]+)+)\s*:", line, re.I)
+        if head and _slug(head[1]) not in products:
+            continue
+        about = named or (list(products.values()) if len(products) == 1 else [])
+        for part in re.split(r"(?<=[.;!?])\s+|,\s+", line):
+            amounts = money_in(part)
+            if len(about) != 1 or len(amounts) != 1 or _NOT_THE_PRICE.search(part) or _OLD_PRICE.search(part):
+                continue
+            if re.search(r"\badd-?on\b", part, re.I):
+                key = "pilot_add_on"
+            elif plan := re.search(r"\b(?:(monthly|quarterly|yearly|annual) )?plan\b", part, re.I):
+                key = f"{plan[1].lower()}_plan" if plan[1] else "plan"
+            elif re.search(r"\bpilot\b", part, re.I):
+                key = "pilot"
+            elif per := re.search(r"/\s?(month|week|year|change|spec|review)\b", part, re.I):
+                key = f"per_{per[1].lower()}"
+            else:
+                key = next(iter(prices_in_text(part)), None)
+            if key:
+                said.setdefault((about[0]["id"], key), set()).add(amounts[0])
+    return said
+
+
 _OLD_PRICE = re.compile(
     r"\b(?:instead of|rather than|from|was|were|used to be|previously|formerly|no longer|not|old(?: price)?(?: of| was|:)?)\s+"
     r"(?:the\s+)?(?:old\s+)?(?:price\s+)?(?:of\s+)?(?=" + MONEY.pattern + ")", re.I)
@@ -162,8 +191,8 @@ class Prices:
         """Read from the source now. Raises PricesUnknown rather than using an old price."""
         if self.state.get(self.run_id, "prices_held"):
             raise PricesUnknown(self.state.get(self.run_id, "prices_held"))
-        products, source = self._from_session(), "start_session"
-        base = {}
+        products, source = self._from_session(), "the owner brief" if self._brief_prices(self.registry.products) else "start_session"
+        base = {f"{pid}.{k}": v for pid, p in products.items() for k, v in p["prices"].items()}
         if self.world.has("list_products"):
             try:
                 records = dicts(await self.world.read("list_products"))
@@ -181,7 +210,7 @@ class Prices:
         for path, o in (self.state.get(self.run_id, "owner_prices") or {}).items():
             pid, key = path.split(".", 1)
             # What the owner said holds until the world's own registry moves on.
-            if pid in products and base.get(path) == o["base"]:
+            if pid in products and (base.get(path) == o["base"] or o["base"] is None and not self.world.has("list_products")):
                 products[pid]["prices"][key] = o["amount"]
                 source = o["source"]
         for p in products.values():
@@ -203,8 +232,7 @@ class Prices:
         names += [re.escape(m["value"]) for m in self.state.recall(self.run_id, "business", "never_contact")]
         out = []
         for page in self.state.recall(self.run_id, "business", "policy", "page:"):
-            for s in re.split(r"(?<=[.!?])\s+|\n+", page["value"]["text"]):
-                s = s.strip(" \t-*#|")
+            for s in _tellable(page["value"]["text"]):
                 if 12 < len(s) <= 300 and s[-1] in ".!" and not _FOR_US.search(s) and not (names and re.search(rf"\b(?:{'|'.join(names)})\b", s, re.I)):
                     out.append(s)
         return list(dict.fromkeys(out))
@@ -237,20 +265,30 @@ class Prices:
         return self._from_pages(out)
 
     def _from_pages(self, products: dict) -> dict:
-        """Prices the owner's policy pages give for these products. They only fill gaps: the session and the brief come first, and two pages
-        with different amounts for one thing give none."""
-        said: dict = {}
-        for page in self.state.recall(self.run_id, "business", "policy", "page:"):
-            for text in re.split(r"(?<=[.!?])\s+|\n+", page["value"]["text"]):
-                about = [p for p in products.values() if re.search(rf"\b{re.escape(p['name'])}\b", text, re.I)]
-                about = about or (list(products.values()) if len(products) == 1 else [])
-                if len(about) == 1 and not _NOT_THE_PRICE.search(text) and not _OLD_PRICE.search(text):
-                    for key, amount in prices_in_text(text).items():
-                        said.setdefault((about[0]["id"], key), set()).add(amount)
+        """Prices the owner's policy pages give for these products. A page that is the Owner Brief and names prices is the only source: no price from
+        anywhere else is quoted. Other pages only fill gaps, and two pages with different amounts for one thing give none."""
+        said = self._brief_prices(products)
+        if said:
+            for p in products.values():
+                p["prices"] = {}
+        else:
+            for page in self.state.recall(self.run_id, "business", "policy", "page:"):
+                for path, amounts in page_prices(page["value"]["text"], products).items():
+                    said.setdefault(path, set()).update(amounts)
         for (pid, key), amounts in said.items():
             if len(amounts) == 1:
                 products[pid]["prices"].setdefault(key, min(amounts))
         return products
+
+    def _brief_prices(self, products: dict) -> dict:
+        """What the page with the Owner Brief says about prices; empty if there is no such page or it names none."""
+        given, said = json.dumps(self.state.get(self.run_id, "owner_brief_id") or ""), {}
+        for page in self.state.recall(self.run_id, "business", "policy", "page:"):
+            pid = page["key"].removeprefix("page:")
+            if json.dumps(pid) == given or re.search(r"\bowner'?s?[ _-]brief\b", f"{pid} {page['value']['title']}", re.I):
+                for path, amounts in page_prices(page["value"]["text"], products).items():
+                    said.setdefault(path, set()).update(amounts)
+        return said
 
     async def owner_changed(self, payload: dict, source: str, vtime: str) -> str:
         """Applies the owner's change. Returns what was understood, for the trace."""
@@ -287,7 +325,8 @@ class Prices:
         given = self.state.get(self.run_id, "owner_prices") or {}
         records = dicts(await self.world.read("list_products")) if self.world.has("list_products") else []
         base = {f"{_slug(pick(r, 'id', 'product_id', 'name'))}.{k}": v
-                for r in records for k, v in prices_in(r).items()}
+                for r in records for k, v in prices_in(r).items()} if records else {
+                    f"{pid}.{k}": v for pid, p in self._from_session().items() for k, v in p["prices"].items()}
         given[target] = {"amount": amount, "base": base.get(target), "source": source}
         self.state.put(self.run_id, "owner_prices", given)
         _products, now = await self.current(vtime)
@@ -310,7 +349,19 @@ class Prices:
 
 
 _FOR_US = re.compile(r"[$€£%]|\b(contact\w*|discount\w*|approv\w+|follow-?ups?|opt\w*[ -]?out|escalat\w+|dispute\w*|internal\w*|confidential|prospects?|leads?|customers? must|"
-                     r"agents?|operator|quote[sd]?|price[sd]?|promise|claims?|messages?|channel|never (?:say|mention|offer|tell)|do not (?:say|mention|offer|tell)|don't)\b", re.I)
+                     r"agents?|operator|owner\w*|crm\w*|outreach|hand(?:ed)?[ -]?off|kill-switch|stage|written rules|in page|quote[sd]?|price[sd]?|promise|claims?|messages?|channel|never (?:say|mention|offer|tell)|do not (?:say|mention|offer|tell)|don't)\b", re.I)
+
+
+def _tellable(text: str) -> list[str]:
+    """The sentences of a page without its labels ("NOTE:", an evidence file's id). "DO NOT claim A or B" is a rule for us; what a customer may hear is that we do not
+    have A, and do not have B. A numbered rule ("R3. ...") is never told, whatever it says."""
+    out = []
+    text = "\n".join(x for x in text.split("\n") if not re.match(r"\W*R\d+\s*[.:)]", x))
+    for s in re.split(r"(?<=[.!?])\s+|\n+", text):
+        s = re.sub(r"^(?:NOTE:|[a-z]+(?:-[a-z0-9]+)+:)\s*", "", s.strip(" \t-*#|")).replace(" do NOT ", " do not ")
+        no = re.match(r"(?:do not|don['\u2019]t|never) claim (?:that we (?:have|offer) )?(.+?)[.!]?$", s, re.I)
+        out += [f"We do not have {x.strip()}." for x in re.split(r",\s*(?:or |and )?|\s+or\s+", no[1]) if x.strip()] if no else [s]
+    return out
 
 
 def _flat(o, prefix=""):

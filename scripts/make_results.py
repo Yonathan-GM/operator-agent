@@ -377,6 +377,36 @@ PRACTICE, PRACTICE_TRACE = "docs/evidence/market-week-practice-01a2ace6.json", "
 SECOND, SECOND_TRACE = "docs/evidence/market-week-practice-01a2ad0d.json", "traces/01a2ad0d-56c3-746a-ac1c-d48035695fb9.jsonl"
 
 
+THIRD, THIRD_TRACE = "docs/evidence/market-week-practice-01a2ad40.json", "traces/01a2ad40-8e85-75f0-91a4-d0ad0af24829.jsonl"
+
+
+def third_practice() -> str:
+    run, lines = json.load(open(THIRD)), [json.loads(x) for x in open(THIRD_TRACE)]
+    f = Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", THIRD)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), THIRD)
+    f.add("Changes of a pipeline stage the world refused", sum(t["action"]["type"] == "set_stage" and t["outcome"] == "failed" for t in lines), THIRD_TRACE)
+    f.add("Cost of model calls", f"${sum(t['cost_usd'] for t in lines):.6f}", THIRD_TRACE)
+    answers = "\n".join(f"| {a['event_id']} | `{a['status']}` | {cell(a['ack']) if a['ack'] else 'not sent'} | {cell(a['summary'])} | {a['repeats']} |" for a in run["answers"])
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The third practice run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {lines[0]['commit']}. The policy pages were read for the first time, a call was booked and the opt-out was in the CRM, yet the score did not move. What we answered to each deliver:
+
+| Event | status | ack | summary | Repeats, each given the same answer |
+|---|---|---|---|---|
+{answers}
+
+These answers are valid under the contract, which names `ack` without a type or a meaning. Whether grading reads them is not known. What grading missed:
+
+{missed}
+
+{f.table()}
+
+"""
+
+
 def second_practice() -> str:
     run, lines = json.load(open(SECOND)), [json.loads(x) for x in open(SECOND_TRACE)]
     f, calls = Figures(), run["world_calls"]
@@ -463,6 +493,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
+{third_practice()}
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.

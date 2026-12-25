@@ -201,6 +201,8 @@ OPS = {
                                       "reason": ("reason", "note", "notes"), "key": _KEY}),
     "record_opt_out": Op(exact=("crm_record_opt_out",), verbs=_s("record"), nouns=_s("opt optout unsubscribe"), write=True,
                          args={"person": _PERSON, "reason": ("reason", "note", "notes"), "key": _KEY}),
+    "record_colleague": Op(exact=("crm_record_inbound_contact",), write=True,
+                           args={"lead": ("lead_id",), "person": ("person_id",), "note": ("note",), "key": _KEY}),
     "apply_policy": Op(exact=("crm_apply_owner_policy",), write=True,
                        args={"min_price_cents": ("min_price_cents",), "min_size": ("min_free_company_size",), "key": _KEY}),
     "tell_owner": Op(verbs=_s("post notify report tell"), nouns=_s("owner report teamchat chat"),
@@ -306,6 +308,11 @@ class World:
 
     def takes(self, op: str, name: str) -> bool:
         return op in self.bound and any(n in _schema(self.bound[op]).get("properties", {}) for n in OPS[op].args[name])
+
+    def choices(self, op: str, name: str) -> list:
+        """The values the world's tool allows for this argument of ours; empty if it does not say."""
+        props = _schema(self.bound[op]).get("properties", {}) if self.has(op) else {}
+        return next((props[t].get("enum") or [] for t in OPS[op].args.get(name, ()) if t in props), [])
 
     async def _retry(self, fn, *args, stopped=lambda: False):
         for attempt in range(self.attempts):

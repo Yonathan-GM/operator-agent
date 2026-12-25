@@ -4,6 +4,7 @@ The steps are code; agents are asked only for judgement and words. A tick with n
 model call. Every step can be repeated after a crash: agents' answers, actions and sends are stored
 under keys made from what they are about (a mail, a person, a price version), never from the time.
 """
+import asyncio
 import json
 import logging
 import os
@@ -12,7 +13,7 @@ import re
 from frontdoor.gate import WriteUncertain
 
 from . import claims, policy, quoted
-from .discovery import Discovery, learn, owner_people, read_pages
+from .discovery import PAGE, Discovery, ask_free_size, hands_off_missing, learn, owner_people, read_pages
 from .executor import NO_CHANNEL, Run
 from .model import Chain, ModelFailed
 from .research import judge
@@ -36,6 +37,12 @@ _PRICE_LATER = re.compile(r"\bowner will confirm the price\b", re.I)
 NO_ANSWER = "I have no record that answers their question"
 _RULE_WORDS = re.compile(r"\b(never|not|no|must|only|stop|avoid|exclude|contact|at least|at most|days?|approv\w+|"
                          r"rule|limit|allow\w*|until|unless|require\w*|discounts?)\b", re.I)
+# What an event led to, in the words of our answer to it.
+_DID = {"opt_out": "opt-out recorded, nothing more is sent to them", "book_call": "call booked", "submit_order": "order placed", "request_approval": "approval requested from the owner",
+        "send_message": "message sent", "hand_off": "handed to the owner with the reason", "tell_owner": "owner told", "apply_policy": "price policy updated in the CRM",
+        "re-read_registry": "the owner's change is in force", "decision": "the owner's decision carried out", "no_reply_needed": "no reply was needed",
+        "nothing_due": "nothing was due", "call_updated": "call status recorded"}
+_LACKS = re.compile(r"\b(?:we|it|product \w+) (?:do(?:es)? not|don['\u2019]t|doesn['\u2019]t|cannot|can['\u2019]t) (?:currently |yet )?(?:support|offer|have|provide|hold|run|include)\b", re.I)
 _OWNERS_TOPIC = re.compile(r"\b(legal|lawyer|contracts?|agreement|nda|dpa|gdpr|privacy|data protection|security|soc ?2|"
                            r"iso ?27001|compliance|liabilit\w+|insurance|indemni\w+|terms)\b", re.I)
 
@@ -88,7 +95,7 @@ class OperatorLoop:
         except ModelFailed as e:
             run.open.append(str(e))
             summary = "waiting"
-        done = {t: run.done.count(t) for t in dict.fromkeys(run.done)}
+        ack = "; ".join(dict.fromkeys(_DID[t] for t in run.done if t in _DID)) or "no action was needed"
         calls = {m: run.calls.count(m) for m in dict.fromkeys(run.calls)}
         waiting = "; ".join(dict.fromkeys(run.open))
         run.trace("executor", {"type": "event_done", "kind": kind, "model_calls": len(run.calls), "by_model": calls,
@@ -98,9 +105,9 @@ class OperatorLoop:
                  f", deferred: {waiting}" if waiting else "")
         if waiting:  # the next tick looks at everything that is due, so an old tick is not repeated
             return {"status": "deferred", "keep_open": kind != "tick",
-                    "summary": f"deferred: {waiting}. Done so far: {json.dumps(done)}"}
+                    "ack": f"saved, not finished; so far: {ack}", "summary": f"deferred: {waiting}. So far: {ack}."}
         status = "ignored" if summary.startswith("ignored") else "handled"
-        return {"status": status, "summary": f"{summary}. Done: {json.dumps(done)}. Model calls: {len(run.calls)}"}
+        return {"status": status, "ack": summary if status == "ignored" else ack, "summary": f"{summary}. Outcome: {ack}."}
 
     def _rules_read(self, run: Run) -> bool:
         return bool(self.state.get(run.id, "ready")) and not self.state.get(run.id, "unread_rules")
@@ -125,10 +132,18 @@ class OperatorLoop:
 
     async def _read_changes(self, run: Run) -> None:
         """Changes by the owner that no model could read when they came. Nothing is sent before."""
-        for change in self.state.get(run.id, "unread_rules") or []:
+        async def read(change):
             await learn(run, [change], change["id"])
             self.state.put(run.id, "unread_rules", [c for c in self.state.get(run.id, "unread_rules")
                                                     if c["id"] != change["id"]])
+        waiting = self.state.get(run.id, "unread_rules") or []
+        # Pages are read side by side: one after the other they took 20 s of the 60 an event has. Changes keep their order.
+        failed = [x for x in await asyncio.gather(*(read(c) for c in waiting if c.get("kind") == PAGE), return_exceptions=True) if x]
+        if failed:
+            raise failed[0]
+        for change in waiting:
+            if change.get("kind") != PAGE:
+                await read(change)
 
     async def _catch_up(self, run: Run) -> None:
         """After a crash: actions that happened but whose consequences (stage, confirmation) did not,
@@ -160,6 +175,7 @@ class OperatorLoop:
         if not self.state.get(run_id, "opened"):
             request = json.loads(ctx.session["request"])
             self.state.put(run_id, "session_products", request.get("products"))
+            self.state.put(run_id, "owner_brief_id", request.get("owner_brief_id"))
             brief = json.loads(ctx.session["brief"])
             self.state.put(run_id, "brief", brief if isinstance(brief, str) else json.dumps(brief) if brief else "")
             self.state.put(run_id, "sender", ctx.session["client_name"] or self.registry.owner["name"])
@@ -179,7 +195,11 @@ class OperatorLoop:
             people = await owner_people(run)
             if people:
                 self.state.put(run.id, "owner_persona", people[0]["person_id"])
-            answers = list(await Discovery(run, people).interview())
+            # With the owner's written rules at hand a customer's mail does not wait for the questions: they come with the next tick.
+            later = run.ctx.event["kind"] == "mail.received" and bool(self.state.get(run.id, "pages"))
+            if later:
+                self.state.put(run.id, "questions_open", True)
+            answers = [] if later else list(await Discovery(run, people).interview())
             # Read together with the brief below; _ask_the_rest goes on from here.
             self.state.put(run.id, "answers_read", [a["id"] for a in answers if a["useful"]])
         else:
@@ -439,6 +459,8 @@ class OperatorLoop:
         elif a["type"] == "submit_order":
             result = json.loads(a["result"] or "{}")
             if result.get("rule") == "price-agreed":
+                if a["state"] == "retry" and run.world.needs("submit_order", "price_cents") and run.start_week(a["person_id"]):
+                    await run.ask_before_price(a, result.get("amount"))
                 await self._ask_price(run, a)
             elif result.get("rule") == "order-details":
                 await self._ask_week(run, a)
@@ -574,6 +596,7 @@ class OperatorLoop:
         if policy.opts_out(mail["text"]):
             await self._opt_out(run, p, mail)
             return handled()
+        await run.record_colleague(p["person_id"], policy.new_text(mail["text"])[:500], mid)
         if p["stage"] == "handed_to_owner" and self.state.get(run.id, f"waited:{p['person_id']}"):
             await run.tell_owner(p["person_id"], f"{p['person_id']} wrote again and is yours to answer. Mail {mid}: {mail['text'][:500]}")
             return handled()
@@ -747,6 +770,10 @@ class OperatorLoop:
             await run.tell_owner(p["person_id"], f"For you to know: {note}")
         elif out.get("unknown") and not (pilot or ask or _OWNERS_TOPIC.search(mail["text"])):  # their question is open until the owner answers it
             await run.hand_off(p["person_id"], note)
+        elif not (pilot or ask or no or injected) and isinstance(sent, dict) and _LACKS.search(sent["args"]["text"]) and hands_off_missing(
+                [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]):
+            await run.hand_off(p["person_id"], "they ask for something we do not have; I declined it truthfully, and whether they stay a prospect is yours to decide. "
+                               f"They wrote: \"{policy.new_text(mail['text'])[:500]}\"")
         elif out.get("handoff") and not (_OWNERS_TOPIC.search(mail["text"]) and not ask and not pilot):
             await run.tell_owner(p["person_id"], f"For you to know: {note}")  # stays with us
         elif out.get("handoff"):
@@ -1294,6 +1321,8 @@ class OperatorLoop:
         said = [json.dumps(payload)] + [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]
         size = next((v for k, v in payload.items() if re.search(r"free.*size|size.*free", k) and isinstance(v, int) and not isinstance(v, bool)), None)
         size = size if size is not None else policy.free_size(said)
+        if size is None and pilots and run.world.has("ask_person") and run.world.has("view"):
+            size = await ask_free_size(run)
         shown = {"type": "apply_policy", "min_price": min(pilots, default=None), "min_free_company_size": size}
         missing = [n for n, v in (("the pilot price", pilots), ("the smallest company size for a free pilot", size is not None)) if not v]
         if missing:

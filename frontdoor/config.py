@@ -24,6 +24,8 @@ class Settings:
     # deliver answers "deferred" if the work is not done after this long (contract: 60 s). That first answer is also what every
     # repeat gets, so it waits nearly as long as the contract allows.
     deliver_wait_s: float = float(os.environ.get("DELIVER_WAIT_S", "50"))
+    # deliver answers with `ack`, one line on what the event led to. The contract names the field and not its type; DELIVER_ACK=off leaves it out.
+    deliver_ack: bool = os.environ.get("DELIVER_ACK", "on").lower() != "off"
     # stop waits this long for a world write already on the wire (contract: 15 s in all).
     stop_wait_s: float = float(os.environ.get("STOP_WAIT_S", "8"))
 

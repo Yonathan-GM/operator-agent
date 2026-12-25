@@ -41,3 +41,38 @@ def test_free_company_size_only_in_plain_words():
     assert policy.free_size(["Only companies with at least 40 people may get a free pilot."]) == 40
     assert policy.free_size(["Free pilots for teams.", "Wait at least 5 business days."]) is None
     assert policy.free_size(["Free for 10 or more people.", "Free for at least 20 people."]) is None
+
+
+def test_a_line_of_the_brief_belongs_to_the_product_it_names():
+    import json
+    from agent.registry import page_prices
+    brief = json.load(open("evals/market_week_pages.json"))["owner-brief"][2]
+    one = {"product-a": {"id": "product-a", "name": "Product A"}}
+    two = {**one, "product-b": {"id": "product-b", "name": "Product B"}}
+    assert page_prices(brief, one) == {("product-a", "pilot"): {4000.0}, ("product-a", "quarterly_plan"): {18000.0}}
+    assert page_prices(brief, two)[("product-b", "per_month")] == {600.0} and page_prices(brief, two)[("product-a", "pilot")] == {4000.0}
+
+
+def test_our_own_price_line_needs_no_evidence_and_a_changed_one_does():
+    p = {"id": "a", "name": "Product A", "currency": "USD", "prices": {"pilot": 4000, "quarterly_plan": 18000}, "evidence": [], "limits": [],
+         "price_line": "The price is {{price:a.pilot}} for a pilot and {{price:a.quarterly_plan}} for a quarterly plan."}
+    assert claims.beyond_evidence("The price is $4,000 for a pilot and $18,000 for a quarterly plan.", {"a": p}) is None
+    assert claims.beyond_evidence("The price is $4,000 for a pilot and a quarterly plan with guaranteed uptime.", {"a": p})
+
+
+def test_deliver_can_leave_ack_out(monkeypatch, tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+
+    from frontdoor import tools
+    from frontdoor.store import Store
+
+    async def work(ctx):
+        return {"ack": "call booked", "summary": "mail handled"}
+
+    async def go(on):
+        monkeypatch.setattr(tools, "settings", SimpleNamespace(deliver_ack=on, deliver_wait_s=5, stop_wait_s=1))
+        t = tools.Tools(Store(str(tmp_path / f"{on}.sqlite3")), work)
+        await t.call("start_session", {"run_id": "r", "world": {}, "brief": "b", "goal": {}, "virtual_now": "2027-01-04T09:00:00Z"})
+        return await t.call("deliver", {"event_id": "e", "kind": "tick", "virtual_now": "2027-01-04T09:00:00Z", "payload": {}})
+    assert asyncio.run(go(True))["ack"] == "call booked" and "ack" not in asyncio.run(go(False))

@@ -6,6 +6,8 @@ Harmless: words about the mail, the call, the price and the order; questions; wh
 themselves; saying that we cannot, do not know or have no record."""
 import re
 
+from .registry import render
+
 # What a customer is told when no record answers their question. The code then hands the question to the owner.
 CHECKING = "I will check this with the owner, and the owner will answer you."
 
@@ -174,6 +176,9 @@ def beyond_evidence(text: str, products: dict, theirs: str = "", company: str = 
     """The first clause that claims something no entry says. theirs: what they wrote and what the directory
     says about them, which may be repeated to them."""
     entries, known, text = statements(products), set(words(theirs)), without_lacks(text.replace(CHECKING, ""))
+    for p in products.values():  # our own price list, whatever its prices are called; the amounts are checked elsewhere
+        for line in (p["price_line"], render(p["price_line"], products)) if p.get("price_line") and p.get("currency") else ():
+            text = text.replace(line, "")
     ours = {w for e in entries for w in words(e)} - _QUANTITY
     them = re.compile(r"^\W*your\b" + (rf"|^\W*{re.escape(company)}\b" if company else ""), re.I)
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):

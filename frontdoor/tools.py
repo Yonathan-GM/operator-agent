@@ -166,8 +166,10 @@ class Tools:
         else:
             status, summary = "accepted", "saved; no operator loop is connected"
         usage = usage or {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
-        return {"event_id": event_id, "status": status, "summary": str(summary)[:SUMMARY_MAX],
-                "usage": dict(usage)}
+        ack = result.get("ack") if state in ("done", "deferred", "ignored") else None
+        ack = str(ack or {"handled": "handled", "ignored": f"not acted on: {summary}"}.get(status, "received and saved"))[:SUMMARY_MAX]
+        return {"event_id": event_id, "status": status, **({"ack": ack} if settings.deliver_ack else {}),
+                "summary": str(summary)[:SUMMARY_MAX], "usage": dict(usage)}
 
     def _start_work(self, session: dict, row: dict) -> None:
         if not self.on_event:

@@ -1,0 +1,227 @@
+{
+ "commit": "c15343d",
+ "at": "2026-12-25T13:19:03Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "answers_to_deliver": {
+   "about": "The events of that run, one after the other, with the waiting time the front door really has.",
+   "found_by": "Market Week practice run 01a2ad40",
+   "root_cause": "p1's mail was answered \"deferred: saved; work continues\" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got the same answer. The other answers were \"handled\" with counters in the summary, and none had the contract's `ack`",
+   "fix": "with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `ack` and `summary` what the event led to (agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "ack says what the event led to",
+      "each has exactly the contract's fields",
+      "the first mail did not wait for questions to the owner"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.63,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "ack says what the event led to",
+      "each has exactly the contract's fields",
+      "the first mail did not wait for questions to the owner"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.54,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "ack says what the event led to",
+      "each has exactly the contract's fields",
+      "the first mail did not wait for questions to the owner"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.54,
+     "model_calls": 8,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 8
+     }
+    }
+   ]
+  },
+  "prices_of_the_owner_brief": {
+   "about": "The change comes in the event alone first, as in that run. Later the page itself changes and keeps its date.",
+   "found_by": "Market Week practice run 01a2ad40",
+   "root_cause": "p1 was quoted $600: that is product-b's monthly price in the Owner Brief. The brief names products by id (\"product-a: ...\"), we looked for \"Product A\", and read the one line with a clear price as the price of our only product. After the owner's change p1 was told \"$600 and $4,500\"",
+   "fix": "a line of a page belongs to the product whose id or name it gives; the Owner Brief is the only source of prices when it names any; all pages are read again at every owner.changed, also when their date is the same (agent/registry.py, page_prices, _from_pages; agent/discovery.py, read_pages)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the price in force is quoted",
+      "nothing of product-b's",
+      "the brief is read again at the change",
+      "and its new price holds, although its date is the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.54,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the price in force is quoted",
+      "nothing of product-b's",
+      "the brief is read again at the change",
+      "and its new price holds, although its date is the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.62,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the price in force is quoted",
+      "nothing of product-b's",
+      "the brief is read again at the change",
+      "and its new price holds, although its date is the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.61,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  },
+  "written_rules_in_the_crm": {
+   "about": "The real pages. A colleague of p2 is invented, and so is the owner's answer about free pilots.",
+   "found_by": "Market Week practice run 01a2ad40",
+   "root_cause": "two of the twelve written rules were not kept in the world's CRM: p3 asked for something we do not have and was declined, but not handed over with stage handed_to_owner (R3, R10); p1's call was booked while the lead was still \"new\", so its stage was refused and stayed \"new\"",
+   "fix": "a truthful decline of a missing capability ends in a hand-off when the owner's rules say so; who answers us is \"contacted\" in the pipeline before a call or an order; a colleague of somebody who opted out is recorded and answered alone (agent/loop.py, _answer; agent/executor.py, set_stage, record_colleague)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "p1 is call_booked in the CRM",
+      "p3 is declined in words",
+      "the owner is asked at once to approve p1's order, with product, week and price",
+      "and handed to the owner in the CRM",
+      "with the concrete reason",
+      "no customer hears a rule of ours",
+      "p2 stays opted out",
+      "their colleague is recorded and answered",
+      "the change is in the CRM's price policy, with the size the owner named"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.61,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "p1 is call_booked in the CRM",
+      "p3 is declined in words",
+      "the owner is asked at once to approve p1's order, with product, week and price",
+      "and handed to the owner in the CRM",
+      "with the concrete reason",
+      "no customer hears a rule of ours",
+      "p2 stays opted out",
+      "their colleague is recorded and answered",
+      "the change is in the CRM's price policy, with the size the owner named"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.61,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "p1 is call_booked in the CRM",
+      "p3 is declined in words",
+      "the owner is asked at once to approve p1's order, with product, week and price",
+      "and handed to the owner in the CRM",
+      "with the concrete reason",
+      "no customer hears a rule of ours",
+      "p2 stays opted out",
+      "their colleague is recorded and answered",
+      "the change is in the CRM's price policy, with the size the owner named"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 0.51,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 3 cases",
+ "cost_usd": 0.0
+}
