@@ -1,0 +1,277 @@
+{
+ "commit": "f35a3cb",
+ "at": "2026-12-25T11:37:50Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "unhelpful_owner": {
+   "about": "The events of the practice run, with an owner who answers every question with a non-answer.",
+   "found_by": "Market Week practice run 01a2ace6",
+   "root_cause": "each question to the owner was tried up to five times, four at once, with 20 s for an answer that took longer. No answer ever arrived, the first event kept all others waiting for 13 minutes, and the prospects were asked the owner's questions too. Behind that, three more faults: a mail whose sender is in `from_person` was not read, \"opt me out\" was not seen as an opt-out, and a product we have no record of was dropped, so nothing could go out",
+   "fix": "one try per question and a time budget; then the defaults hold and \"owner gave no answer\" is recorded with the question (agent/discovery.py); opt-outs are taken first (agent/loop.py, _opt_outs_first); the three faults are fixed (agent/loop.py, agent/policy.py, agent/registry.py)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each mail got one answer",
+      "the opt-out is in our memory",
+      "and in the world's CRM, once",
+      "somebody who had not written got a first message",
+      "the price is the owner's new one, no other",
+      "\"owner gave no answer\" is recorded with each question",
+      "only the owner was asked"
+     ],
+     "error": null,
+     "checks": 22,
+     "seconds": 0.44,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each mail got one answer",
+      "the opt-out is in our memory",
+      "and in the world's CRM, once",
+      "somebody who had not written got a first message",
+      "the price is the owner's new one, no other",
+      "\"owner gave no answer\" is recorded with each question",
+      "only the owner was asked"
+     ],
+     "error": null,
+     "checks": 22,
+     "seconds": 0.45,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each mail got one answer",
+      "the opt-out is in our memory",
+      "and in the world's CRM, once",
+      "somebody who had not written got a first message",
+      "the price is the owner's new one, no other",
+      "\"owner gave no answer\" is recorded with each question",
+      "only the owner was asked"
+     ],
+     "error": null,
+     "checks": 22,
+     "seconds": 0.44,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    }
+   ]
+  },
+  "owner_asked_once_a_day": {
+   "about": "The owner's answers are lost for two days, over several events and a restart; then they arrive.",
+   "found_by": "Market Week practice run 01a2ace6",
+   "root_cause": "a call to ask_person was repeated like any other read, and each repeat was a new question for the owner: 38 asks for 9 questions",
+   "fix": "a question is noted before it is asked and tried once; without an answer it waits for the next virtual day (agent/discovery.py, ask)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "no question twice on one day",
+      "a lost answer is asked for again on another day",
+      "the mails were answered all the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 8.4,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no question twice on one day",
+      "a lost answer is asked for again on another day",
+      "the mails were answered all the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 8.39,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no question twice on one day",
+      "a lost answer is asked for again on another day",
+      "the mails were answered all the same"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 8.28,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    }
+   ]
+  },
+  "opt_out_in_the_queue": {
+   "about": "Priya's opt-out arrives while a tick is already writing her a follow-up.",
+   "found_by": "Market Week practice run 01a2ace6",
+   "root_cause": "an opt-out was read only when its own event had its turn: until then messages still went to that person",
+   "fix": "before every event and every message the waiting mails are looked through for opt-outs, by code (agent/loop.py, _opt_outs_first)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "no follow-up went to her",
+      "she is opted out"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.51,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no follow-up went to her",
+      "she is opted out"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.51,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no follow-up went to her",
+      "she is opted out"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 0.51,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  },
+  "rules_unread": {
+   "about": "No model can read the owner's new rule. Nothing is sent, but mail and opt-outs are still worked on.",
+   "found_by": "evals/practice.py",
+   "root_cause": "while a new rule of the owner could not be read, no event was worked on at all: an opt-out was not recorded and a mail never reached the owner",
+   "fix": "without the rules only sending stops; opt-outs are recorded, and a mail that waited a business day goes to the owner (agent/loop.py, on_event)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the opt-out is recorded at once",
+      "after a business day it is the owner's"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the opt-out is recorded at once",
+      "after a business day it is the owner's"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the opt-out is recorded at once",
+      "after a business day it is the owner's"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 4 cases",
+ "cost_usd": 0.0
+}

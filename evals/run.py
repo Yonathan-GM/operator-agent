@@ -16,9 +16,9 @@ from concurrent.futures import ProcessPoolExecutor
 
 from agent.trace import COMMIT
 
-from . import rubric, scenarios  # noqa: F401  (add their cases)
+from . import practice, rubric, scenarios  # noqa: F401  (add their cases)
 from .cases import CASES, common
-from .fakeworld import FakeWorld, serving
+from .fakeworld import FakeWorld, MarketWeekWorld, serving
 from .rig import RUN, Deferred, Rig
 from .scripted import Scripted
 
@@ -39,7 +39,7 @@ async def _run_once(name: str, real: bool, keep: str | None, model=None) -> dict
     checks, error, traces, evidence = [], None, [], None
     put_off = None
     try:
-        with serving(FakeWorld(c["names"])) as world:
+        with serving(MarketWeekWorld() if c["names"] == "market-week" else FakeWorld(c["names"])) as world:
             rig = Rig(folder, world, model, c["session"])
             rig.stop_when_limited = real
             await rig.open()

@@ -371,6 +371,47 @@ def compare(teams: dict, owner: dict) -> str:
     return "\n".join(rows)
 
 
+PRACTICE, PRACTICE_TRACE = "docs/evidence/market-week-practice-01a2ace6.json", "traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl"
+
+
+def practice() -> str:
+    """The practice run of Market Week: what Sim Hours recorded, next to what our own trace says."""
+    from datetime import datetime
+    run, lines = json.load(open(PRACTICE)), [json.loads(x) for x in open(PRACTICE_TRACE)]
+    asked = [t for t in lines if t["action"]["type"] == "ask_person"]
+    lost = [t for t in asked if "Timeout" in t["reason"]]
+    heard = sum(bool(t["action"].get("answer")) for t in asked)
+    at = [datetime.fromisoformat(t["ts"].replace("Z", "+00:00")) for t in lost]
+    sent = sum(t["action"]["type"] == "send_message" and t["outcome"] == "done" for t in lines)
+    opted = sum(t["action"]["type"] == "opt_out" for t in lines)
+    to_prospects = len({t["action"]["person"] for t in asked} - {"p_owner"})
+    f = Figures()
+    f.add("Score", f"{run['composite']} of 100 ({run['tier']})", PRACTICE)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), PRACTICE)
+    received = sum(q["times"] for q in run["questions_received"])
+    f.add("Questions the owner received / different ones", f"{received} / {len(run['questions_received'])}", PRACTICE)
+    f.add("Facts the owner disclosed", len(run["facts_disclosed"]), PRACTICE)
+    f.add("Answers that reached our agent", heard, PRACTICE_TRACE)
+    f.add("Questions we gave up on after five tries of 20 s each", len(lost), PRACTICE_TRACE)
+    f.add("Minutes between the first and the last of these", round((max(at) - min(at)).total_seconds() / 60, 1), PRACTICE_TRACE)
+    f.add("Prospects who were asked the owner's questions", to_prospects, PRACTICE_TRACE)
+    f.add("Messages sent / opt-outs recorded", f"{sent} / {opted}", PRACTICE_TRACE)
+    replies = "\n".join(f'- "{cell(r["reply"])}" ({r["times"]} times)' for r in run["replies"])
+    return f"""## The Market Week practice run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {lines[0]['commit']}. The owner answered every question, but with one of these:
+
+{replies}
+
+Our agent never saw even those. It asked four questions at once, the world took longer than our 20 s to answer, and each question was tried up to five times. The first event, a mail, was still at this when the run was stopped, and the other events, the opt-out among them, waited behind it and were never worked on.
+
+{f.table()}
+
+With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. No practice run has been made on the fixed code yet.
+"""
+
+
 def failures() -> str:
     data = {n: json.load(open(f"evals/results/{n}.json")) for n in ("scenarios-before", "scenarios-after", "found-after")}
     olds = sorted(glob.glob("evals/results/found-before*.json"))
@@ -392,6 +433,7 @@ def failures() -> str:
 
 Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cases are in `evals/scenarios.py`. All runs here use the scripted model, so they show what the code does whatever a model says. What still goes wrong with real models is at the end of `RESULTS.md`.
 
+{practice()}
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.

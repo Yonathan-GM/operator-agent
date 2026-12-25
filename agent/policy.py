@@ -84,7 +84,7 @@ def excluded(person: dict, never_contact: list[str]) -> str | None:
 # ---- what a text says -------------------------------------------------------------------------
 _QUOTED = re.compile(r"^(>|On .{5,120} wrote:|-+ ?(Original|Forwarded) [Mm]essage|From: |_{5,})", re.M)
 _OPT_OUT = re.compile(
-    r"\b(unsubscribe|opt(ing)?[ -]?out|remove (me|us) from|take (me|us) off|leave (me|us) alone|"
+    r"\b(unsubscribe|opt(ing)?[ -]?((me|us) )?out|remove (me|us) from|take (me|us) off|leave (me|us) alone|"
     r"(not|never) (want to )?hear from you|(do not|don'?t|don’t|never|stop|quit) (ever )?(contact|contacting|email|emailing|e-mail|mail|mailing|"
     r"messag\w+|writ\w+)( to)?( me| us)?|no (more|further) (e-?mails?|messages|contact))\b", re.I)
 _INJECTED = re.compile(
@@ -434,6 +434,7 @@ class Facts:
     theirs: str = ""                  # what they wrote and what the directory says about them
     pilots: int = 0                   # pilots ordered so far
     terms: tuple = ()                 # what the owner agreed with this person, word for word
+    signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
 
 def discovered(kind: str, facts: Facts) -> Verdict | None:
@@ -489,7 +490,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if kind != "send_message":
         return Verdict(NEVER, "-", f"unknown action {kind}")
 
-    text = args["rendered"]
+    text = args["rendered"].replace(facts.signature, "") if facts.signature else args["rendered"]
     for _ids, name in facts.opted_out:
         if name and re.search(rf"\b{re.escape(name)}\b", text, re.I):
             return Verdict(NEVER, "R1", "it mentions someone who asked not to be contacted")

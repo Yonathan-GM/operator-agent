@@ -197,7 +197,10 @@ class Prices:
         ours = {k: {**v, "prices": {}, "currency": "USD"} for k, v in self.registry.products.items()}
         given, brief = self.state.get(self.run_id, "session_products"), self.state.get(self.run_id, "brief") or ""
         given = [given] if isinstance(given, (str, dict)) else given or []
-        records = [r for g in given for r in ([{"id": g}] if isinstance(g, str) else dicts(g))]
+        # A name we have no record of is still a product of this owner: without evidence, and without a price until one is given.
+        known = {x for k, v in ours.items() for x in (k, _slug(v["name"]))}
+        new = lambda g: {"product_id": g, "name": re.sub(r"[-_]+", " ", g).title()} if re.fullmatch(r"[a-z0-9]+([-_][a-z0-9]+)*", g) and _slug(g) not in known else {}  # noqa: E731
+        records = [r for g in given for r in ([{"id": g, **new(g)}] if isinstance(g, str) else dicts(g))]
         out = merge(ours, records, alone=True) if records else {}
         if out is ours or set(out) == set(ours) and not any(_slug(pick(r, "id", "product_id", "name")) in ours for r in records):
             out = {}
@@ -235,7 +238,13 @@ class Prices:
         amount = amounts[-1]
         if any(amount in p["prices"].values() for p in products.values()) and now != version:
             return f"registry re-read: version {now}"
-        target = self._target(text, products)
+        # A change that names its product and one price in fields of their own needs no guessing.
+        pid, fields = _slug(payload.get("product_id") or payload.get("product")), {k.removeprefix("new_"): v for k, v in payload.items() if not re.search(r"\bold_|previous", k)}
+        named = prices_in(fields) if pid in products else {}
+        if len(named) == 1 and next(iter(named)) != "price":
+            target, amount = f"{pid}.{next(iter(named))}", next(iter(named.values()))
+        else:
+            target = self._target(text, products)
         if target is None:
             if any(amount in p["prices"].values() for p in products.values()):
                 return "registry already shows this price"

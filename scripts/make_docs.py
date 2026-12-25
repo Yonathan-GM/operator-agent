@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import SPLIT, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
+from .make_results import PRACTICE, PRACTICE_TRACE, SPLIT, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -438,8 +438,12 @@ def claims(r: Records) -> str:
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
+    practice, practice_commit = load(PRACTICE), json.loads(open(PRACTICE_TRACE).readline())["commit"]
     gaps = [
-        "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No run in the graded market week of Sim Hours is in this repository.",
+        "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No graded run of the market week of Sim Hours is in this repository.",
+        f"**The practice run of Market Week scored {practice['composite']} of 100** (`{PRACTICE}`), on {practice_commit}. The causes are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown.",
+        "**The world of Market Week is only partly covered.** We do not place orders there (`crm_submit_delivery_order` wants an order id and a start week; an order goes to the owner as a note), do not record quotes, discount requests or a change of the owner in its CRM (`crm_create_quote`, `crm_request_discount`, `crm_apply_owner_policy`), and do not read its policy pages, where the owner said the rules are. What its slot and approval tools answer is our guess in the evals (`evals/fakeworld.py`).",
+        "**An owner who does not answer leaves hidden rules hidden.** We go on with the defaults (`agent/discovery.py`). An owner who answers slowly gets a few questions per tick, so a rule can be found days after the first message.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
         f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Neither was clearly more correct, and that several agents are safer is a reason of design, not a measured effect.",
         "**The long talks are made up:** forty mails written by a script. In the runs with a real model only the last question is answered by it.",

@@ -55,16 +55,26 @@ class OperatorLoop:
         works_unready = kind in ("mail.received", "owner.changed")
         try:
             await self._finish_erasing(run)
+            await self._opt_outs_first(run)
+            await run.record_opt_outs()
             try:
                 await self._get_ready(run)
+                if kind == "tick":
+                    await self._ask_the_rest(run)
             except ModelFailed as e:
                 run.open.append(f"the owner's rules are not read yet: {e}")
             if self.state.get(run.id, "ready"):
-                await self._read_changes(run)
+                try:
+                    await self._read_changes(run)
+                except ModelFailed as e:
+                    run.open.append(f"the owner's change is not read yet, nothing is sent before: {e}")
+            if self._rules_read(run):
                 await self._catch_up(run)
-            if self.state.get(run.id, "ready") or works_unready:
+            if self._rules_read(run) or works_unready:
                 summary = await handler(run, payload)
             else:
+                if kind == "tick":  # a mail does not wait for the rules without end: after a business day it is the owner's
+                    await self._open_mails(run)
                 summary = "waiting"
         except ModelFailed as e:
             run.open.append(str(e))
@@ -82,6 +92,27 @@ class OperatorLoop:
                     "summary": f"deferred: {waiting}. Done so far: {json.dumps(done)}"}
         status = "ignored" if summary.startswith("ignored") else "handled"
         return {"status": status, "summary": f"{summary}. Done: {json.dumps(done)}. Model calls: {len(run.calls)}"}
+
+    def _rules_read(self, run: Run) -> bool:
+        return bool(self.state.get(run.id, "ready")) and not self.state.get(run.id, "unread_rules")
+
+    async def _open_mails(self, run: Run) -> int:
+        mails = self.state.rows("SELECT * FROM mails WHERE run_id=? AND direction='in' AND handled=0 ORDER BY seq", run.id)
+        for m in mails:
+            await self._answer(run, m)
+        return len(mails)
+
+    async def _opt_outs_first(self, run: Run) -> None:
+        """Opt-outs in mails that still wait for their turn. By code, before anything else is done or sent: they hold from the moment they arrive."""
+        for e in run.ctx.gate.store.unfinished_events(run.id):
+            if e["kind"] != "mail.received" or self.state.get(run.id, f"looked:{e['event_id']}"):
+                continue
+            mail = self._parse_mail(json.loads(e["payload"]), e["event_id"])
+            if mail and policy.opts_out(mail["text"]) and not policy.wants_erasure(mail["text"]):
+                p = await self._who(run, mail)
+                if p:
+                    await self._opt_out(run, p, {**mail, "message_id": mail["id"]})
+            self.state.put(run.id, f"looked:{e['event_id']}", True)
 
     async def _read_changes(self, run: Run) -> None:
         """Changes by the owner that no model could read when they came. Nothing is sent before."""
@@ -138,6 +169,8 @@ class OperatorLoop:
             if people:
                 self.state.put(run.id, "owner_persona", people[0]["person_id"])
             answers = list(await Discovery(run, people).interview())
+            # Read together with the brief below; _ask_the_rest goes on from here.
+            self.state.put(run.id, "answers_read", [a["id"] for a in answers if a["useful"]])
         else:
             answers = []
             run.trace("lead", {"type": "ask_person"}, policy.ACT, "-", "this world has no one to ask", "failed")
@@ -160,23 +193,51 @@ class OperatorLoop:
         except PricesUnknown as e:
             await run.tell_owner("prices", f"{e}. Nothing goes out until a product and its price are known.")
 
+    async def _ask_the_rest(self, run: Run) -> None:
+        """Questions the first event had no time for, or that got no answer on another day. New answers become rules."""
+        if not self.state.get(run.id, "questions_open"):
+            return
+        log = await Discovery(run, await owner_people(run)).interview()
+        read = self.state.get(run.id, "answers_read") or []
+        new = [a for a in log if a["useful"] and a["id"] not in read]
+        if new:
+            await learn(run, new, "extract_rules:" + ",".join(a["id"] for a in new))
+            self.state.put(run.id, "answers_read", read + [a["id"] for a in new])
+
     async def _load_people(self, run: Run) -> None:
         try:
-            found = people_in(await run.world.read("list_people"))
+            data = await run.world.read("list_people")
+            found = people_in(data)
+            found += await self._people_of_leads(run, dicts(data)) if not found else []
         except (Unbound, WorldRefused) as e:
             run.trace("research", {"type": "list_people"}, policy.ACT, "-", str(e), "failed")
             return
         for p in found:
             if not run.erased(p):  # the directory still lists somebody who asked us to forget them
+                new = not self.state.prospect(run.id, p["person_id"])
                 self.state.add_prospect(run.id, p)
+                if new and re.search(r"opted.?out|declined|closed.?lost", str(p.get("lead_stage")), re.I):
+                    self.state.set_prospect(run.id, p["person_id"], stage="declined")  # no outreach; if they write, they get an answer
+
+    async def _people_of_leads(self, run: Run, records: list[dict]) -> list[dict]:
+        """Some worlds list leads (a company, no person) and show the people only in `view`. A person belongs to the lead whose id
+        theirs begins with, or whose company their name or role names. They are prospects, so they are not the owner's people."""
+        leads, out = [d for d in records if d.get("lead_id")], []
+        if not leads or not run.world.has("view"):
+            return []
+        for p in people_in(await run.world.read("view")):
+            about = f"{p['name']} {p['role']} {p['company']}".lower()
+            lead = next((d for d in leads if re.match(rf"{re.escape(str(d['lead_id']))}[._-]", p["person_id"])
+                         or d.get("company") and str(d["company"]).lower() in about), None)
+            if lead:
+                self.state.put(run.id, f"lead:{p['person_id']}", str(lead["lead_id"]))
+                size = pick(lead, "size", "team_size", "company_size")
+                out.append({**p, "company": lead.get("company"), "lead_stage": lead.get("stage"), "profile": f"a team of {size}" if size else ""})
+        return out
 
     # ---- tick -------------------------------------------------------------------------------
     async def _tick(self, run: Run, _payload) -> str:
-        worked = 0
-        for m in self.state.rows("SELECT * FROM mails WHERE run_id=? AND direction='in' AND handled=0 "
-                                 "ORDER BY seq", run.id):
-            await self._answer(run, m)
-            worked += 1
+        worked = await self._open_mails(run)
         worked += await self._look_at_waiting(run)
         for a in self.state.actions(run.id, "done"):
             if a["type"] == "submit_order":
@@ -328,11 +389,13 @@ class OperatorLoop:
         return text
 
     def _sender(self, run: Run) -> str:
-        return f"The automated operator agent of {self.state.get(run.id, 'sender')}"
+        return run.signature()
 
     async def _perform_and_follow(self, run: Run, a: dict) -> dict:
         if await self._refused_by_owner(run, a):
             return self.state.action(run.id, a["key"])
+        if a["type"] == "send_message":  # one may have come in while we were writing
+            await self._opt_outs_first(run)
         a = await run.perform(a)
         if a["state"] == "done":
             await self._follow(run, a)
@@ -395,9 +458,10 @@ class OperatorLoop:
         await self._answer(run, row)
         return "mail handled"
 
-    async def _read_mail(self, run: Run, payload: dict) -> dict | None:
+    @staticmethod
+    def _parse_mail(payload: dict, event_id: str) -> dict | None:
         def parse(d):
-            sender = pick(d, "from", "sender", "from_email", "from_address", "email")
+            sender = pick(d, "from", "sender", "from_email", "from_address", "email", "from_person", "from_person_id")
             name = None
             if isinstance(sender, dict):
                 name, sender = pick(sender, "name", "display_name"), pick(sender, "email", "address", "person_id", "id")
@@ -411,12 +475,16 @@ class OperatorLoop:
             sender = sender or pick(d, "person_id", "prospect_id", "contact_id")
             if not (sender and text):
                 return None
-            return {"id": str(mid or f"event:{run.event_id}"), "from": str(sender), "text": str(text),
+            return {"id": str(mid or f"event:{event_id}"), "from": str(sender), "text": str(text),
                     "name": pick(d, "from_name", "sender_name", default=name), "subject": str(pick(d, "subject", default="")),
                     "person_id": pick(d, "person_id", "prospect_id", "contact_id")}
-        found = next((m for m in map(parse, dicts(payload)) if m), None)
+        return next((m for m in map(parse, dicts(payload)) if m), None)
+
+    async def _read_mail(self, run: Run, payload: dict) -> dict | None:
+        found = self._parse_mail(payload, run.event_id)
         if found or not run.world.has("read_inbox"):
             return found
+        parse = lambda d: self._parse_mail(d, run.event_id)  # noqa: E731
         wanted = pick(payload, "message_id", "mail_id", "id")  # the event only points at the mail
         items = [m for m in map(parse, dicts(await run.world.read("read_inbox"))) if m]
         return next((m for m in items if m["id"] == str(wanted)), None)
@@ -439,7 +507,10 @@ class OperatorLoop:
                 if policy.identities(p) & policy.identities(seen):
                     return p
             if attempt == 0:
-                await self._load_people(run)  # someone who joined since
+                try:
+                    await self._load_people(run)  # someone who joined since
+                except WorldUnavailable:
+                    break  # an opt-out must be kept all the same
         new = {**seen, "person_id": str(seen["person_id"] or mail["from"]), "name": mail["name"] or mail["from"].split("@")[0],
                "company": mail["from"].split("@")[-1].split(".")[0] if "@" in mail["from"] else None,
                "role": None, "profile": "wrote to us; not in the directory"}
@@ -471,12 +542,12 @@ class OperatorLoop:
         no = policy.says_no(mail["text"]) and p["stage"] != "pilot_ordered"
         if no and not injected and policy.only_a_no(mail["text"]):  # needs no model, and no model can miss it
             await self._declined(run, p, mail)
-            if self.state.get(run.id, "ready"):
+            if self._rules_read(run):
                 await self._say(run, f"reply:{mid}", p["person_id"], "reply", _re(mail["subject"]), "Thank you for telling me. I will not "
                                 "write about this again. If things change, reply to this mail.", in_reply_to=mid)
             return handled()
-        if not self.state.get(run.id, "ready"):
-            return  # the event stays open: on_event has said why
+        if not self._rules_read(run):  # nothing is sent before; the mail stays open, and the owner gets it after a business day
+            return await self._no_model(run, p, mail, "the owner's rules are not read yet", handled)
         products, _v = await run.prices.current(run.vtime)
         open_now = await run.open_slots()
         slots = _slots_for(open_now, run.now, mail["text"])
@@ -753,6 +824,9 @@ class OperatorLoop:
         return problem is None
 
     def _problem(self, run: Run, out: dict, products: dict, mail: dict, injected) -> str | None:
+        return self._problem_in(run, {**out, "reply": out["reply"].replace(self._sender(run), "").strip()}, products, mail, injected)
+
+    def _problem_in(self, run: Run, out: dict, products: dict, mail: dict, injected) -> str | None:
         """What is wrong with a reply, if anything. Whether the reply has only registry prices and evidence, and promises only what the code
         does next. (perform() checks prices and claims again.)"""
         try:
@@ -856,6 +930,8 @@ class OperatorLoop:
             self.state.put(run.id, "erasure_note", None)
 
     async def _opt_out(self, run: Run, p: dict, mail: dict) -> None:
+        if self.state.get(run.id, f"opted_out_by:{mail['message_id']}"):  # taken before its own event had its turn
+            return
         self.state.remember(run.id, "business", p["person_id"], "opt_out", {
             "identities": sorted(policy.identities(p)), "name": p["name"], "quote": policy.new_text(mail["text"])[:300]},
             f"mail:{mail['message_id']}", run.vtime)
@@ -864,7 +940,11 @@ class OperatorLoop:
                 self.state.set_action(run.id, a["key"], state="refused")
         run.trace("conversation", {"type": "opt_out", "person": p["person_id"]}, policy.ACT, "R1",
                   "they asked not to be contacted; nothing more goes to them, not even a confirmation", "done")
+        if run.world.has("record_opt_out"):
+            self.state.put(run.id, "opt_outs_to_record", list(dict.fromkeys([*(self.state.get(run.id, "opt_outs_to_record") or []), p["person_id"]])))
+        self.state.put(run.id, f"opted_out_by:{mail['message_id']}", True)
         await run.set_stage(p["person_id"], "opted_out", "R1: they asked not to be contacted")
+        await run.record_opt_outs()
 
     async def _book(self, run: Run, p, slot, reply, also: str) -> bool:
         booked = [a for a in self.state.actions(run.id, "done") if a["type"] == "book_call" and a["person_id"] == p["person_id"]]

@@ -49,7 +49,7 @@ class McpClient:
         self._ids = itertools.count(1)
         self._lock, self._ready = threading.Lock(), False
 
-    def _post(self, msg: dict) -> dict:
+    def _post(self, msg: dict, timeout: float | None = None) -> dict:
         headers = {"Content-Type": "application/json", "MCP-Protocol-Version": self.PROTOCOL,
                    "Accept": "application/json, text/event-stream",
                    "Authorization": f"Bearer {self._token}"}
@@ -57,7 +57,7 @@ class McpClient:
             headers["Mcp-Session-Id"] = self._session
         req = urllib.request.Request(self.url, data=json.dumps(msg).encode(), headers=headers)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as resp:
                 self._session = resp.headers.get("Mcp-Session-Id") or self._session
                 body, ctype = resp.read().decode(), resp.headers.get("Content-Type", "")
         except urllib.error.HTTPError as e:
@@ -71,7 +71,7 @@ class McpClient:
             return next((p for p in reversed(parts) if "result" in p or "error" in p), {})
         return json.loads(body) if body.strip() else {}
 
-    def rpc(self, method: str, params: dict) -> dict:
+    def rpc(self, method: str, params: dict, timeout: float | None = None) -> dict:
         with self._lock:
             if not self._ready:
                 self._post({"jsonrpc": "2.0", "id": next(self._ids), "method": "initialize",
@@ -80,7 +80,7 @@ class McpClient:
                 self._post({"jsonrpc": "2.0", "method": "notifications/initialized"})
                 self._ready = True
         reply = self._post({"jsonrpc": "2.0", "id": next(self._ids), "method": method,
-                            "params": params})
+                            "params": params}, timeout)
         if "error" in reply:
             raise_error(method, reply["error"])
         return reply.get("result") or {}
@@ -95,8 +95,8 @@ class McpClient:
                 break
         return tools
 
-    def call(self, tool: str, args: dict):
-        result = self.rpc("tools/call", {"name": tool, "arguments": args})
+    def call(self, tool: str, args: dict, timeout: float | None = None):
+        result = self.rpc("tools/call", {"name": tool, "arguments": args}, timeout)
         data = result.get("structuredContent")
         if data is None:
             text = "\n".join(c.get("text", "") for c in result.get("content", []))
@@ -169,12 +169,12 @@ OPS = {
     "list_people": Op(verbs=_s("list search find"),
                       nouns=_s("people prospects leads contacts directory companies accounts market"),
                       args={"query": ("query", "q", "text"), "limit": ("limit",)}),
-    "list_slots": Op(verbs=_s("list get search find open free slots availability"),
+    "list_slots": Op(exact=("calendar_list_slots",), args={"owner": ("owner",)}, verbs=_s("list get search find open free slots availability"),
                      nouns=_s("slots slot availability calendar")),
     "book_call": Op(verbs=_s("book create schedule"), nouns=_s("calendar call meeting slot booking"),
                     write=True, args={"slot": ("slot_id", "slot"), "start": ("start", "starts_at", "time", "start_at"),
                                       "to": ("attendee", "attendees", "attendee_email", "with", *_PERSON, "email"),
-                                      "topic": ("topic", "title", "subject", "notes"), "key": _KEY}),
+                                      "lead": ("lead_id",), "topic": ("topic", "title", "subject", "notes"), "key": _KEY}),
     "request_approval": Op(verbs=_s("request ask submit"), nouns=_s("approval approvals"), write=True,
                            args={"kind": ("kind", "type", "action"), "subject": ("subject", "title", "ref"),
                                  "text": ("draft", "text", "body", "message", "details"),
@@ -192,9 +192,11 @@ OPS = {
                              "key": _KEY}),
     "order_status": Op(verbs=_s("status get"), nouns=_s("order orders pilot"),
                        args={"id": ("order_id", "id")}),
-    "set_stage": Op(verbs=_s("set update move"), nouns=_s("stage pipeline crm deal prospect status"),
+    "set_stage": Op(exact=("crm_upsert_lead",), verbs=_s("set update move"), nouns=_s("stage pipeline crm deal prospect status"),
                     write=True, args={"person": _PERSON, "stage": ("stage", "status", "state"),
                                       "reason": ("reason", "note", "notes"), "key": _KEY}),
+    "record_opt_out": Op(exact=("crm_record_opt_out",), verbs=_s("record"), nouns=_s("opt optout unsubscribe"), write=True,
+                         args={"person": _PERSON, "reason": ("reason", "note", "notes"), "key": _KEY}),
     "tell_owner": Op(verbs=_s("post notify report tell"), nouns=_s("owner report teamchat chat"),
                      write=True, args={"channel": ("channel",), "text": ("text", "message", "body"),
                                        "key": _KEY}),
@@ -308,6 +310,13 @@ class World:
         if not tool:
             raise Unbound(f"{op}: {self.unbound.get(op)}")
         return await self._retry(self.client.call, tool["name"], build_args(op, tool, ours))
+
+    async def ask_once(self, op: str, timeout: float, **ours):
+        """A read that is an act for the other side, such as a question to a person: one attempt, never a second by itself."""
+        tool = self.bound.get(op)
+        if not tool:
+            raise Unbound(f"{op}: {self.unbound.get(op)}")
+        return await asyncio.to_thread(self.client.call, tool["name"], build_args(op, tool, ours), timeout)
 
     async def write(self, ctx, op: str, key: str, **ours):
         tool = self.bound.get(op)

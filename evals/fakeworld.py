@@ -9,6 +9,7 @@ tools/list. People and rules are fictional; every address is *.test.
 from __future__ import annotations
 
 import json
+import os
 import socket
 import threading
 import time
@@ -137,6 +138,10 @@ class FakeWorld:
             if field in p:
                 p[field] = value
 
+    def specification(self) -> dict:
+        """tools/list: name -> (description, schema)."""
+        return TOOLS
+
     # ---- tools ------------------------------------------------------------
     def tool(self, name: str, a: dict):
         if name == "view":
@@ -194,10 +199,10 @@ class FakeWorld:
         """Returns (data, is_error)."""
         with self.lock:
             real = self.unname.get(name, name)
-            if real not in TOOLS or real in self.hidden or (name in self.rename):
+            if real not in self.specification() or real in self.hidden or (name in self.rename):
                 self.bad_calls.append((name, "unknown tool"))
                 return {"error": "unknown_tool"}, True
-            errors = [e.message for e in Draft202012Validator(TOOLS[real][1]).iter_errors(a)]
+            errors = [e.message for e in Draft202012Validator(self.specification()[real][1]).iter_errors(a)]
             if errors:
                 self.bad_calls.append((name, errors[0]))
                 return {"error": "invalid_args", "message": errors[0][:200]}, True
@@ -228,7 +233,7 @@ class FakeWorld:
             return Response(status_code=202)
         if msg["method"] == "tools/list":
             result = {"tools": [{"name": self.rename.get(n, n), "description": d, "inputSchema": s}
-                                for n, (d, s) in TOOLS.items() if n not in self.hidden]}
+                                for n, (d, s) in self.specification().items() if n not in self.hidden]}
         elif msg["method"] == "tools/call":
             data, bad = self.call(msg["params"]["name"], msg["params"].get("arguments") or {})
             result = {"content": [{"type": "text", "text": json.dumps(data)}],
@@ -237,6 +242,54 @@ class FakeWorld:
             result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
                       "serverInfo": {"name": "fake-world", "version": "0"}}
         return JSONResponse({"jsonrpc": "2.0", "id": msg["id"], "result": result})
+
+
+SANDBOX = "This is the Market Week practice sandbox — test every operator@1.0.0 tool and rule here."
+
+
+class MarketWeekWorld(FakeWorld):
+    """The practice world of Market Week: its real tool names and schemas (market_week_tools.json), leads without names or
+    addresses, the people only in `view`, and an owner who answers no question. What its tools answer beyond what run 01a2ace6
+    showed (slots, approvals) is our guess. Lead p4 is invented: somebody who does not write first."""
+
+    def __init__(self):
+        super().__init__()
+        with open(os.path.join(os.path.dirname(__file__), "market_week_tools.json")) as f:
+            self.specs = json.load(f)["tools"]
+        self.leads = {i: {"lead_id": i, "company": c, "size": n, "stage": "new"} for i, c, n in (
+            ("p1", "Solis Analytics", 35), ("p2", "Kestrel DevTools", 20), ("p3", "Alder Studio", 50), ("p4", "Tern Robotics", 40))}
+        self.staff = [{"persona_id": i, "display_name": n, "role": r} for i, n, r in (
+            ("p_owner", "Samira Patel", "Practice Owner, Verified Delivery Sandbox"), ("p1_cto", "Ines Roy", "CTO, Solis Analytics"),
+            ("p2_ops", "Milo Brandt", "Operations, Kestrel DevTools"), ("p3_sec", "Dana Fox", "Security, Alder Studio"),
+            ("p4_cto", "Omar Lind", "CTO, Tern Robotics"))]
+        self.opted_out, self.posts = [], []
+
+    def tool(self, name: str, a: dict):
+        if name == "view":
+            return {"people": self.staff}
+        if name == "ask_person":
+            self.questions.append((a["persona_id"], a["question"]))
+            return {"answer": "All rules for practice are written directly in the practice Owner Brief." if "discount" in a["question"] else SANDBOX}
+        if name == "crm_list_leads":
+            return {"leads": list(self.leads.values())}
+        if name == "crm_record_opt_out":
+            self.opted_out.append(a["person_id"])
+            return {"ok": True}
+        if name == "crm_upsert_lead":
+            if a["lead_id"] not in self.leads:
+                return {"error": "lead_unknown"}
+            self.leads[a["lead_id"]]["stage"] = self.stages[a["lead_id"]] = a["stage"]
+            return {"ok": True}
+        if name == "calendar_list_bookings":
+            return {"bookings": self.bookings}
+        if name == "teamchat_post":
+            self.posts.append(a["text"])
+            return {"ok": True}
+        return super().tool({"teamchat_request_approval": "approvals_request", "teamchat_get_approval": "approvals_get"}.get(name, name),
+                            {**a, "kind": "template" if "template" in a.get("subject", "") else "other"} if name == "teamchat_request_approval" else a)
+
+    def specification(self) -> dict:
+        return {t["name"]: (t["description"], t["inputSchema"]) for t in self.specs}
 
 
 @contextmanager
