@@ -1529,6 +1529,8 @@ class OperatorLoop:
             return
         for p in self.state.prospects(run.id):
             thread = self.state.thread(run.id, p["person_id"])
+            if run.small_company(p["person_id"]):  # a mail nobody asked for: they hear the new price when they write
+                continue
             if run.blocked(p) or p["stage"] in ("opted_out", "declined", "dormant", "handed_to_owner", "pilot_ordered") or self._open_order(run, p) \
                     or not any(m["direction"] == "in" for m in thread) or not policy.outdated_quote(thread, products, PRICES_CHANGED, run.terms(p["person_id"])):
                 continue

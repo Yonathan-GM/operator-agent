@@ -53,6 +53,12 @@ def test_an_order_that_names_the_price(quote, yes):
     assert policy.names_the_price(quote, 4000.0) is yes
 
 
+@pytest.mark.parametrize("text, order", [("Our 8-person team is ready to order the Product A pilot starting in week-2 of next month.", True), ("Elena is ready to submit our Product A pilot order for week-2.", True),
+                                         ("Is your team ready to order a pilot?", False), ("If we are ready to order a pilot we will write.", False)])
+def test_who_is_ready_to_order(text, order):
+    assert bool(policy.orders(text)) is order
+
+
 @pytest.mark.parametrize("address, fits", [("nora.vey@haldenfreight.example", True), ("nora.vey@other.example", False), ("info@haldenfreight.example", False), (None, False)])
 def test_whose_address(address, fits):
     assert policy.address_fits(address, {"name": "Nora Vey \u00b7 CTO, Halden Freight", "company": "Halden Freight"}) is fits

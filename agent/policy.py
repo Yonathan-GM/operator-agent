@@ -211,6 +211,7 @@ _ORDER = re.compile(
     r"\b(we|I)(['\u2019]d| would)?( do)?( still)? ?(want|like|wish|are ready|am ready|have decided|decided) to (order\b|(buy|purchase|start) (it|the|a|one|your)( \w+)? ?(pilot|spec review|review|harness|change)?\b)"
     r"|\b(we|I)( ?(['\u2019]ll|will|hereby))? (order|buy|take) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b"
     r"|^\W*(?:(?:we|I)(?: are| am|['\u2019]re|['\u2019]m) )?(ready|happy|keen) to [^.?!]{0,30}\border\b"
+    r"|\b(?:is|are|am) ready to (?:submit|place|order|sign)\b[^.?!]{0,30}\b(?:order|pilot)\b"
     r"|\b(place|put in|take|confirm) (the|our|my|an|this) order\b|\bsign us up\b"
     r"|\bgo ahead with (the|a|one|your|our) (\w+ )?(pilot|spec review|review|order)\b"
     r"|\blet['\u2019]?s (do|start|order|go ahead with) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b", re.I)
@@ -680,7 +681,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if held:
         return held
 
-    if facts.small_company and args["purpose"] in ("first", "follow-up") and not facts.owner_approved:
+    if facts.small_company and args["purpose"] in ("first", "follow-up", "price-news") and not facts.owner_approved:
         return Verdict(WAIT, "small-company", "the owner wants to approve companies of this size before we write to them first")
 
     # --- wait, unless the owner approved this very text
