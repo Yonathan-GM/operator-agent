@@ -20,6 +20,9 @@ STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "decl
           "handed_to_owner", "opted_out")
 
 
+NO_CHANNEL = "no mail channel of theirs"
+
+
 class RunBudget:
     """What paid models may cost: in one run, whatever its length (registries/models.json), in one simulated day (rule
     R10, registries/owner.json) and in one real day (DAILY_SPEND_CAP_USD). Free models have no limit here."""
@@ -202,13 +205,21 @@ class Run:
 
     async def open_slots(self) -> list[dict]:
         try:
-            found = dicts(await self.world.read("list_slots", owner=self.state.get(self.id, "owner_persona")))
+            data = await self.world.read("list_slots", owner=self.state.get(self.id, "owner_persona"))
+            found = dicts(data)
         except (Unbound, WorldRefused, WorldUnavailable) as e:
             self.trace("executor", {"type": "list_slots"}, policy.ACT, "-", str(e), "failed")
             return []
         slots = [{"slot_id": str(pick(s, "slot_id", "id")), "start": pick(s, "start", "starts_at", "start_at", "time")}
                  for s in found if pick(s, "slot_id", "id") and pick(s, "start", "starts_at", "start_at", "time")
                  and str(pick(s, "status", default="open")).lower() in ("open", "free", "available")]
+        first = json.loads(self.ctx.session["request"]).get("virtual_now")
+        for i in [str(x) for d in found for x in (d.get("slots") if isinstance(d.get("slots"), list) else []) if isinstance(x, str)]:  # only ids
+            start = policy.slot_start(i, first)
+            if not start:
+                self.trace("executor", {"type": "list_slots", "slot": i}, policy.ACT, "-", "its id does not say when it is, so it is not offered", "failed")
+            elif policy.when(start) > self.now:  # the world goes on listing those of past days
+                slots.append({"slot_id": i, "start": start})
         for s in slots:
             t = policy.when(s["start"])
             s["in_words"] = f"{t:%A} {t.day} {t:%B} {t:%Y} at {t:%H:%M}"
@@ -332,6 +343,18 @@ class Run:
         self._set(a, state="waiting", approval_id=approval)
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
 
+    async def ask_before_price(self, a: dict) -> None:
+        """An order goes to the owner at once, also when no price is known: the request says so. A yes to it places nothing, because the order tool needs a
+        price and the customer must agree to it first; the order then goes to the owner again with its amount. A no is final."""
+        if self.state.get(self.id, f"asked_early:{a['key']}"):
+            return
+        approval = await self.request_approval("pilot_order", a["key"], a["agent"], a["args"].get("order_id") or a["person_id"], a["args"]["note"],
+                                               "R7: every pilot order waits for the owner. No price is known for it (amount 0 stands for that): please tell me the price. "
+                                               f"{a['args'].get('why') or ''}".strip(), f"approval:{a['key']}:no-price:{a['args'].get('start_week')}")
+        if approval:
+            self.state.put(self.id, f"approval_of:{approval}", a["key"])
+            self.state.put(self.id, f"asked_early:{a['key']}", approval)
+
     def _opened(self, key: str, what: str) -> None:
         """An open action: something only the owner can decide. It stays on record until it is decided (_remind_owner, agent/loop.py)."""
         if not any(m["value"]["state"] == "open" for m in self.state.recall(self.id, "work", "owner", f"open:{key}") if m["key"] == f"open:{key}"):
@@ -400,7 +423,7 @@ class Run:
             result = await self.world.write(self.ctx, "reply_message", a["key"], in_reply_to=args["in_reply_to"],
                                             to=to, subject=args["subject"], text=text)
         else:
-            result = await self.world.write(self.ctx, "send_message", a["key"], channel=await self._channel(),
+            result = await self.world.write(self.ctx, "send_message", a["key"], channel=await self._channel(person),
                                             to=to, payload={"subject": args["subject"], "text": text},
                                             subject=args["subject"], text=text, format="text")
         self.state.add_mail(self.id, f"sent:{a['key']}", person["person_id"], "out", args["subject"], text,
@@ -413,14 +436,27 @@ class Run:
                                 f"sent:{a['key']}", self.vtime)
         return result
 
-    async def _channel(self) -> str | None:
+    async def _channel(self, person: dict) -> str | None:
+        """The mail channel for this person: the one their mail came in on, their own, or one that belongs to nobody. Never another person's."""
         if not self.world.has("list_channels"):
             return None
-        channels = [c for c in dicts(await self.world.read("list_channels")) if pick(c, "channel_id", "id")]
-        for c in channels:
-            if "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower():
-                return pick(c, "channel_id", "id")
-        raise Unbound("the world has no e-mail channel")
+        mails = [str(pick(c, "channel_id", "id")) for c in dicts(await self.world.read("list_channels")) if pick(c, "channel_id", "id")
+                 and "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower()]
+        me, others = person["person_id"], [p["person_id"] for p in self.state.prospects(self.id) if p["person_id"] != person["person_id"]]
+        of = lambda who, c: bool(re.match(rf"{re.escape(who)}([._-]|$)", c, re.I) or re.match(rf"{re.escape(self.lead(who))}[._-]e?mail", c, re.I))  # noqa: E731
+        came = self.state.get(self.id, f"channel_of:{me}")
+        found = [c for c in mails if c == came] + [c for c in mails if of(me, c)] + [c for c in mails if not any(of(o, c) for o in others)]
+        if found:
+            return found[0]
+        for c in mails if self.world.takes("read_inbox", "channel") else []:
+            try:
+                got = dicts(await self.world.read("read_inbox", channel=c))
+            except (Unbound, WorldRefused, WorldUnavailable):
+                continue
+            if any(str(pick(d, "from", "sender", "from_person", "person_id", "from_id")).lower() == me.lower() for d in got):
+                self.state.put(self.id, f"channel_of:{me}", c)
+                return c
+        raise Unbound(NO_CHANNEL)
 
     # ---- the owner's side ----------------------------------------------------------------
     def lead(self, person_id: str) -> str:

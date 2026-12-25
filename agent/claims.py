@@ -6,6 +6,9 @@ Harmless: words about the mail, the call, the price and the order; questions; wh
 themselves; saying that we cannot, do not know or have no record."""
 import re
 
+# What a customer is told when no record answers their question. The code then hands the question to the owner.
+CHECKING = "I will check this with the owner, and the owner will answer you."
+
 _STOP = set("""a an the this that these those there here it its he she they them their his her we our ours us i me my you your yours
 is are was were be been being am have has had do does did will would shall may might can could should to of in on at by for from
 with into onto about as and or but so if when while than then also too just please who whom which what where why how yet both
@@ -103,6 +106,7 @@ def statements(products: dict) -> list[str]:
     out = []
     for p in products.values():
         out += [e["claim"] for e in p.get("evidence", [])] + [x["text"] for x in p.get("limits", [])]
+        out += p.get("pages") or []  # what the owner's public policy pages say (agent/registry.py, page_facts)
         out += re.split(r"(?<=[.!?])\s+", p.get("pitch") or "") + [f"{p.get('name', '')} for {p.get('fits', '')}"]
     # "In that run" stands after another sentence of the list; alone it has to say which run.
     out += [re.sub(r"^In (that|the same graded) run", "In our last graded run", s) for s in out if re.match(r"In (that|the same graded) run", s)]
@@ -169,7 +173,7 @@ def _harmless(clause: str, question: bool, theirs: set[str], ours: set[str], abo
 def beyond_evidence(text: str, products: dict, theirs: str = "", company: str = "") -> str | None:
     """The first clause that claims something no entry says. theirs: what they wrote and what the directory
     says about them, which may be repeated to them."""
-    entries, known, text = statements(products), set(words(theirs)), without_lacks(text)
+    entries, known, text = statements(products), set(words(theirs)), without_lacks(text.replace(CHECKING, ""))
     ours = {w for e in entries for w in words(e)} - _QUANTITY
     them = re.compile(r"^\W*your\b" + (rf"|^\W*{re.escape(company)}\b" if company else ""), re.I)
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
@@ -188,7 +192,7 @@ def cited(evidence: list[str], products: dict) -> list[str]:
     ids, other = {}, {pid for pid in products} | {f"{pid}.{k}" for pid, p in products.items() for k in p.get("prices") or {}}
     for p in products.values():
         ids.update({" ".join(words(e["claim"])): e["id"] for e in p.get("evidence", [])})
-        other |= {" ".join(words(s)) for s in [p.get("pitch") or "", p.get("price_line") or "", *(x["text"] for x in p.get("limits", []))]}
+        other |= {" ".join(words(s)) for s in [p.get("pitch") or "", p.get("price_line") or "", *(x["text"] for x in p.get("limits", [])), *(p.get("pages") or [])]}
     named = [ids.get(" ".join(words(e)), e) for e in evidence]
     return list(dict.fromkeys(e for e in named if e not in other and " ".join(words(e)) not in other))
 
@@ -205,6 +209,9 @@ def answer_from(question: str, product: dict) -> tuple[str, list[str]]:
     id. A result of the graded run never stands without the limit of that run."""
     asked, limits = set(words(question)) - _QUANTITY, [x["text"] for x in product.get("limits", [])]
     entries = [(e["claim"], [e["id"]]) for e in product.get("evidence", [])] + [(x, []) for x in limits]
+    page = next(iter(closest(question, product.get("pages") or [])), "")
+    if (asked - _NEUTRAL) & set(words(page)):  # the owner's own page on it comes before the evidence of one run
+        return page, []
     scored = [(len(asked & set(words(text))), -i) for i, (text, _ids) in enumerate(entries)]
     if not scored or not max(scored)[0]:
         return "", []
@@ -214,6 +221,25 @@ def answer_from(question: str, product: dict) -> tuple[str, list[str]]:
         said = [text, limits[0]] if ids else [limits[0], text]
     said[0] = re.sub(r"^In (that|the same graded) run", "In our last graded run", said[0])
     return " ".join(said), ids
+
+
+_NON_ANSWER = re.compile(r"\b(?:we|i)(?:'m| am| are)?(?: \w+){0,2}? ?(?:do not|don't|cannot|can't|can not|not)(?: \w+){0,2}? (?:know|say|tell|answer|sure)\b|"
+                         r"^\W*the owner will (?:answer|reply|respond|get back)(?: to)?(?: you| this| it| your question)?(?: soon| shortly)?\W*$|"
+                         r"\b(?:have|has|is|there's) no (?:\w+ )?(?:records?|information|details?|data)\b", re.I)
+
+
+def non_answer(sentence: str) -> bool:
+    """"We do not know": it leaves the customer with nothing. That we have no reference customer is an answer."""
+    return bool(_NON_ANSWER.search(_plain(sentence))) and not _WE_LACK.search(_plain(sentence))
+
+
+def closest(question: str, facts: list[str], most: int = 2400) -> list[str]:
+    """The facts nearest to the question, as many as fit."""
+    asked, out = set(words(question)) - _QUANTITY - _NEUTRAL, []
+    for f in sorted(facts, key=lambda f: -len(asked & set(words(f)))):
+        if sum(map(len, out)) + len(f) <= most:
+            out.append(f)
+    return out
 
 
 _PARTS = re.compile(r"(?<=[.!?;])\s+|\n+")

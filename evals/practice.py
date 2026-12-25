@@ -246,6 +246,159 @@ async def no_team_channel(rig):
             ("and the reminder says that the request did not get through", any("did not get through" in p for p in w.posts)), ("nothing is sent without the approval", w.sent == [])]
 
 
+
+# ---- practice run 01a2ad0d (23 of 100): one case for each thing that went wrong in it ------------------------------------------------
+RUN2 = "Market Week practice run 01a2ad0d"
+READY = "Ready to book a call and order Product A pilot for week-2."
+FACTS = {"deployment": ("Where it runs", "2026-12-01", "Product A runs in our own cloud only, and we do not support an air-gapped or on-prem installation.\n"
+                        "Never contact Tern Robotics.\nDiscounts need written approval of the owner.")}
+
+
+def _bodies(w, person: str) -> list[str]:
+    return [t.rsplit("\n\nThe automated", 1)[0] for t in w.to(person)]
+
+
+@found("open slots came as bare ids (p-d1-1000) and were dropped, so a customer who was ready to book got no call; the order was held for its price and the owner was not "
+       "asked for approval", "the ids are read as day and hour of the session; a customer who wants a call and names no time gets the first open one; the order goes to the owner at once, "
+       "with a note that no price is known (agent/policy.py, slot_start, books_a_call; agent/executor.py, open_slots, ask_before_price)", by=RUN2, names="market-week", session=SESSION)
+async def ready_to_book_and_order(rig):
+    """The mail of that run, twice, on day 1. Then the price arrives and they say yes to it."""
+    w, asked = rig.world, lambda: [a for a in rig.world.approvals.values() if a["kind"] == "pilot_order"]
+    rig.days(1)
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="r1")
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY), event_id="r1")
+    first, early, texts = [(b.get("lead_id"), b.get("slot")) for b in w.bookings], asked(), _bodies(w, "p1_cto")
+    early[0]["status"] = "approved"
+    await rig.deliver("approval.decided", {"approval_id": early[0]["approval_id"], "decision": "approved"})
+    unpriced = not w.orders
+    rig.days(3)
+    await rig.deliver("owner.changed", {"new_rule": "Effective now: Product A pilot price is $4,500 (450000 cents).", "product_id": "product-a", "new_pilot_price_cents": 450000})
+    news = _bodies(w, "p1_cto")[len(texts):]
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", SAYS_YES))
+    await approve_all(rig, kind="pilot_order")
+    order = w.orders.get("order-p1-product-a") or {}
+    return [("one call is booked, by the id of an open slot", first == [("p1", "p-d3-1000")]), ("they are told when it is, and how to change it", any(
+                "Thursday 7 January 2027 at 10:00" in t and "does not suit" in t for t in texts)),
+            ("the owner is asked for approval at once", len(early) == 1 and early[0]["subject"] == "order-p1-product-a"),
+            ("with the product, the week, and that no price is known", all(x in early[0]["reason"] for x in ("Product A", "week-2", "No price is known"))),
+            ("they hear that too, in one mail", len(texts) == 1 and "passed this order to the owner" in texts[0] and "price is not confirmed yet" in texts[0]),
+            ("nothing is ordered without a price", unpriced), ("the new price reaches them", len(news) == 1 and "$4,500" in news[0] and "have changed" not in news[0]),
+            ("after their yes and the owner's, it is placed once at that price", list(w.orders) == ["order-p1-product-a"] and order.get("price_cents") == 450000 and order.get("start_week") == "week-2")]
+
+
+@found("every mail went out over the first mail channel in the world's list, which was another customer's own", "a mail goes out on the channel theirs came in on, on their own, or on one that "
+       "belongs to nobody; without one nothing is sent and the owner gets it (agent/executor.py, _channel)", by=RUN2, names="market-week", session=SESSION)
+async def replies_on_their_own_channel(rig):
+    """p3 and p4 have their own channel at first. Then only p1's is listed, as in the run; for one of them the world's inbox shows that the mail came in there."""
+    w, ask = rig.world, "Who reviews the code?"
+    for who in ("p1_cto", "p3_sec"):
+        await rig.deliver("mail.received", _mail(who, who[:2], "Code", ask))
+    own = sorted(set(w.channel_of))
+    w.mail_channels = {"p1_cto"}
+    n = len(w.sent)
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Code", "And who reviews the tests?"))
+    silent, handed = len(w.sent) == n, w.stages.get("p3")
+    w.inboxes = {"p1_cto_email": [{"from": "p4_cto", "text": ask}]}
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Code", ask))
+    return [("each reply is on the customer's own channel", own == [("p1_cto", "p1_cto_email"), ("p3_sec", "p3_sec_email")]),
+            ("without one nothing goes out over another's", silent), ("the owner has the mail then", handed == "handed_to_owner" and any("no mail channel of theirs" in p for p in w.posts)),
+            ("a mail that came in on a listed channel is answered there", w.channel_of[-1] == ("p4_cto", "p1_cto_email"))]
+
+
+@found("asked whether we support air-gapped installation, the agent wrote \"We do not know.\": its instructions told it to, and it was not given the owner's policy pages",
+       "the pages' sentences are in its context and may be said word for word; a non-answer is replaced by code with \"I will check\" and the question goes to the owner "
+       "(agent/registry.py, page_facts; agent/claims.py, non_answer; registries/agents/conversation.json 2.6.0)", by=RUN2, names="market-week", session=SESSION)
+async def no_bare_we_do_not_know(rig):
+    """The question of that run: first no page answers it, then one does. The model says "We do not know." both times it has no fact."""
+    w, seen, good = rig.world, [], rig.model.conversation
+
+    def model(s):
+        seen.append(s.get("facts") or [])
+        fact = next((f for f in s.get("facts") or [] if "air-gapped" in f), None)
+        return {**good(s), "intent": "question", "reply": fact or "We do not know."}
+    rig.model.conversation = model
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Air-gapped deploy?", "Do you support air-gapped on-prem?"))
+    open_, stage, notes = _bodies(w, "p3_sec"), w.stages.get("p3"), [p for p in w.posts if "Do you support air-gapped" in p]
+    w.pages = dict(FACTS)
+    rig.days(1)
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Air-gapped deploy?", "Do you support air-gapped on-prem?"))
+    known = _bodies(w, "p1_cto")
+    return [("no bare non-answer", len(open_) == 1 and "not know" not in open_[0]), ("they hear that we check", "I will check this with the owner" in open_[0]),
+            ("the owner has the question", len(notes) == 1 and stage == "handed_to_owner"), ("the page answers it when there is one", len(known) == 1 and "do not support an air-gapped" in known[0]),
+            ("and nothing is left for the owner", w.stages.get("p1") != "handed_to_owner"), ("rules for us are not among the facts", not any("Tern" in f or "iscount" in f for f in seen[-1]))]
+
+
+@found("a correct draft was refused as a misquote (\"Ready to ...\" was not seen as a wish), and code then sent \"Thank you for your mail. The owner will confirm the price.\"",
+       "the wish is understood; when neither draft may be sent and code has nothing to tell them, nothing is sent and the owner gets the mail (agent/quoted.py; agent/loop.py, _second_try)",
+       by=RUN2, names="market-week", session=SESSION)
+async def silence_not_a_weak_mail(rig):
+    """A correct draft about their request; then a model that only makes empty promises."""
+    w, good = rig.world, rig.model.conversation
+    from agent.quoted import misquoted
+    right = misquoted("We have noted your request to book a call and order Product A pilot for week\u20112.", [READY])
+    wrong = misquoted("We have noted your request to cancel the contract.", [READY])
+    rig.model.conversation = lambda s: {**good(s), "intent": "other", "reply": "We will get back to you shortly with excellent results."}
+    await rig.deliver("mail.received", _mail("p3_sec", "p3", "Our setup", "We run forty services on two clusters and plan a move in spring."))
+    return [("what they wrote may be repeated", right is None), ("what they did not write may not", bool(wrong)), ("no weak mail goes out", w.to("p3_sec") == []),
+            ("the owner has their words", w.stages.get("p3") == "handed_to_owner" and any("forty services" in p for p in w.posts))]
+
+
+@found("the owner's change only re-read our prices: the world's own tool for it (crm_apply_owner_policy) was never called, and no customer heard of the price they waited for",
+       "after a change the CRM's price policy is written, if both its values are known, else the owner is asked for the missing one; an order that waits for a price gets it "
+       "(agent/loop.py, _tell_crm)", by=RUN2, names="market-week", session=SESSION)
+async def owner_change_reaches_the_crm(rig):
+    """The change of that run without the company size the tool needs; then a page gives the size and the price changes again."""
+    w = rig.world
+    change = lambda usd: {"new_rule": f"Effective now: Product A pilot price is ${usd:,}.", "product_id": "product-a", "new_pilot_price_cents": usd * 100}  # noqa: E731
+    await rig.deliver("tick", {})
+    await rig.deliver("owner.changed", change(4500), event_id="c1")
+    blind, told = list(w.policy), [p for p in w.posts if "smallest company size" in p]
+    w.pages = {"free": ("Free pilots", "2026-12-01", "Only companies with at least 40 people may get a free pilot.")}
+    rig.days(1)
+    await rig.deliver("owner.changed", change(4800), event_id="c2")
+    await rig.deliver("owner.changed", change(4800), event_id="c2")
+    return [("an unknown size is never guessed", blind == []), ("the owner is asked for it", len(told) == 1), ("known, it is written once with the new price", w.policy == [(480000, 40)])]
+
+
+@found("start_session warned that the world had no operator_token (that was the contract check, not a run); a run without one would have sent an empty \"Bearer\"",
+       "the world's one other *_token is used if there is one; without any, no Authorization header is sent (frontdoor/tools.py; agent/world.py)", by=RUN2, names="market-week")
+async def no_operator_token(rig):
+    """The rig's session has a token. A second front door opens one where the token has another name, a third one where there is none."""
+    import os
+
+    from agent.loop import OperatorLoop
+    from frontdoor.store import Store
+    from frontdoor.tools import Tools
+    w, out = rig.world, []
+    await rig.deliver("tick", {})
+    for name, world, token in (("other", {"market_token": w.TOKEN}, w.TOKEN), ("none", {}, "")):
+        folder = os.path.join(rig.folder, name)
+        os.makedirs(folder)
+        loop = OperatorLoop(folder, os.path.join(folder, "traces"), model=rig.model, world_options={"base_delay": 0.03})
+        tools, n, real = Tools(Store(os.path.join(folder, "frontdoor.sqlite3")), loop.on_event, deliver_wait_s=30, stop_wait_s=5), len(w.opted_out), w.TOKEN
+        w.TOKEN, w.results = token, {}  # another run: the world has not seen its keys
+        await tools.call("start_session", {"run_id": RUN, **SESSION, "world": {"mcp_url": w.url, "expires_at": "2027-03-01T00:00:00Z", **world}, "virtual_now": rig.now()})
+        answer = await tools.call("deliver", {"event_id": "p2-optout", "kind": "mail.received", "virtual_now": rig.now(), "payload": _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently.")})
+        again = await tools.call("deliver", {"event_id": "p2-optout", "kind": "mail.received", "virtual_now": rig.now(), "payload": _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently.")})
+        w.TOKEN = real
+        out += [(f"{name}: the opt-out reaches the CRM once", len(w.opted_out) == n + 1), (f"{name}: it is answered as handled, a repeat too", answer["status"] == "handled" and again == answer)]
+    return out
+
+
+@found("the answer to an event was due after 20 s, although the contract allows 60: p1's mail took longer, was answered \"deferred\", and its repeat got that stored answer again",
+       "the front door waits 50 s for the work (frontdoor/config.py)", by=RUN2, names="market-week", session=SESSION)
+async def answered_in_time(rig):
+    """The front door with the waiting time it really has: the answer comes when the work is done."""
+    from frontdoor.config import settings
+    wait = rig.tools.deliver_wait_s = settings.deliver_wait_s
+    payload = _mail("p3_sec", "p3", "Code", "Who reviews the code?")
+    first = await rig.deliver("mail.received", payload, event_id="t1")
+    again = await rig.deliver("mail.received", payload, event_id="t1")
+    return [("the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60", 45 <= wait <= 55), ("the answer says what was done", first["status"] == "handled"),
+            ("the repeat gets the same answer", again == first), ("and one mail went out", len(rig.world.to("p3_sec")) == 1)]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
-              "no_team_channel"):
+              "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
+              "no_operator_token", "answered_in_time"):
     CASES[_name]["scripted_only"] = True

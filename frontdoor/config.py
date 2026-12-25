@@ -21,8 +21,9 @@ class Settings:
     name: str = os.environ.get("OPERATOR_NAME", "operator-agent")
     version: str = os.environ.get("OPERATOR_VERSION", "0.1.0")
     repo_url: str = os.environ.get("OPERATOR_REPO_URL", "")
-    # deliver answers "deferred" if the work is not done after this long (contract: 60 s).
-    deliver_wait_s: float = float(os.environ.get("DELIVER_WAIT_S", "20"))
+    # deliver answers "deferred" if the work is not done after this long (contract: 60 s). That first answer is also what every
+    # repeat gets, so it waits nearly as long as the contract allows.
+    deliver_wait_s: float = float(os.environ.get("DELIVER_WAIT_S", "50"))
     # stop waits this long for a world write already on the wire (contract: 15 s in all).
     stop_wait_s: float = float(os.environ.get("STOP_WAIT_S", "8"))
 

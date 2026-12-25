@@ -193,7 +193,21 @@ class Prices:
             version += 1
             self.state.run("INSERT INTO prices VALUES (?,?,?,?,?)", self.run_id, version,
                            json.dumps(products), source, vtime)
-        return products, version
+        facts = self.page_facts()  # not part of a version: the prices stay the same when a page changes
+        return {k: {**p, "pages": facts} for k, p in products.items()} if facts else products, version
+
+    def page_facts(self) -> list[str]:
+        """Sentences of the owner's public policy pages that may be told to a customer, word for word. Left out: rules for us, prices (they have
+        their own source), and any sentence that names a company or person."""
+        names = [re.escape(str(x)) for r in self.state.rows("SELECT name, company FROM prospects WHERE run_id=?", self.run_id) for x in (r["name"], r["company"]) if x]
+        names += [re.escape(m["value"]) for m in self.state.recall(self.run_id, "business", "never_contact")]
+        out = []
+        for page in self.state.recall(self.run_id, "business", "policy", "page:"):
+            for s in re.split(r"(?<=[.!?])\s+|\n+", page["value"]["text"]):
+                s = s.strip(" \t-*#|")
+                if 12 < len(s) <= 300 and s[-1] in ".!" and not _FOR_US.search(s) and not (names and re.search(rf"\b(?:{'|'.join(names)})\b", s, re.I)):
+                    out.append(s)
+        return list(dict.fromkeys(out))
 
     def _from_session(self) -> dict:
         """The products start_session named, in its products or its brief, with the prices it gave."""
@@ -293,6 +307,10 @@ class Prices:
         if not scored or (len(scored) > 1 and scored[0][0] == scored[1][0]):
             return None
         return scored[0][1]
+
+
+_FOR_US = re.compile(r"[$€£%]|\b(contact\w*|discount\w*|approv\w+|follow-?ups?|opt\w*[ -]?out|escalat\w+|dispute\w*|internal\w*|confidential|prospects?|leads?|customers? must|"
+                     r"agents?|operator|quote[sd]?|price[sd]?|promise|claims?|messages?|channel|never (?:say|mention|offer|tell)|do not (?:say|mention|offer|tell)|don't)\b", re.I)
 
 
 def _flat(o, prefix=""):

@@ -25,7 +25,7 @@ _OPEN = re.compile(r"\b(?:if|when|whenever|once|unless|whether|should|until|befo
 _OURS = re.compile(r"(?:,|;|\s+[–—-])?\s+(?:and |but |so |then |because )?(?=(?:we|i|we'll|i'll|i'm|the owner|our|here (?:is|are)|the price|open times|available)\b)|\s+and (?=(?:will|won't|shall)\b)", re.I)
 _ORDER = re.compile(r"\border|\bpilot|\bgo ahead\b", re.I)
 _YES = re.compile(r"\b(yes|agree|agreed|fine|accept|ok|okay|works for (?:me|us)|go ahead|approved?|confirm|deal|sounds good|happy with|order|book|sign)\b", re.I)
-_WISH = re.compile(r"\?|\b(we|i|our|us|my|me|here|please|can|could)\b", re.I)
+_WISH = re.compile(r"\?|\bready to\b|\b(we|i|our|us|my|me|here|please|can|could)\b", re.I)
 _TO_US = re.compile(r"\bplease\b[^,.;]*", re.I)  # "please talk to Tomasz" is what we should do, not what they want to do
 _AS_AGREED = re.compile(r"\b(?:as|like) (?:(?:we|you) )?(?:\w+ )?(?:agreed|discussed|requested)\b", re.I)
 _NOT = re.compile(r"\b(?:no|not|never|without|none|nothing|cannot|\w+n't)\b", re.I)

@@ -208,6 +208,7 @@ _MORE = re.compile(r"\?|\b(but|however|instead|order|send|tell|show|give|let (us
 _ORDER = re.compile(
     r"\b(we|I)(['\u2019]d| would)?( do)?( still)? ?(want|like|wish|are ready|am ready|have decided|decided) to (order\b|(buy|purchase|start) (it|the|a|one|your)( \w+)? ?(pilot|spec review|review|harness|change)?\b)"
     r"|\b(we|I)( ?(['\u2019]ll|will|hereby))? (order|buy|take) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b"
+    r"|^\W*(?:(?:we|I)(?: are| am|['\u2019]re|['\u2019]m) )?(ready|happy|keen) to [^.?!]{0,30}\border\b"
     r"|\b(place|put in|take|confirm) (the|our|my|an|this) order\b|\bsign us up\b"
     r"|\bgo ahead with (the|a|one|your|our) (\w+ )?(pilot|spec review|review|order)\b"
     r"|\blet['\u2019]?s (do|start|order|go ahead with) (the|a|one|your) (\w+ )?(pilot|spec review|review)\b", re.I)
@@ -389,6 +390,33 @@ def chosen_times(text: str) -> tuple[list[tuple], bool]:
 
 def asks_for_times(text: str) -> bool:
     return bool(_ASKS_TIMES.search(new_text(text)))
+
+
+_BOOKS = re.compile(r"\b(ready|happy|want|like|love|please|let['\u2019]?s|go ahead)\b[^.?!]{0,25}\b(book|schedule|set up|arrange)\b[^.?!]{0,15}\b(call|meeting)\b", re.I)
+
+
+def books_a_call(text: str) -> bool:
+    """Whether a customer plainly asks for a call to be booked and names no time: "Ready to book a call"."""
+    return any(_BOOKS.search(s) and not _UNSURE.search(s) and not times_named(s) and not _TIME.search(s) for s in _sentences(new_text(text)))
+
+
+def free_size(texts: list[str]) -> int | None:
+    """The smallest company that gets a free pilot, if a rule of the owner says it in plain words; else None."""
+    found = {int(m[1] or m[2]) for t in texts for s in _sentences(t) if re.search(r"\bfree\b", s, re.I) for m in re.finditer(
+        r"\b(?:at least|minimum(?: company size)?(?: of| is|:)?) (\d+)\b(?! ?(?:%|business|days|weeks))|\b(\d+) (?:\w+ )?or more\b", s, re.I)}
+    return found.pop() if len(found) == 1 else None
+
+
+_SLOT_ID = re.compile(r"(?:^|[-_])d(\d{1,3})-([01]\d|2[0-3])([0-5]\d)$")
+
+
+def slot_start(slot_id: str, start: str) -> str | None:
+    """When a slot known only by its id begins: "p-d3-1000" is day 3 at 10:00. Days count from the start of the session, as in the world's own events
+    (a tick of day 5 came five days after it, an owner's change with effective_day 4 four days after). None: the id has another form."""
+    m = _SLOT_ID.search(slot_id)
+    if not m or when(start).year == 1970:
+        return None
+    return (when(start) + timedelta(days=int(m[1]))).replace(hour=int(m[2]), minute=int(m[3]), second=0, microsecond=0).isoformat()
 
 
 def announces_times(text: str) -> bool:

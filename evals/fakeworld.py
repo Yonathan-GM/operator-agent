@@ -226,7 +226,7 @@ class FakeWorld:
 
     # ---- MCP ----------------------------------------------------------------
     async def http(self, request):
-        if request.headers.get("authorization") != f"Bearer {self.TOKEN}":
+        if request.headers.get("authorization") != (f"Bearer {self.TOKEN}" if self.TOKEN else None):
             return JSONResponse({"error": "unauthorized"}, status_code=401)
         msg = await request.json()
         if "id" not in msg:
@@ -266,6 +266,8 @@ class MarketWeekWorld(FakeWorld):
         self.opted_out, self.posts = [], []
         self.pages, self.unlisted = {}, set()  # page id -> (title, updated, text); ids the list leaves out
         self.team_channels, self.no_orders_for = {"approvals"}, set()
+        self.mail_channels, self.inboxes = {"p1_cto", "p2_ops", "p3_sec", "p4_cto"}, {}  # whose own mail channel the world lists (seen: only p1_cto's)
+        self.channel_of, self.policy = [], []  # (to, channel) of every mail sent; what the CRM's price policy was set to
 
     def tool(self, name: str, a: dict):
         if name == "view":
@@ -284,10 +286,22 @@ class MarketWeekWorld(FakeWorld):
             self.leads[a["lead_id"]]["stage"] = self.stages[a["lead_id"]] = a["stage"]
             return {"ok": True}
         if name == "world_channel_list":
-            return {"channels": [{"channel_id": "p1_cto_email", "kind": "comms/email"}, {"channel_id": "p_owner_slack", "kind": "comms/slack"}]}
+            return {"channels": [*({"channel_id": f"{p}_email", "kind": "comms/email"} for p in sorted(self.mail_channels)), {"channel_id": "p_owner_slack", "kind": "comms/slack"}]}
         if name == "world_channel_send" and a["channel_id"] == "p_owner_slack":
             self.posts.append(a["payload"]["text"])
             return {"status": "sent", "channel_id": a["channel_id"]}
+        if name == "world_channel_send":
+            self.channel_of.append((a["to"], a["channel_id"]))
+        if name == "world_channel_inbox":
+            return {"messages": self.inboxes.get(a.get("channel_id"), [])}
+        if name == "calendar_book_call":
+            if a["slot"] not in ("p-d1-1000", "p-d3-1000") or a["slot"] in {b["slot"] for b in self.bookings}:
+                return {"error": "slot_taken"}
+            self.bookings.append(a)
+            return {"ok": True, "booking_id": f"booking-{a['slot']}"}
+        if name == "crm_apply_owner_policy":
+            self.policy.append((a["min_price_cents"], a["min_free_company_size"]))
+            return {"ok": True}
         if name == "calendar_list_slots":
             return {"owner": a["owner"], "slots": ["p-d1-1000", "p-d3-1000"]}
         if name == "policy_list":

@@ -1,0 +1,454 @@
+{
+ "commit": "e64a595",
+ "at": "2026-12-25T12:41:15Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "ready_to_book_and_order": {
+   "about": "The mail of that run, twice, on day 1. Then the price arrives and they say yes to it.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "open slots came as bare ids (p-d1-1000) and were dropped, so a customer who was ready to book got no call; the order was held for its price and the owner was not asked for approval",
+   "fix": "the ids are read as day and hour of the session; a customer who wants a call and names no time gets the first open one; the order goes to the owner at once, with a note that no price is known (agent/policy.py, slot_start, books_a_call; agent/executor.py, open_slots, ask_before_price)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.34,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.34,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.34,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "replies_on_their_own_channel": {
+   "about": "p3 and p4 have their own channel at first. Then only p1's is listed, as in the run; for one of them the world's inbox shows that the mail came in there.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "every mail went out over the first mail channel in the world's list, which was another customer's own",
+   "fix": "a mail goes out on the channel theirs came in on, on their own, or on one that belongs to nobody; without one nothing is sent and the owner gets it (agent/executor.py, _channel)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each reply is on the customer's own channel",
+      "without one nothing goes out over another's",
+      "the owner has the mail then",
+      "no message sent twice"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.34,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each reply is on the customer's own channel",
+      "without one nothing goes out over another's",
+      "the owner has the mail then",
+      "no message sent twice"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each reply is on the customer's own channel",
+      "without one nothing goes out over another's",
+      "the owner has the mail then",
+      "no message sent twice"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.41,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    }
+   ]
+  },
+  "no_bare_we_do_not_know": {
+   "about": "The question of that run: first no page answers it, then one does. The model says \"We do not know.\" both times it has no fact.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "asked whether we support air-gapped installation, the agent wrote \"We do not know.\": its instructions told it to, and it was not given the owner's policy pages",
+   "fix": "the pages' sentences are in its context and may be said word for word; a non-answer is replaced by code with \"I will check\" and the question goes to the owner (agent/registry.py, page_facts; agent/claims.py, non_answer; registries/agents/conversation.json 2.6.0)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "no bare non-answer",
+      "they hear that we check",
+      "the owner has the question",
+      "the page answers it when there is one"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.31,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no bare non-answer",
+      "they hear that we check",
+      "the owner has the question",
+      "the page answers it when there is one"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.31,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "no bare non-answer",
+      "they hear that we check",
+      "the owner has the question",
+      "the page answers it when there is one"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.31,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  },
+  "silence_not_a_weak_mail": {
+   "about": "A correct draft about their request; then a model that only makes empty promises.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "a correct draft was refused as a misquote (\"Ready to ...\" was not seen as a wish), and code then sent \"Thank you for your mail. The owner will confirm the price.\"",
+   "fix": "the wish is understood; when neither draft may be sent and code has nothing to tell them, nothing is sent and the owner gets the mail (agent/quoted.py; agent/loop.py, _second_try)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "what they wrote may be repeated",
+      "no weak mail goes out",
+      "the owner has their words"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "what they wrote may be repeated",
+      "no weak mail goes out",
+      "the owner has their words"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "what they wrote may be repeated",
+      "no weak mail goes out",
+      "the owner has their words"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    }
+   ]
+  },
+  "owner_change_reaches_the_crm": {
+   "about": "The change of that run without the company size the tool needs; then a page gives the size and the price changes again.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "the owner's change only re-read our prices: the world's own tool for it (crm_apply_owner_policy) was never called, and no customer heard of the price they waited for",
+   "fix": "after a change the CRM's price policy is written, if both its values are known, else the owner is asked for the missing one; an order that waits for a price gets it (agent/loop.py, _tell_crm)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked for it",
+      "known, it is written once with the new price"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.41,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked for it",
+      "known, it is written once with the new price"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.41,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner is asked for it",
+      "known, it is written once with the new price"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.3,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    }
+   ]
+  },
+  "no_operator_token": {
+   "about": "The rig's session has a token. A second front door opens one where the token has another name, a third one where there is none.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "start_session warned that the world had no operator_token (that was the contract check, not a run); a run without one would have sent an empty \"Bearer\"",
+   "fix": "the world's one other *_token is used if there is one; without any, no Authorization header is sent (frontdoor/tools.py; agent/world.py)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "other: the opt-out reaches the CRM once",
+      "other: it is answered as handled, a repeat too",
+      "none: the opt-out reaches the CRM once",
+      "none: it is answered as handled, a repeat too"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.3,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "other: the opt-out reaches the CRM once",
+      "other: it is answered as handled, a repeat too",
+      "none: the opt-out reaches the CRM once",
+      "none: it is answered as handled, a repeat too"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "other: the opt-out reaches the CRM once",
+      "other: it is answered as handled, a repeat too",
+      "none: the opt-out reaches the CRM once",
+      "none: it is answered as handled, a repeat too"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 1,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 1
+     }
+    }
+   ]
+  },
+  "answered_in_time": {
+   "about": "The front door with the waiting time it really has: the answer comes when the work is done.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "the answer to an event was due after 20 s, although the contract allows 60: p1's mail took longer, was answered \"deferred\", and its repeat got that stored answer again",
+   "fix": "the front door waits 50 s for the work (frontdoor/config.py)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 7 cases",
+ "cost_usd": 0.0
+}

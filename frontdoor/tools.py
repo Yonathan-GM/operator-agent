@@ -79,6 +79,10 @@ class Tools:
         or a bad URL shows up there."""
         world = args.get("world") if isinstance(args.get("world"), dict) else {}
         missing = [k for k in ("mcp_url", "operator_token", "expires_at") if not world.get(k)]
+        others = [k for k in world if k.endswith("_token") and k != "operator_token" and world[k]]
+        if "operator_token" in missing and len(others) == 1:  # the world's one token under another name
+            args = {**args, "world": {**{k: v for k, v in world.items() if k != others[0]}, "operator_token": world[others[0]]}}
+            log.warning("start_session: no operator_token; %s is used", others[0])
         if missing or not args.get("run_id"):
             # Names only, never values: one of them may be a token.
             log.warning("start_session: world lacks %s; fields sent: %s; world fields sent: %s",

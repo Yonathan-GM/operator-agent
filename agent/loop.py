@@ -9,9 +9,11 @@ import logging
 import os
 import re
 
+from frontdoor.gate import WriteUncertain
+
 from . import claims, policy, quoted
 from .discovery import Discovery, learn, owner_people, read_pages
-from .executor import Run
+from .executor import NO_CHANNEL, Run
 from .model import Chain, ModelFailed
 from .research import judge
 from .registry import Prices, PricesUnknown, Registry, render, show
@@ -29,7 +31,9 @@ _WHO = re.compile(r"\b(automated|robot|bot|human|real person|who am I (talking|w
 PASSED_ON = "I've passed this to the owner for approval."
 TO_CONFIRM = "I will confirm with the owner what exactly it includes."
 WHICH_WEEK = "In which week should the pilot start? Please name one week."
-NO_CLAIM = "I have no record that answers this, so I cannot say."
+PRICE_OPEN = "The price is not confirmed yet. I will write to you when it is."
+_PRICE_LATER = re.compile(r"\bowner will confirm the price\b", re.I)
+NO_ANSWER = "I have no record that answers their question"
 _RULE_WORDS = re.compile(r"\b(never|not|no|must|only|stop|avoid|exclude|contact|at least|at most|days?|approv\w+|"
                          r"rule|limit|allow\w*|until|unless|require\w*|discounts?)\b", re.I)
 _OWNERS_TOPIC = re.compile(r"\b(legal|lawyer|contracts?|agreement|nda|dpa|gdpr|privacy|data protection|security|soc ?2|"
@@ -428,12 +432,18 @@ class OperatorLoop:
         a = await run.perform(a)
         if a["state"] == "done":
             await self._follow(run, a)
+        elif a["type"] == "send_message" and a["state"] == "refused" and NO_CHANNEL in str(json.loads(a["result"] or "{}").get("error")):
+            if not self.state.get(run.id, f"no_channel:{a['key']}"):  # nothing goes out over another person's channel
+                await run.hand_off(a["person_id"], f"I have {NO_CHANNEL}, so I sent nothing. The message was: \"{a['args'].get('rendered') or a['args']['text']}\"")
+                self.state.put(run.id, f"no_channel:{a['key']}", True)
         elif a["type"] == "submit_order":
             result = json.loads(a["result"] or "{}")
             if result.get("rule") == "price-agreed":
                 await self._ask_price(run, a)
             elif result.get("rule") == "order-details":
                 await self._ask_week(run, a)
+                if result.get("held") == "not known yet: price" and a["state"] == "retry":
+                    await run.ask_before_price(a)
             elif a["state"] == "refused" and result.get("error") and not self.state.get(run.id, f"order_note:{a['key']}"):
                 await run.hand_off(a["person_id"], f"the order tool did not take their order: {result['error']}. Please place it yourself: {a['args']['note']}", "pilot-delivery")
                 self.state.put(run.id, f"order_note:{a['key']}", True)
@@ -489,6 +499,8 @@ class OperatorLoop:
             return "a mail of somebody who asked to be forgotten: nothing kept, nothing sent"
         self.state.add_mail(run.id, mail["id"], person["person_id"], "in", mail["subject"], mail["text"], run.vtime)
         row = self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=?", run.id, mail["id"])
+        if mail.get("channel"):
+            self.state.put(run.id, f"channel_of:{person['person_id']}", mail["channel"])
         if not mine:
             self.state.put(run.id, f"mail_event:{mail['id']}", run.event_id)
         await self._answer(run, row)
@@ -513,7 +525,7 @@ class OperatorLoop:
                 return None
             return {"id": str(mid or f"event:{event_id}"), "from": str(sender), "text": str(text),
                     "name": pick(d, "from_name", "sender_name", default=name), "subject": str(pick(d, "subject", default="")),
-                    "person_id": pick(d, "person_id", "prospect_id", "contact_id")}
+                    "person_id": pick(d, "person_id", "prospect_id", "contact_id"), "channel": pick(d, "channel_id")}
         return next((m for m in map(parse, dicts(payload)) if m), None)
 
     async def _read_mail(self, run: Run, payload: dict) -> dict | None:
@@ -594,6 +606,7 @@ class OperatorLoop:
             "products": _products(products, own=_product(products, p)["id"]), "slots": slots[:4],
             # Only what the people here told us: our own rules are enforced by code.
             "rules": [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")],
+            "facts": claims.closest(policy.new_text(mail["text"]), _product(products, p).get("pages") or [])[::-1],  # the nearest last: a cut takes the first
             "commitments": binding or ["none yet"], "said": said,
             "person": {k: p[k] for k in ("name", "company", "role", "can_decide", "need", "stage")},
             "order": await run.order_shown(p["person_id"]),
@@ -647,22 +660,33 @@ class OperatorLoop:
         week = week and self._open_order(run, p) and run.world.takes("submit_order", "start_week")  # it moves an order of theirs on
         ask_week = (by_order or not pilot and self._open_order(run, p)) and run.world.needs("submit_order", "start_week") and not run.start_week(p["person_id"])
         slot, missed = self._chosen(run, p, mail, out, open_now, injected)
-        no_times = not slot and not open_now and not run.calls_booked(p["person_id"]) and (missed or policy.asks_for_times(mail["text"]))
+        wants_call = not injected and policy.books_a_call(mail["text"]) and not run.calls_booked(p["person_id"])
+        any_time = wants_call and not missed and bool(slot or slots)
+        if any_time:  # they want a call and named no time: the first open one, and they are told how to change it
+            slot = slot or slots[0]
+        no_times = not slot and not open_now and not run.calls_booked(p["person_id"]) and (missed or wants_call or policy.asks_for_times(mail["text"]))
         ask = None if injected else _verbatim(out.get("discount_ask"), mail["text"])
         # Where their order stands decides what may be said about it.
         placed = any(a["type"] == "submit_order" and a["person_id"] == p["person_id"] for a in self.state.actions(run.id, "done"))
         passed = not injected and self._goes_to_owner(run, p, products, product, mail, bool(pilot), bool(ended), bool(ask_price or waits), bool(number or week))
         # Nothing to answer, says the model with a reason, and code has nothing to tell them either.
         quiet = None if (slot or missed or no_times or pilot or ask or number or week or injected or again or waits or passed or moved or out.get("handoff")) else _no_reply_needed(out, mail)
+        out["mail"] = mail["text"]
         out = self._correct(run, out, products, product, placed, passed)
         # With the price when it is a yes to one: so two orders passed on are not told in the same words.
         add = [passed and PASSED_ON, notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
+        if by_order and policy.may_order(p) and run.order_needs(p["person_id"], product["prices"].get(product["pilot_price"])) == ("price",):
+            add.append(f"{PASSED_ON.replace('this', 'this order')} {PRICE_OPEN}")  # Run.ask_before_price
+        if any_time:
+            others = [s["in_words"] for s in slots if s is not slot][:2]
+            add.append("If this time does not suit you, tell me which time does." + (f" Also open: {'; '.join(others)}." if others else ""))
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
             add.append("Before the owner can confirm your order we need your purchase order number. Please send it in your reply.")
         if ask_week:
             add.append(WHICH_WEEK)
+        out["told"] = any(add)  # something of our own that is worth a mail, whatever the model wrote
         if not (quiet or missed or no_times or pilot or injected or no or out.get("handoff") or out.get("discount_ask") or number or self._open_order(run, p)) and p["stage"] not in (
                 "pilot_ordered", "handed_to_owner"):
             add.append(self._question(run, p, product, f"mail:{mid}"))
@@ -721,6 +745,8 @@ class OperatorLoop:
         note = f"{out.get('handoff')}. They wrote: \"{policy.new_text(mail['text'])[:500]}\""
         if booked and out.get("handoff"):
             await run.tell_owner(p["person_id"], f"For you to know: {note}")
+        elif out.get("unknown") and not (pilot or ask or _OWNERS_TOPIC.search(mail["text"])):  # their question is open until the owner answers it
+            await run.hand_off(p["person_id"], note)
         elif out.get("handoff") and not (_OWNERS_TOPIC.search(mail["text"]) and not ask and not pilot):
             await run.tell_owner(p["person_id"], f"For you to know: {note}")  # stays with us
         elif out.get("handoff"):
@@ -823,8 +849,8 @@ class OperatorLoop:
         return False
 
     def _correct(self, run: Run, out: dict, products: dict, product: dict, placed: bool, passed: bool) -> dict:
-        """The draft without sentences that may not be said: progress of an order that is not placed, and what a product includes if no record
-        says it. The true sentence takes their place; the trace keeps the old one."""
+        """The draft without sentences that may not be said: progress of an order that is not placed, what a product includes if no record
+        says it, and "we do not know", which becomes "I will check" and a hand-off. The true sentence takes their place; the trace keeps the old one."""
         kept, cut = [], []
         for part in re.split(r"((?<=[.!?])\s+|\n+)", out["reply"]):
             if not placed and policy.order_promise(part):
@@ -834,10 +860,15 @@ class OperatorLoop:
             elif claims.contents_unbacked(part, products):
                 cut.append(("R5", part, "no record says that the product includes this"))
                 part = claims.without_contents(part)
+            elif claims.non_answer(part) or _PRICE_LATER.search(part) and not re.search(r"\bcosts?\b|\bpric\w+", out.get("mail") or "", re.I) and not policy.orders(out.get("mail") or ""):
+                cut.append(("no-answer", part, "it leaves them without an answer: the owner gets the question"))
+                part = "" if claims.CHECKING in "".join(kept) or "?" not in policy.new_text(out.get("mail") or "?") else claims.CHECKING
             kept.append(part)
         for rule, part, why in cut:
             run.trace("conversation", {"type": "sentence", "text": part.strip()}, policy.NEVER, rule, why, "replaced")
         text = claims.once("".join(kept), product)
+        if claims.CHECKING in text:
+            out = {**out, "unknown": True, "handoff": out.get("handoff") or NO_ANSWER}
         return {**out, "reply": text or "Thank you for your mail.", "placed": placed, "passed": passed, "contents": any(r == "R5" for r, _p, _w in cut) or out.get("contents", False)}
 
     def _complete(self, mail: dict, out: dict, products: dict, product: dict, slots: list[dict]) -> tuple[str, list[str]]:
@@ -861,6 +892,8 @@ class OperatorLoop:
 
     def _sayable(self, run: Run, out: dict, products: dict, mail: dict, injected, slots=()) -> bool:
         problem = self._problem(run, out, products, mail, injected)
+        if not problem and out["reply"].strip() == "Thank you for your mail." and not out.get("told"):
+            problem = "it says nothing"
         if not problem and not slots and policy.announces_times(out["reply"]):
             problem = "it announces open times and none is open"
         if problem:
@@ -904,11 +937,12 @@ class OperatorLoop:
             "times, and say you will ask the owner only when you fill discount_ask, pilot_quote or handoff."}}, f"mail:{mid}:second",
             lambda o: None if o["reply"].strip() else "no reply")
         # The first answer decides what happens next, so only its promises may be made.
-        out = {**out, "evidence": claims.cited(out["evidence"], products), **{k: first.get(k) for k in ("discount_ask", "pilot_quote", "handoff")}}
+        out = {**out, "evidence": claims.cited(out["evidence"], products), **{k: first.get(k) for k in ("discount_ask", "pilot_quote", "handoff", "told", "mail")}}
         out = self._correct(run, out, products, product, first["placed"], first["passed"])
         if self._sayable(run, out, products, mail, injected, slots):
             text, evidence = self._complete(mail, out, products, product, slots)
             return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
+        first["unknown"] = first.get("unknown") or out.get("unknown")
         parts, evidence, question = ["Thank you for your mail."], [], policy.new_text(mail["text"])
         parts += [x for x in (claims.lacking(question, products), (claims.contents(product) or TO_CONFIRM) if claims.asks_for_contents(question) or first["contents"] else "") if x]
         if _WHO.search(policy.new_text(mail["text"])):
@@ -918,7 +952,7 @@ class OperatorLoop:
         elif first.get("handoff") and _OWNERS_TOPIC.search(mail["text"]):
             parts.append("The owner will answer this.")
         elif first.get("pilot_quote") or policy.orders(mail["text"]):
-            parts.append("The owner confirms every order.")
+            parts += [] if first["told"] else ["The owner confirms every order."]
         elif policy.purchase_order_in(mail["text"]):
             parts.append("I have added your purchase order number to the order. The owner confirms every order.")
         elif claims.asks_for_proof(policy.new_text(mail["text"])):
@@ -926,16 +960,29 @@ class OperatorLoop:
             parts.append(said)
         elif len(parts) == 1 and "?" in policy.new_text(mail["text"]) and not re.search(r"\btimes?\b|\bcost|\bprice", mail["text"], re.I):
             said, evidence = claims.answer_from(policy.new_text(mail["text"]), _product(products, p))
-            parts.append(said or NO_CLAIM)
+            parts.append(said or claims.CHECKING)
+            first["unknown"] = first.get("unknown") or not said
         calls, terms = run.calls_booked(p["person_id"]), run.terms(p["person_id"])
         if calls and re.search(r"\b(call|meeting|when)\b", policy.new_text(mail["text"]), re.I):
             parts.append(f"Your call is booked for {calls[-1]}.")
-        price = f"The owner has agreed to what you asked: \"{terms[-1]}\"." if terms else (
-            _product(products, p)["price_line"] or "The owner will confirm the price.")
-        if price not in (reply.get("add") or ""):
+        if len(parts) == 1 and not first["told"] and first.get("handoff"):
+            parts.append(claims.CHECKING)
+            first["unknown"] = True
+        # A thank-you, a price or a list of times is no answer, unless they asked for it or want to go on.
+        answers = len(parts) > 1 or first["told"] or policy.asks_for_times(question) or first["intent"] == "interested" or bool(
+            re.search(r"\bcosts?\b|\bpric\w+|\bcall\b", question, re.I))
+        price = f"The owner has agreed to what you asked: \"{terms[-1]}\"." if terms else _product(products, p)["price_line"] or (
+            "The owner will confirm the price." if re.search(r"\bcosts?\b|\bpric\w+", question, re.I) else "")
+        if price and price not in (reply.get("add") or ""):
             parts.append(price)
         if slots and not policy.orders(mail["text"]) and not policy.purchase_order_in(mail["text"]) and p["stage"] not in ("call_booked", "pilot_ordered"):
             parts.append("Open times for a call: " + "; ".join(s["in_words"] for s in slots[:3]) + ".")
+        if first["unknown"]:
+            first["handoff"] = first.get("handoff") or NO_ANSWER
+        if not answers:  # better no mail, and the owner has theirs
+            first.update(unknown=True, handoff=first.get("handoff") or f"I could not write a good answer ({first.get('problem')}), so I sent nothing")
+            run.trace("conversation", {"type": "no_weak_reply", "mail": mid}, policy.NEVER, "no-answer", first["handoff"], "refused")
+            return {"args": {"text": ""}}
         text = " ".join(parts) + "\n\n" + self._sender(run)
         return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
 
@@ -1153,7 +1200,9 @@ class OperatorLoop:
         asked = _price_asked(p, product)
         if self.state.get(run.id, asked):
             return
-        parts = [f"Hi {str(p['name'] or 'there').split()[0]},", f"Before your order goes to the owner: {PRICES_CHANGED}. {product['price_line']}",
+        ours = [m for m in self.state.thread(run.id, p["person_id"]) if m["direction"] == "out" and policy.money_in(m["text"])]
+        news = f"Before your order goes to the owner: {PRICES_CHANGED}." if ours or run.agreed_price(p["person_id"], product["id"]) is not None else "We have a price now."
+        parts = [f"Hi {str(p['name'] or 'there').split()[0]},", f"{news} {product['price_line']}",
                  "Do you want to order at this price? Your order goes to the owner when you reply with a yes."]
         if not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
             parts.append("We need your purchase order number too. Please send it in your reply.")
@@ -1226,6 +1275,7 @@ class OperatorLoop:
             await self._read_changes(run)
         except ModelFailed as e:
             run.open.append(f"the owner's change is not read yet, nothing is sent before: {e}")
+        await self._tell_crm(run, payload, understood)
         # Then the drafts: whatever was written on the old version is stopped.
         for a in self.state.actions(run.id, "waiting", "new", "retry"):
             if a["type"] in ("send_message", "submit_order"):
@@ -1233,6 +1283,30 @@ class OperatorLoop:
         if understood.startswith("prices held"):
             await run.tell_owner("prices", f"{understood}. No message with a price goes out until you say which price it is.")
         return understood
+
+    async def _tell_crm(self, run: Run, payload: dict, understood: str) -> None:
+        """Some worlds keep the owner's lowest pilot price and the smallest company that gets a free pilot in their CRM, to be updated after a change.
+        Both must be known: from the change, else from the owner's rules. Neither is guessed."""
+        if not run.world.has("apply_policy") or understood.startswith("prices held"):
+            return
+        products, _v = await run.prices.current(run.vtime)
+        pilots = [x["prices"][x["pilot_price"]] for x in products.values() if x["pilot_price"]]
+        said = [json.dumps(payload)] + [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]
+        size = next((v for k, v in payload.items() if re.search(r"free.*size|size.*free", k) and isinstance(v, int) and not isinstance(v, bool)), None)
+        size = size if size is not None else policy.free_size(said)
+        shown = {"type": "apply_policy", "min_price": min(pilots, default=None), "min_free_company_size": size}
+        missing = [n for n, v in (("the pilot price", pilots), ("the smallest company size for a free pilot", size is not None)) if not v]
+        if missing:
+            run.trace("lead", shown, policy.ACT, "-", f"not written to the CRM: not known: {', '.join(missing)}", "recorded")
+            return await run.tell_owner("crm-policy", f"Your change holds for everything I write. I did not enter it in the CRM's price policy, because I do not know {' and '.join(missing)}. "
+                                        "Please tell me.")
+        try:
+            await run.world.write(run.ctx, "apply_policy", f"policy:{run.event_id}"[:200], min_price_cents=round(min(pilots) * 100), min_size=size)
+            run.trace("lead", shown, policy.ACT, "R4", "the owner's change is in the CRM", "done")
+        except (Unbound, WorldRefused) as e:
+            run.trace("lead", shown, policy.ACT, "R4", str(e), "failed")
+        except (WorldUnavailable, WriteUncertain) as e:
+            run.open.append(f"the owner's change is not in the CRM yet: {e}")
 
     # ---- calls and orders ----------------------------------------------------------------------------
     async def _call_updated(self, run: Run, payload: dict) -> str:

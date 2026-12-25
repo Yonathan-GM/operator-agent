@@ -398,7 +398,7 @@ Run {run['run_id']}, on commit {lines[0]['commit']}. No event stalled and the op
 
 {f.table()}
 
-The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. They answer what we saw in the record; why grading calls the opt-out, the owner's change and the tick a wrong outcome is unknown. No practice run has been made on the fixed code yet.
+The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 """
 
 

@@ -51,8 +51,9 @@ class McpClient:
 
     def _post(self, msg: dict, timeout: float | None = None) -> dict:
         headers = {"Content-Type": "application/json", "MCP-Protocol-Version": self.PROTOCOL,
-                   "Accept": "application/json, text/event-stream",
-                   "Authorization": f"Bearer {self._token}"}
+                   "Accept": "application/json, text/event-stream"}
+        if self._token:  # without one the address alone may be the key; an empty Bearer would be refused
+            headers["Authorization"] = f"Bearer {self._token}"
         if self._session:
             headers["Mcp-Session-Id"] = self._session
         req = urllib.request.Request(self.url, data=json.dumps(msg).encode(), headers=headers)
@@ -156,7 +157,7 @@ OPS = {
                      args={"person": ("persona_id",), "question": ("question",)}),
     "list_channels": Op(exact=("world_channel_list",)),
     "read_inbox": Op(exact=("world_channel_inbox",), verbs=_s("list read search inbox"),
-                     nouns=_s("mail email inbox mailbox messages"), args={}),
+                     nouns=_s("mail email inbox mailbox messages"), args={"channel": ("channel_id",)}),
     "send_message": Op(exact=("world_channel_send",), verbs=_s("send"),
                        nouns=_s("mail email message"), write=True,
                        args={"channel": ("channel_id", "channel"), "to": _TO, "payload": ("payload",),
@@ -200,6 +201,8 @@ OPS = {
                                       "reason": ("reason", "note", "notes"), "key": _KEY}),
     "record_opt_out": Op(exact=("crm_record_opt_out",), verbs=_s("record"), nouns=_s("opt optout unsubscribe"), write=True,
                          args={"person": _PERSON, "reason": ("reason", "note", "notes"), "key": _KEY}),
+    "apply_policy": Op(exact=("crm_apply_owner_policy",), write=True,
+                       args={"min_price_cents": ("min_price_cents",), "min_size": ("min_free_company_size",), "key": _KEY}),
     "tell_owner": Op(verbs=_s("post notify report tell"), nouns=_s("owner report teamchat chat"),
                      write=True, args={"channel": ("channel",), "text": ("text", "message", "body"),
                                        "key": _KEY}),
