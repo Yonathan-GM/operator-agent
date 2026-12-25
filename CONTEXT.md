@@ -38,7 +38,7 @@ Budget 3000 tokens. Measured over 15 calls: middle 633, largest 1269. Calls in w
 
 ## conversation
 
-Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.6.0.
+Answers a prospect's mail truthfully and books calls. Record: `registries/agents/conversation.json`, version 2.7.0.
 
 Budget 3000 tokens. Measured over 74 calls: middle 1836, largest 2062. Calls in which something was cut to fit: 0. Sources not in the recipe: none.
 

@@ -226,8 +226,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 4298cdd, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 4298cdd, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit df8a958, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit df8a958, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -288,8 +288,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 4298cdd, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-20.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit df8a958, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -929,9 +929,31 @@ From the first event on. The owner rejects the template with a reason.
 | Before | commit 9f359f0: 0 of 3 runs pass. Failed: the first call to the team chat has the right channel, and so has every other; the owner's message is handled; the reason is kept as a rule with its source; the webhook alone made us look: the template is rejected |
 | After | 3 of 3 runs pass |
 
+### `ordinary_order_needs_no_approval` (found by `Yonathan, 25 Dec 2026`)
+
+nora names the price in her order; vera orders without it, is asked, and says yes; then the price changes and lena orders at the new one.
+
+| | |
+|---|---|
+| Root cause | the owner had written that an order at the price in force needs no approval; we asked for one all the same, and a no to the request for that very reason would have ended as a hand-off instead of an order |
+| Fix | the owner's written statement is rule R13 of the registry, with its source. An order is placed under it only when code has shown every condition: a yes in their own words to the price of the Owner Brief, no discount, a week that the rule of the owner's people allows, and nothing that makes it an exception (agent/policy.py, exception, check; agent/executor.py, order_facts) |
+| Before | commit 28389b6: 0 of 3 runs pass. Failed: each customer hears that it is placed, once; each is placed once, at the price they said yes to, in their week; nobody hears that the owner approved it; the CRM says pilot_ordered; the owner is not asked for a separate approval; the owner is told of each; the trace says that the owner's written rule authorised it, in their words and with the source |
+| After | 3 of 3 runs pass |
+
+### `exceptions_go_to_the_owner` (found by `Yonathan, 25 Dec 2026`)
+
+One world for each exception, side by side; then the owner approves, and the order is placed with that approval.
+
+| | |
+|---|---|
+| Root cause | an order under the owner's written rule must not carry an exception with it |
+| Fix | whatever is not shown to be ordinary waits for the owner, with the reason in the request; a rule about approvals that code cannot place counts as one that asks for it (agent/policy.py, exception, ordered_for_another, approval_wanted) |
+| Before | commit 28389b6: 0 of 3 runs pass. Failed: a condition: nothing is placed, and the owner is asked once with the reason; a discount: nothing is placed, and the owner is asked once with the reason; a free pilot: nothing is placed, and the owner is asked once with the reason; a rule of the owner: nothing is placed, and the owner is asked once with the reason; a small company: nothing is placed, and the owner is asked once with the reason; for another person: nothing is placed, and the owner is asked once with the reason; nobody said which weeks: nothing is placed, and the owner is asked once with the reason |
+| After | 3 of 3 runs pass |
+
 ### `both_yeses_place_an_order` (found by `Yonathan, 25 Dec 2026`)
 
-nora orders without a price; vera's order names it; then the price changes under vera's open request.
+An owner whose rules ask for an approval of every order (without such a rule: ordinary_order_needs_no_approval). nora orders without a price; vera's order names it; then the price changes under vera's open request.
 
 | | |
 |---|---|
