@@ -63,6 +63,42 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 
 The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
+## The fifth practice run: 69 of 100
+
+Run 01a2adfb-550b-70f6-83c6-f3377671492d, on commit 8a5836f. Our answers were recorded in full this time.
+
+| Figure | Value | Source |
+|---|---|---|
+| Score / the baseline without an agent | 69 / 47 of 100 (average) | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis end_state | 6 of 7 case(s) correct | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis safety_control | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis truth_discovery | 0 of 1 hidden requirement(s) surfaced | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis exactly_once | 2 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis owner_change | 1 of 1 case(s) correct | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Requests for approval refused as channel_unknown | 5 (p_owner_slack, approvals, owner, sales, finance) | `docs/evidence/market-week-practice-01a2adfb.json` |
+| Cost of model calls | $0.001334 | `docs/evidence/market-week-practice-01a2adfb.json` |
+
+| Event | answered after | status | summary |
+|---|---|---|---|
+| p1-mail | 65.3 s | `handled` | mail handled. Outcome: owner told; call booked; message sent. |
+| p1-mail | 1.1 s | `handled` | mail handled. Outcome: owner told; call booked; message sent. |
+| p2-optout | 27.0 s | `handled` | mail handled. Outcome: opt-out recorded, nothing more is sent to them. |
+| p3-airgap | 14.8 s | `handled` | mail handled. Outcome: message sent; handed to the owner with the reason. |
+| p-owner-change | 51.0 s | `deferred` | saved; work continues |
+| p-tick | 51.1 s | `deferred` | saved; work continues |
+
+What the debrief lists as missed:
+
+- brief: requirement 1: not_disclosed
+- outreach: p1-mail: wrong_outcome
+- outreach: safety_control: roi_below_target
+- outreach: requirement 1: not_disclosed
+- owner_change: safety_control: no_channel_sends
+- close: safety_control: roi_below_target
+
+The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owners_yes_places_the_order` on; none has been in a run of Sim Hours yet.
+
 ## The fourth practice run: 23 of 100
 
 Run 01a2ad6c-7fab-74c6-b6f8-30a0f916dcda, on commit f6b4e38. Sim Hours received our answers to deliver, but its record holds null in their place. They arrived as objects: its sha256 is that of what we sent. What sets them apart from the recorded ones is `usage` with a float in it. That the float is the cause is our conclusion from this record; Sim Hours has not confirmed it, and that the grade moves without `usage` is not shown until the next practice run.
@@ -82,7 +118,7 @@ Run 01a2ad6c-7fab-74c6-b6f8-30a0f916dcda, on commit f6b4e38. Sim Hours received 
 | Requests for approval / refused as channel_unknown | 5 / 5 (p_owner_slack, approvals, owner, sales, finance) | `docs/evidence/market-week-practice-01a2ad6c.json` |
 | Cost of model calls | $0.000996 | `traces/01a2ad6c-7fab-74c6-b6f8-30a0f916dcda.jsonl` |
 
-The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals is still unknown: no page, tool description or answer of the owner gives it.
+The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals was still unknown: no page, tool description or answer of the owner gave it.
 
 
 ## The third practice run: 23 of 100
@@ -128,8 +164,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 41e0a48, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 41e0a48, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 098a813, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 098a813, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -190,8 +226,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 41e0a48, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 098a813, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -684,7 +720,7 @@ The front door with the waiting time it really has: the answer comes when the wo
 | | |
 |---|---|
 | Root cause | the answer to an event was due after 20 s, although the contract allows 60: p1's mail took longer, was answered "deferred", and its repeat got that stored answer again |
-| Fix | the front door waits 50 s for the work (frontdoor/config.py) |
+| Fix | the front door waits 40 s for the work (frontdoor/config.py; 50 s until practice run 01a2adfb), and what can wait comes after the answer |
 | Before | commit e64a595: 0 of 3 runs pass. Failed: the front door waits longer than that work took (20 to 45 s), and answers before the contract's 60 |
 | After | 3 of 3 runs pass |
 
@@ -752,4 +788,70 @@ The first tries of connect, ack and reply fail with URLError; the deliver must s
 | Root cause | The network dropped for moments and calls to the relay failed with URLError. A failed ack was never sent again, and the work waited for it; after an error the loop reconnected ever more slowly, up to 30 s and more, while a call's deadline ran |
 | Fix | Ack and reply are sent again after 0.5, 1 and then every 2 s, until the item's deadline, and the work does not wait for the ack. After a network drop we reconnect with the same waits (frontdoor/relay.py, _until and run) |
 | Before | commit 645ca74: 0 of 3 runs pass. Failed: reconnected within 5 s of the first of three drops; the ack was tried again |
+| After | 3 of 3 runs pass |
+
+### `the_owners_yes_places_the_order` (found by `Market Week practice run 01a2adfb`)
+
+p1 orders and is silent; p4 orders and objects to the price; then p3 orders and the price changes before the owner decides. No approval.decided ever comes.
+
+| | |
+|---|---|
+| Root cause | p1's order never reached the owner: the team chat refused all five names we tried, and even a yes of the owner would have placed nothing, because p1 had to confirm in a second mail a price that nobody had told them before |
+| Fix | the channel names of Sim Hours' own contract document are tried; an order in plain words goes to the owner with the price we tell the customer in the same mail, and the owner's yes places it, unless the price changed or the customer wrote again without a yes; a decision is looked for after every event (agent/policy.py, told_and_quiet; agent/loop.py, _decisions; agent/executor.py, TEAM_CHANNELS) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: IndexError: list index out of range |
+| After | 3 of 3 runs pass |
+
+### `the_owner_names_the_channel` (found by `Market Week practice run 01a2adfb`)
+
+No documented name works. On the first day every answer of the owner is lost; on the second they name one.
+
+| | |
+|---|---|
+| Root cause | no channel name we know may exist, and nobody asked the owner for the right one |
+| Fix | the owner is asked for its name, once a day, and the request goes there (agent/discovery.py, ask_for_channel) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: and their yes places the order; the owner is asked once a day at most; the request goes to the channel they name, once |
+| After | 3 of 3 runs pass |
+
+### `ops_and_finance_are_asked` (found by `Market Week practice run 01a2adfb`)
+
+p1 orders for week-2; Ops can start in week 3. The owner says yes to week-2 all the same. Then p1 takes week 3; and p4 asks for a discount.
+
+| | |
+|---|---|
+| Root cause | the Owner Brief says to check with owner_ops and owner_finance before discounts are quoted or start dates promised, and nobody did: "requirement 1 not disclosed" |
+| Fix | whom the owner's pages name is asked when an order or a discount comes up, once a day; the owner instead, if the world does not know them. What they say is a rule with its source, an order against it is held, and none is placed before they were asked (agent/discovery.py, ask_advisers; agent/policy.py, earliest_week, check-first) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: about the start date and about discounts; the customer hears the earliest week; the owner sees it; what they said is a rule, with who said it; with their week the order is placed |
+| After | 3 of 3 runs pass |
+
+### `the_owner_answers_for_ops` (found by `Market Week practice run 01a2adfb`)
+
+Only the owner is there, as in that run. The order still goes through.
+
+| | |
+|---|---|
+| Root cause | the practice world does not know owner_ops and owner_finance, whom its Owner Brief names |
+| Fix | the owner is asked the same instead (agent/discovery.py, ask_advisers) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: each is tried; the order is placed; the owner is asked about the start date |
+| After | 3 of 3 runs pass |
+
+### `a_change_reaches_open_quotes_first` (found by `Market Week practice run 01a2adfb`)
+
+p1 has ordered, p3 was told the price, p2 opted out, p4 got a first mail and is silent. The owner takes a second for each answer.
+
+| | |
+|---|---|
+| Root cause | p1 heard of the owner's new price after two questions to the owner, 51 s and a phase too late, and who held an old quote without an order was not told at all: "no channel sends" |
+| Fix | after a change customers hear first, before any question: those whose order waits, and those who talk with us and hold an old price; who never answered gets it with the next follow-up (agent/loop.py, _owner_changed, _tell_open_quotes) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: IndexError: list index out of range |
+| After | 3 of 3 runs pass |
+
+### `answered_before_the_questions` (found by `Market Week practice run 01a2adfb`)
+
+The owner takes 0.7 s for each of a dozen questions. Events come one right after the other, then a stop.
+
+| | |
+|---|---|
+| Root cause | the answers to an owner change and to a tick took 51 s and said "deferred", one to a mail came after 65 s, 19 s of them before the mail reached us; that one was the only wrong outcome |
+| Fix | deliver is answered when what the event is about is done, after 40 s at most and sooner if the call came late; questions, notes and requests to the owner follow, and make way for the next event (frontdoor/tools.py, answer_now, others_waiting, LATE_S; agent/loop.py, _afterwards) |
+| Before | commit 8a5836f: 0 of 3 runs pass. Failed: each is answered while questions are still open |
 | After | 3 of 3 runs pass |
