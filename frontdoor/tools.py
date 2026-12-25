@@ -139,6 +139,21 @@ class Tools:
         answer = self._answer(run_id, event_id, refused)
         return self.store.answer_event(run_id, event_id, answer)
 
+    def webhook(self, webhook_id: str, kind: str, body) -> bool:
+        """A decision that comes as a webhook of the world becomes an event of ours, saved first and worked on once. Returns whether it is used."""
+        session = self.store.current_session()
+        if kind != "approval.decided" or not session or session["stopped_at"] is not None or not self.on_event:
+            return False
+        try:
+            body = json.loads(body) if isinstance(body, str) else body
+        except ValueError:
+            return False
+        row, created = self.store.save_event(session["run_id"], {"event_id": f"webhook:{webhook_id}", "kind": kind, "virtual_now": self.store.last_virtual_now(session["run_id"]) or json.loads(session["request"]).get("virtual_now"),
+                                                                 "payload": body if isinstance(body, dict) else {}}, "queued")
+        if created:
+            self._start_work(session, row)
+        return True
+
     async def status(self, _args: dict) -> dict:
         in_flight = [event_id for _run, event_id in self._work]
         session = self.store.current_session()

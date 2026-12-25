@@ -297,8 +297,9 @@ class Relay:
                 log.exception("relay tool %s crashed", tool)
                 return {"error": {"code": "internal_error", "message": type(e).__name__}}
         if kind == "webhook":
-            # Operator events come through deliver; no run webhook is part of this contract.
-            log.info("relay webhook type=%s not used", item.get("type"))
+            # Operator events come through deliver, but in graded run 01a2ae2f the owner's decision came only as this webhook.
+            used = self.tools.webhook(str(item.get("webhook_id") or item.get("message_id")), str(item.get("type") or ""), item.get("body"))
+            log.info("relay webhook type=%s %s", item.get("type"), "used" if used else "not used")
             return {"output": {}}
         if kind == "probe":
             return {"output": await self._probe(item.get("request"))}

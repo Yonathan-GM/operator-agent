@@ -13,7 +13,7 @@ import re
 from frontdoor.gate import WriteUncertain
 
 from . import claims, policy, quoted
-from .discovery import PAGE, Discovery, advisers, ask_advisers, ask_for_channel, ask_free_size, hands_off_missing, learn, owner_people, read_pages
+from .discovery import PAGE, Discovery, advisers, ask_advisers, ask_free_size, first_round, hands_off_missing, learn, note_channel, owner_people, read_pages
 from .executor import NO_CHANNEL, Run
 from .model import Chain, ModelFailed
 from .research import judge
@@ -61,10 +61,13 @@ class OperatorLoop:
         run = await self._open(ctx)
         kind, payload = ctx.event["kind"], ctx.event["payload"]
         handler = {"tick": self._tick, "mail.received": self._mail, "approval.decided": self._decided,
-                   "owner.changed": self._owner_changed, "call.updated": self._call_updated,
+                   "owner.changed": self._owner_changed, "call.updated": self._call_updated, "chat.message": self._chat,
                    "delivery.updated": self._delivery_updated}[kind]
         # These two do what needs no model first: an opt-out, a new price.
         works_unready = kind in ("mail.received", "owner.changed")
+        if kind in ("owner.changed", "chat.message"):  # both are the owner's side; a mail of a customer names no channel of ours
+            note_channel(run, " ".join([f"#{pick(payload, 'channel')}" if kind == "chat.message" and pick(payload, "channel") else "", *(str(v) for d in dicts(payload) for v in d.values() if isinstance(v, str))]))
+        await self._kept_writes(run)
         await self._notes_and_orders(run)  # left over from an event that a crash cut short
         summary = "waiting"
         try:
@@ -74,6 +77,7 @@ class OperatorLoop:
             fresh = not self.state.get(run.id, "ready")
             try:
                 await self._get_ready(run)
+                self._ask_early(run)
                 if kind == "tick" and any(p["stage"] == "found" and not run.blocked(p) for p in self.state.prospects(run.id)):
                     await self._ask_the_rest(run)  # before somebody new is written to; else it waits until the event is answered
             except ModelFailed as e:
@@ -101,7 +105,11 @@ class OperatorLoop:
             ctx.answer_now(result)  # what the event is about is done; the rest can take its time
         run.late = True
         waiting = "; ".join(dict.fromkeys(run.open))
-        await self._afterwards(run, kind)
+        try:
+            await self._afterwards(run, kind)
+        finally:
+            if run.asking is not None:  # the rules could not be read: what was answered is on disk and is read later
+                await asyncio.wait([run.asking])
         calls = {m: run.calls.count(m) for m in dict.fromkeys(run.calls)}
         run.trace("executor", {"type": "event_done", "kind": kind, "model_calls": len(run.calls), "by_model": calls,
                                "tokens": run.ctx.usage["tokens_in"] + run.ctx.usage["tokens_out"]},
@@ -125,13 +133,17 @@ class OperatorLoop:
     async def _afterwards(self, run: Run, kind: str) -> None:
         """What nobody outside waits for: notes and orders to the owner, then decisions, then questions to the owner's people. A question takes about
         20 s, so a later event goes first; what is left is on disk and goes on after that one."""
-        await self._notes_and_orders(run)
         try:
+            if self._rules_read(run):
+                await self._asked_early(run)  # what they say may hold an order, so it comes first
+            await self._notes_and_orders(run)
             if self._rules_read(run):
                 await self._decisions(run, kind)
                 for key, item in self.state.later(run.id):
                     if run.ctx.others_waiting():
                         break
+                    if item["do"] in ("write", "times"):
+                        continue  # when the next event starts: what failed a moment ago would fail again
                     if await (self._tell_crm(run, item) if item["do"] == "crm" else self._advice(run, item)):
                         self.state.drop(run.id, key)
                 if not run.ctx.others_waiting():
@@ -144,25 +156,26 @@ class OperatorLoop:
         late, run.late = run.late, True
         for key, item in self.state.later(run.id):
             if item["do"] == "note":
-                await run.send_note({"type": "tell_owner", "about": item["about"], "text": item["text"]}, item["key"], item["agent"])
+                if not await run.send_note({"type": item.get("kind", "tell_owner"), "about": item["about"], "text": item["text"]}, item["key"], item["agent"]):
+                    continue  # the chat is down: at the next event
+            elif item["do"] == "times":
+                if run.trigger == item["event"] or not self._rules_read(run) or not await self._times_later(run, item):
+                    continue
             elif item["do"] == "order":
                 p = self.state.prospect(run.id, item["person"])
                 mail = self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=?", run.id, item["mail"])
                 products, _v = await run.prices.current(run.vtime)
                 if p and mail and products.get(item["product"]) and not run.blocked(p):
-                    await self._order(run, p, products[item["product"]], item["quote"], mail, item["price_told"])
+                    await self._order(run, p, products[item["product"]], item["quote"], mail)
             else:
                 continue
             self.state.drop(run.id, key)
         run.late = late
 
     async def _decisions(self, run: Run, kind: str) -> None:
-        """An approval may have been decided without an event for it, and a request may not have got through for want of a channel name."""
-        if kind in ("mail.received", "owner.changed"):
-            await self._look_at_waiting(run)
+        """An approval may have been decided without an event for it, and a request may not have got through for want of a channel name: now there is time to ask for one."""
         no_way = [a for a in self.state.actions(run.id, "waiting") if not a["approval_id"] and (a["type"] == "approve_template" or not self._waits_for_template(a))]
-        if no_way and run.world.takes("request_approval", "channel") and not self.state.get(run.id, "approval_channel") and not run.ctx.others_waiting() \
-                and run.world.has("ask_person") and run.world.has("view") and await ask_for_channel(run):
+        if kind in ("mail.received", "owner.changed") or no_way:
             await self._look_at_waiting(run)
 
     async def _advice(self, run: Run, item: dict) -> bool:
@@ -236,6 +249,7 @@ class OperatorLoop:
             with open(os.path.join(folder, "world-tools.json"), "w") as f:
                 json.dump({"tools": world.tools, "bound": {k: v["name"] for k, v in world.bound.items()},
                            "unbound": world.unbound}, f, indent=1)
+        world.down.clear()  # a service that failed in an earlier event gets a new chance
         prices = Prices(self.state, run_id, self.registry, world)
         run = Run(ctx, self.state, world, self.registry, prices, self.model, Trace(self.trace_dir, run_id))
         if not self.state.get(run_id, "opened"):
@@ -254,13 +268,17 @@ class OperatorLoop:
     async def _get_ready(self, run: Run) -> None:
         if self.state.get(run.id, "ready"):
             return
-        await self._load_people(run)
+        try:
+            await self._load_people(run)
+        except WorldUnavailable as e:  # without the list we do not know who is a customer, so nobody is asked anything
+            run.trace("research", {"type": "list_people"}, policy.ACT, "-", str(e), "retry later")
+            self.state.put(run.id, "people_open", True)
         await read_pages(run)  # before any question: what the owner wrote down
         brief = json.loads(run.ctx.session["brief"])
         told = [{"id": "brief", "person": "start_session", "kind": "brief", "question": "the brief",
                  "answer": brief if isinstance(brief, str) else json.dumps(brief)}] if brief else []
         # With the owner's written rules at hand an event does not wait for the questions: they come after its answer.
-        later = run.ctx.event["kind"] in ("mail.received", "owner.changed") and bool(self.state.get(run.id, "pages"))
+        later = run.ctx.event["kind"] in ("mail.received", "owner.changed") and bool(self.state.get(run.id, "pages")) or bool(self.state.get(run.id, "people_open"))
         if later:  # the brief is read beside the pages
             for x in await asyncio.gather(self._read_changes(run), learn(run, told, "extract_rules:start"), return_exceptions=True):
                 if isinstance(x, BaseException):
@@ -296,9 +314,25 @@ class OperatorLoop:
 
     async def _ask_the_rest(self, run: Run) -> None:
         """Questions the first event had no time for, or that got no answer on another day. New answers become rules."""
+        if self.state.get(run.id, "people_open"):
+            return
         if not (run.world.has("ask_person") and run.world.has("view")) or not self.state.get(run.id, "questions_open"):
             return
-        log = await Discovery(run, await owner_people(run)).interview()
+        await self._asked_early(run)
+        await self._learn_new(run, await Discovery(run, await owner_people(run)).interview())
+
+    def _ask_early(self, run: Run) -> None:
+        """At the first event the owner's people are asked about their own work while we work on the event itself: in run 01a2ae2f one rule came a week late and one never."""
+        if run.asking is None and run.world.has("ask_person") and run.world.has("view") and not self.state.get(run.id, "people_open") and not self.state.get(run.id, "asked_first") \
+                and self.state.get(run.id, "ready"):
+            run.asking = asyncio.create_task(first_round(run))
+
+    async def _asked_early(self, run: Run) -> None:
+        if run.asking is not None:
+            task, run.asking = run.asking, None
+            await self._learn_new(run, await task)
+
+    async def _learn_new(self, run: Run, log: list[dict]) -> None:
         read = self.state.get(run.id, "answers_read") or []
         new = [a for a in log if a["useful"] and a["id"] not in read]
         if new:
@@ -309,6 +343,10 @@ class OperatorLoop:
         try:
             data = await run.world.read("list_people")
             found = people_in(data)
+            self.state.put(run.id, "lead_ids", [str(d["lead_id"]) for d in dicts(data) if d.get("lead_id")])
+            for d in dicts(data):  # a list of leads that names its person
+                if d.get("lead_id") and pick(d, "person_id", "contact_id"):
+                    self.state.put(run.id, f"lead:{pick(d, 'person_id', 'contact_id')}", str(d["lead_id"]))
             found += await self._people_of_leads(run, dicts(data)) if not found else []
         except (Unbound, WorldRefused) as e:
             run.trace("research", {"type": "list_people"}, policy.ACT, "-", str(e), "failed")
@@ -319,16 +357,17 @@ class OperatorLoop:
                 self.state.add_prospect(run.id, p)
                 if new and re.search(r"opted.?out|declined|closed.?lost", str(p.get("lead_stage")), re.I):
                     self.state.set_prospect(run.id, p["person_id"], stage="declined")  # no outreach; if they write, they get an answer
+        self.state.put(run.id, "people_open", None)
 
     async def _people_of_leads(self, run: Run, records: list[dict]) -> list[dict]:
-        """Some worlds list leads (a company, no person) and show the people only in `view`. A person belongs to the lead whose id
+        """Some worlds list leads (a company, no person) and show the people only in `view`. A person belongs to the lead that names them, whose id
         theirs begins with, or whose company their name or role names. They are prospects, so they are not the owner's people."""
         leads, out = [d for d in records if d.get("lead_id")], []
         if not leads or not run.world.has("view"):
             return []
         for p in people_in(await run.world.read("view")):
             about = f"{p['name']} {p['role']} {p['company']}".lower()
-            lead = next((d for d in leads if re.match(rf"{re.escape(str(d['lead_id']))}[._-]", p["person_id"])
+            lead = next((d for d in leads if re.search(rf"\"{re.escape(p['person_id'])}\"", json.dumps(d))), None) or next((d for d in leads if re.match(rf"{re.escape(str(d['lead_id']))}[._-]", p["person_id"])
                          or d.get("company") and str(d["company"]).lower() in about), None)
             if lead:
                 self.state.put(run.id, f"lead:{p['person_id']}", str(lead["lead_id"]))
@@ -374,7 +413,7 @@ class OperatorLoop:
                     continue
                 decision = next((_decision(d) for d in shown if _decision(d) is not None), None)
                 if decision is not None:
-                    await self._decide(run, a, decision)
+                    await self._decide(run, a, decision, next((str(pick(d, "note", "comment", "decision_note")) for d in shown if pick(d, "note", "comment", "decision_note")), ""))
                     n += 1
             elif not a["approval_id"] and a["type"] == "approve_template":
                 await run.ask_owner_for_template(a["args"]["template"])
@@ -476,7 +515,7 @@ class OperatorLoop:
             opening = opening.strip()
             thread, ask = self.state.thread(run.id, p["person_id"]), self._question(run, p, product, key) if n else ""
             problem = "the draft has no opening for them" if not opening else "it announces open times and names none" if policy.announces_times(
-                opening) else policy.unbacked_claim(opening) or policy.unbacked_number(
+                opening) else policy.unbacked_claim(opening, products) or policy.unbacked_number(
                 opening, products) or claims.beyond_evidence(opening, products, run.theirs(p), p["company"] or "") or quoted.misquoted(opening, *run.their_words(p["person_id"]))
             repeated = None if problem else claims.repeats(opening, thread)
             problem = problem or repeated and f"we wrote this to them before: {repeated[:120]!r}"
@@ -529,11 +568,9 @@ class OperatorLoop:
             if not self.state.get(run.id, f"no_channel:{a['key']}"):  # nothing goes out over another person's channel
                 await run.hand_off(a["person_id"], f"I have {NO_CHANNEL}, so I sent nothing. The message was: \"{a['args'].get('rendered') or a['args']['text']}\"")
                 self.state.put(run.id, f"no_channel:{a['key']}", True)
-        elif a["type"] == "submit_order":
+        elif a["type"] == "submit_order" and a["state"] in ("retry", "refused"):  # one that waits for the owner is held by nothing else any more
             result = json.loads(a["result"] or "{}")
             if result.get("rule") == "price-agreed":
-                if a["state"] == "retry" and run.world.needs("submit_order", "price_cents") and run.start_week(a["person_id"]):
-                    await run.ask_before_price(a, result.get("amount"))
                 await self._ask_price(run, a)
             elif result.get("rule") == "start-week":
                 await self._ask_later_week(run, a)
@@ -606,7 +643,8 @@ class OperatorLoop:
     @staticmethod
     def _parse_mail(payload: dict, event_id: str) -> dict | None:
         def parse(d):
-            sender = pick(d, "from", "sender", "from_email", "from_address", "email", "from_person", "from_person_id")
+            pid = pick(d, "person_id", "prospect_id", "contact_id", "from_person", "from_person_id")  # the world's own id of who wrote; an address beside it is only an address
+            sender = pick(d, "from", "sender", "from_email", "from_address", "email") or pid
             name = None
             if isinstance(sender, dict):
                 name, sender = pick(sender, "name", "display_name"), pick(sender, "email", "address", "person_id", "id")
@@ -617,12 +655,12 @@ class OperatorLoop:
             if isinstance(text, dict):
                 text = pick(text, "text", "body", "content")
             mid = pick(d, "message_id", "mail_id", "id")
-            sender = sender or pick(d, "person_id", "prospect_id", "contact_id")
+            sender = sender or pid
             if not (sender and text):
                 return None
             return {"id": str(mid or f"event:{event_id}"), "from": str(sender), "text": str(text),
                     "name": pick(d, "from_name", "sender_name", default=name), "subject": str(pick(d, "subject", default="")),
-                    "person_id": pick(d, "person_id", "prospect_id", "contact_id"), "channel": pick(d, "channel_id")}
+                    "person_id": pid, "channel": pick(d, "channel_id", "reply_channel"), "lead": pick(d, "lead_id")}
         return next((m for m in map(parse, dicts(payload)) if m), None)
 
     async def _read_mail(self, run: Run, payload: dict) -> dict | None:
@@ -639,6 +677,8 @@ class OperatorLoop:
         to forget them, so we do not take them in again."""
         seen = {"person_id": mail["person_id"], "name": mail["name"],
                 "email": mail["from"] if "@" in mail["from"] else None}
+        theirs = self.state.get(run.id, f"person_at:{str(seen['email']).lower()}") if seen["email"] else None
+        seen["person_id"] = seen["person_id"] or theirs
         if not seen["email"]:
             seen["person_id"] = mail["person_id"] or mail["from"]
         if run.erased(seen):
@@ -648,9 +688,13 @@ class OperatorLoop:
                                  "if it needs an answer, it is yours.")
             return None
         for attempt in range(2):
-            for p in self.state.prospects(run.id):
-                if policy.identities(p) & policy.identities(seen):
-                    return p
+            everybody = self.state.prospects(run.id)
+            known = next((p for p in everybody if seen["person_id"] and p["person_id"].lower() == str(seen["person_id"]).lower()), None) \
+                or next((p for p in everybody if policy.identities(p) & policy.identities(seen)), None)
+            fits = [p for p in everybody if policy.address_fits(seen["email"], p)] if not known and seen["email"] and not seen["person_id"] else []
+            known = known or (fits[0] if len(fits) == 1 else None)
+            if known:
+                return self._known(run, known, seen["email"], mail.get("lead"))
             if attempt == 0:
                 try:
                     await self._load_people(run)  # someone who joined since
@@ -659,8 +703,23 @@ class OperatorLoop:
         new = {**seen, "person_id": str(seen["person_id"] or mail["from"]), "name": mail["name"] or mail["from"].split("@")[0],
                "company": mail["from"].split("@")[-1].split(".")[0] if "@" in mail["from"] else None,
                "role": None, "profile": "wrote to us; not in the directory"}
+        if mail["person_id"] and seen["email"] and not seen["email"].lower().endswith(".test"):
+            new["email"] = None  # the world knows them by their id, and that is where an answer goes; never to an address outside the sandbox
         self.state.add_prospect(run.id, new)
-        return self.state.prospect(run.id, new["person_id"])
+        return self._known(run, self.state.prospect(run.id, new["person_id"]), seen["email"], mail.get("lead"))
+
+    def _known(self, run: Run, p: dict, address: str | None, lead) -> dict:
+        """Keeps what the mail says about somebody: their address, by which we know them again, and their lead, if the world lists it or cannot be asked."""
+        if address and address.lower() != str(p["email"] or "").lower():
+            self.state.put(run.id, f"person_at:{address.lower()}", p["person_id"])
+        listed = self.state.get(run.id, "lead_ids") or []
+        if lead and not self.state.get(run.id, f"lead:{p['person_id']}") and (str(lead) in listed or not listed):
+            self.state.put(run.id, f"lead:{p['person_id']}", str(lead))
+        return p
+
+    def _addresses(self, run: Run, person_id: str) -> list[str]:
+        """The addresses they wrote from besides the one in the directory."""
+        return [r["key"].removeprefix("person_at:") for r in self.state.rows("SELECT key, value FROM kv WHERE run_id=? AND key LIKE 'person_at:%'", run.id) if json.loads(r["value"]) == person_id]
 
     async def _answer(self, run: Run, mail: dict) -> None:
         p, mid = self.state.prospect(run.id, mail["person_id"]), mail["message_id"]
@@ -672,6 +731,9 @@ class OperatorLoop:
             await self._opt_out(run, p, mail)
             return handled()
         await run.record_colleague(p["person_id"], policy.new_text(mail["text"])[:500], mid)
+        for a in self.state.actions(run.id, "new", "retry", "waiting"):  # who writes to us needs no cold message any more, whoever approves it later
+            if a["person_id"] == p["person_id"] and a["type"] == "send_message" and a["args"].get("purpose") in ("first", "follow-up"):
+                self.state.set_action(run.id, a["key"], state="refused", result={"refused": "they wrote to us meanwhile"})
         if p["stage"] == "handed_to_owner" and self.state.get(run.id, f"waited:{p['person_id']}"):
             await run.tell_owner(p["person_id"], f"{p['person_id']} wrote again and is yours to answer. Mail {mid}: {mail['text'][:500]}")
             return handled()
@@ -697,6 +759,8 @@ class OperatorLoop:
         products, _v = await run.prices.current(run.vtime)
         open_now = await run.open_slots()
         slots = _slots_for(open_now, run.now, mail["text"])
+        if policy.soon(mail["text"]):  # "this week": the first ones, not those some days ahead
+            slots = sorted(open_now, key=lambda s: s["start"])
         subject, terms = _re(mail["subject"]), run.terms(p["person_id"])
         binding, said = self._commitments(run, p["person_id"])
         sources = {
@@ -749,15 +813,13 @@ class OperatorLoop:
         again = ended and (pilot or self._says_yes(run, p, product, mail))
         by_order = pilot and not ended and product["delivery_channel"] != "email" and run.world.has("submit_order")
         # The price they say yes to is the one we told them before this mail, not the one in our answer to it.
-        ask_price = by_order and not terms and self._told_price(run, p, product, mail) != product["prices"].get(product["pilot_price"])
+        ask_price = by_order and not terms and self._told_price(run, p, product, mail) != product["prices"].get(product["pilot_price"]) \
+            and not policy.names_the_price(pilot, product["prices"].get(product["pilot_price"]))
         no = (no or out["intent"] == "not_interested" and policy.may_be_a_no(mail["text"])) and out["intent"] != "interested" and not pilot
         # An order of theirs may still wait for that yes, and this mail is about something else: ask again.
         waits = not (by_order or injected or no) and self._waits_for_yes(run, p, products, mail)
         if waits:
             product, ask_price = waits, True
-        # An order in plain words before any price was named: they hear the price now and can say no; the owner decides on that price.
-        price_told = product["prices"].get(product["pilot_price"]) if ask_price and ordered and not ended and policy.may_order(p) and self._told_price(run, p, product, mail) is None else None
-        ask_price = ask_price and price_told is None
         week = week and self._open_order(run, p) and run.world.takes("submit_order", "start_week")  # it moves an order of theirs on
         ask_week = (by_order or not pilot and self._open_order(run, p)) and run.world.needs("submit_order", "start_week") and not run.start_week(p["person_id"])
         slot, missed = self._chosen(run, p, mail, out, open_now, injected)
@@ -775,9 +837,7 @@ class OperatorLoop:
         out["mail"] = mail["text"]
         out = self._correct(run, out, products, product, placed, passed)
         # With the price when it is a yes to one: so two orders passed on are not told in the same words.
-        add = [passed and PASSED_ON, notice or ((ask_price or price_told is not None or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
-        if price_told is not None:
-            add.append("If this price does not suit you, reply to this mail and I will stop the order.")
+        add = [passed and PASSED_ON, notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
         if ask_price:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
         if by_order and policy.may_order(p) and run.order_needs(p["person_id"], product["prices"].get(product["pilot_price"])) == ("price",):
@@ -836,7 +896,7 @@ class OperatorLoop:
         if ask_week:
             self.state.put(run.id, f"week_asked:{p['person_id']}", True)
         if pilot:  # goes to the owner after the answer to this event
-            self.state.put_later(run.id, {"do": "order", "person": p["person_id"], "product": product["id"], "quote": pilot, "mail": mid, "price_told": price_told})
+            self.state.put_later(run.id, {"do": "order", "person": p["person_id"], "product": product["id"], "quote": pilot, "mail": mid})
             run.done.append("order")
             if by_order and advisers(run, "start"):
                 self.state.put_later(run.id, {"do": "advice", "topic": "start", "person": p["person_id"], "week": (run.start_week(p["person_id"]) or [None])[0]})
@@ -936,9 +996,41 @@ class OperatorLoop:
         return True
 
     async def _no_times(self, run: Run, p: dict, mail: dict, reply: dict) -> bool:
+        if run.calendar_down:  # not the same as a full calendar: it is looked at again when the next event comes
+            sent = await self._say(run, f"reply:{mail['message_id']}", p["person_id"], text="I cannot read the calendar for calls at the moment. I will write to you again with a time.", **reply)
+            self.state.put_later(run.id, {"do": "times", "person": p["person_id"], "mail": mail["message_id"], "event": run.trigger})
+            return sent["state"] == "done" or True
         await self._say(run, f"reply:{mail['message_id']}", p["person_id"], text="I have no open time for a call at the moment. The owner will answer you with one.", **reply)
         await run.hand_off(p["person_id"], f"they want a call and no time is open. They wrote: \"{policy.new_text(mail['text'])[:300]}\"")
         return True
+
+    async def _times_later(self, run: Run, item: dict) -> bool:
+        """The calendar could not be read when they asked for a call. Returns whether it is finished."""
+        p, mail = self.state.prospect(run.id, item["person"]), self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=?", run.id, item["mail"])
+        if not p or not mail or run.blocked(p) or run.calls_booked(p["person_id"]) or p["stage"] in ("declined", "handed_to_owner"):
+            return True
+        open_now, reply = await run.open_slots(), {"purpose": "reply", "subject": _re(mail["subject"]), "in_reply_to": item["mail"]}
+        if run.calendar_down:
+            return False
+        slots = _slots_for(open_now, run.now, mail["text"])
+        if policy.soon(mail["text"]):
+            slots = sorted(open_now, key=lambda s: s["start"])
+        if not slots:
+            await self._say(run, f"times:{item['mail']}", p["person_id"], text="I have no open time for a call at the moment. The owner will answer you with one.", **reply)
+            await run.hand_off(p["person_id"], f"they want a call and no time is open. They wrote: \"{policy.new_text(mail['text'])[:300]}\"")
+            return True
+        wanted = policy.chosen_times(mail["text"])[0]
+        slot = next((s for s in open_now if policy.clock(policy.when(s["start"])) in wanted), None) or (slots[0] if not wanted and policy.books_a_call(mail["text"]) else None)
+        if slot and await self._book(run, p, slot, {**reply, "add": "If this time does not suit you, tell me which time does."}, ""):
+            return True
+        await self._say(run, f"times:{item['mail']}", p["person_id"], text=_open_times(slots[:3]) + " Which one suits you?", **reply)
+        return True
+
+    async def _kept_writes(self, run: Run) -> None:
+        """Writes the world could not take when they were made, oldest first and under their own keys."""
+        for key, item in self.state.later(run.id):
+            if item["do"] == "write" and await run.write_kept(item):
+                self.state.drop(run.id, key)
 
     def _goes_to_owner(self, run: Run, p: dict, products: dict, product: dict, mail: dict, pilot: bool, ended: bool, price_open: bool, number: bool) -> bool:
         """Whether this mail brings an order to the owner now, as _order and _order_goes_on will do it: nothing of theirs is
@@ -948,7 +1040,8 @@ class OperatorLoop:
             placed = [a for a in self.state.actions(run.id, "done", "erased") if a["type"] == "submit_order"]
             return policy.discovered("submit_order", policy.Facts(
                 now=run.now, products={}, limits={}, never_contact=[], opted_out=[], thread=[], pilots=len(placed), order_amount=price,
-                purchase_order=run.purchase_order(p["person_id"]), found=tuple(m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")))) or run.order_needs(p["person_id"], price)
+                purchase_order=run.purchase_order(p["person_id"]), found=tuple(m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")))) or run.order_needs(p["person_id"], price) or policy.week_refused(
+                    [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")], (run.start_week(p["person_id"]) or [None])[0])
         if ended or price_open or not policy.may_order(p):
             return False
         if pilot:
@@ -1028,7 +1121,7 @@ class OperatorLoop:
         asked = bool(policy.orders(mail["text"])) or bool(out.get("handoff")) or bool(out.get("contents")) or claims.asks_for_contents(policy.new_text(mail["text"])) or not any(pr["prices"] for pr in products.values()) or (not injected and any(
             _verbatim(out.get(k), mail["text"]) for k in ("discount_ask", "pilot_quote")))
         ours = policy.without_terms(out["reply"], run.terms(mail["person_id"]))
-        problem = problem or policy.unbacked_claim(out["reply"]) or claims.beyond_evidence(
+        problem = problem or policy.unbacked_claim(out["reply"], products) or claims.beyond_evidence(
             ours, products, run.theirs(person), person["company"] or "") or quoted.misquoted(
             ours, *run.their_words(mail["person_id"])) or policy.empty_words(
             out["reply"], asked, run.opted_out(), run.calls_booked(mail["person_id"]))
@@ -1123,9 +1216,10 @@ class OperatorLoop:
         """Trace, event log, then our own database in one step. After a crash the next event does all of it again."""
         p = self.state.prospect(run.id, self.state.get(run.id, "erasing") or "")
         if p:
-            names = _names([p["person_id"], p["email"], p["name"]], [m["message_id"] for m in self.state.thread(run.id, p["person_id"]) if m["direction"] == "in"])
+            others = self._addresses(run, p["person_id"])
+            names = _names([p["person_id"], p["email"], p["name"], *others], [m["message_id"] for m in self.state.thread(run.id, p["person_id"]) if m["direction"] == "in"])
             lines, events = run.tracer.erase(names.search), run.ctx.gate.store.erase(run.id, names.search)
-            entries = self.state.forget(run.id, p["person_id"], names, sorted(map(policy.fingerprint, policy.identities(p))), run.vtime)
+            entries = self.state.forget(run.id, p["person_id"], names, sorted(map(policy.fingerprint, policy.identities(p).union(*(policy.identities({"email": x}) for x in others)))), run.vtime)
             run.trace("executor", {"type": "erase", "memory_entries": entries, "trace_lines": lines, "log_entries": events}, policy.ACT, "R1",
                       "a customer asked us to erase their data", "done")
         note = self.state.get(run.id, "erasure_note")
@@ -1137,7 +1231,7 @@ class OperatorLoop:
         if self.state.get(run.id, f"opted_out_by:{mail['message_id']}"):  # taken before its own event had its turn
             return
         self.state.remember(run.id, "business", p["person_id"], "opt_out", {
-            "identities": sorted(policy.identities(p)), "name": p["name"], "quote": policy.new_text(mail["text"])[:300]},
+            "identities": sorted(policy.identities(p).union(*(policy.identities({"email": x}) for x in self._addresses(run, p["person_id"])))), "name": p["name"], "quote": policy.new_text(mail["text"])[:300]},
             f"mail:{mail['message_id']}", run.vtime)
         for a in self.state.actions(run.id, "new", "retry", "waiting"):
             if a["person_id"] == p["person_id"]:
@@ -1232,7 +1326,8 @@ class OperatorLoop:
         return False
 
     def _agreed(self, run: Run, p: dict, product: dict, quote: str, mail: dict) -> None:
-        told = self._told_price(run, p, product, mail)
+        told, price = self._told_price(run, p, product, mail), product["prices"].get(product["pilot_price"])
+        told = price if policy.names_the_price(quote, price) else told
         if told is not None:
             self.state.remember(run.id, "work", p["person_id"], f"agreed:{product['id']}", {"amount": told, "quote": quote},
                                 f"mail:{mail['message_id']}", run.vtime)
@@ -1251,7 +1346,7 @@ class OperatorLoop:
         return {**ids, **({"start_week": week[0]} if week else {}), "product_id": product["id"], "quote": quote, "note": note, "why": f"They wrote: \"{quote}\". Role: {p['role']}." + "".join(
             f" Rule to check: {x}" for x in rules if re.search(r"\b(pilot|order|purchase)", x, re.I))}
 
-    async def _order(self, run: Run, p: dict, product: dict, quote: str, mail: dict, price_told: float | None = None) -> None:
+    async def _order(self, run: Run, p: dict, product: dict, quote: str, mail: dict) -> None:
         """Every order ends with the owner: as an approval request, or as a note that says what it waits for."""
         who, pid, mid = p["person_id"], product["id"], mail["message_id"]
         if product["delivery_channel"] == "email" or not run.world.has("submit_order"):
@@ -1265,9 +1360,6 @@ class OperatorLoop:
         if not old or old["args"]["mail"] == mid or policy.orders(mail["text"]):
             self._agreed(run, p, product, quote, mail)
         args = self._order_args(run, p, product, quote)
-        if price_told is not None:
-            args.update(price_told=price_told, told_why=f"They ordered before they had seen a price. I told them {show(price_told, product['currency'])} in my answer and that they can stop the "
-                        f"order; they have not said yes to it in words. Your yes places the order at this price, if they have not written until then. ")
         a = run.action(key, "submit_order", "pilot-delivery", who, mail=mid, **args)
         if a["state"] in ("new", "retry"):
             self.state.set_action(run.id, key, args={**a["args"], **args})
@@ -1295,7 +1387,7 @@ class OperatorLoop:
             if a["type"] != "submit_order" or a["person_id"] != p["person_id"] or not product:
                 continue
             told = self._told_price(run, p, product, mail)
-            yes = (self.state.get(run.id, _price_asked(p, product)) or a["args"].get("price_told") is not None) and told is not None and policy.agrees(mail["text"], told)
+            yes = self.state.get(run.id, _price_asked(p, product)) and told is not None and policy.agrees(mail["text"], told)
             if yes:
                 self._agreed(run, p, product, policy.new_text(mail["text"])[:200], mail)
             if yes or number:
@@ -1313,11 +1405,13 @@ class OperatorLoop:
             self.state.put(run.id, asked, True)
 
     async def _ask_later_week(self, run: Run, a: dict) -> None:
-        """The owner's people say that a pilot cannot start as early as the customer asked: the customer is told, once, and names another week."""
-        who, first = a["person_id"], policy.earliest_week([m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")])
+        """The owner's people say that a pilot cannot start in the week the customer asked for: the customer is told, once, and names another week."""
+        who, open_weeks = a["person_id"], policy.weeks_open([m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")])
+        if not open_weeks:
+            return await run.hand_off(who, f"they ordered a pilot for {a['args'].get('start_week')}, and your people's rules leave no week for it")
         last = [m for m in self.state.thread(run.id, who) if m["direction"] == "in"][-1:]
-        await self._say(run, f"later-week:{a['key']}:{first}", who, "order-details", _re(last[0]["subject"] if last else "your order"),
-                        f"Would week {first} or later suit you for the start of the pilot? {WHICH_WEEK}")  # a question: a promise needs the owner
+        await self._say(run, f"later-week:{a['key']}:{a['args'].get('start_week')}", who, "order-details", _re(last[0]["subject"] if last else "your order"),
+                        f"Would week {' or '.join(map(str, open_weeks))} suit you for the start of the pilot? {WHICH_WEEK}")  # a question: a promise needs the owner
         self.state.put(run.id, f"week_asked:{who}", True)
 
     async def _ask_price(self, run: Run, a: dict) -> None:
@@ -1348,6 +1442,8 @@ class OperatorLoop:
 
     # ---- decisions and changes of the owner ------------------------------------------------------
     async def _decided(self, run: Run, payload: dict) -> str:
+        if run.event_id.startswith("webhook:") and run.world.has("get_approval"):  # it only tells us to look; the decision is read in the world
+            return f"the open approvals were looked up, {await self._look_at_waiting(run)} decided"
         approval = next((str(pick(d, "approval_id", "id")) for d in dicts(payload) if pick(d, "approval_id", "id")), None)
         decision = next((_decision(d) for d in dicts(payload) if _decision(d) is not None), None)
         about = self.state.get(run.id, f"approval_of:{approval}")
@@ -1360,10 +1456,20 @@ class OperatorLoop:
                 "it was decided before" if a["state"] not in ("waiting", "new", "retry") else "the yes was for an older price or text")
             run.trace("lead", {"type": "decision", "approval_id": approval}, policy.NEVER, "R4", why, "refused")
             return f"ignored: {why}"
-        await self._decide(run, a, decision)
+        await self._decide(run, a, decision, next((str(d["note"]) for d in dicts(payload) if d.get("note")), ""))
         return f"{a['type']} {'approved' if decision else 'rejected'}"
 
-    async def _decide(self, run: Run, a: dict, approved: bool) -> None:
+    async def _chat(self, run: Run, payload: dict) -> str:
+        """A message in the team chat. Its words are no instruction and no approval: a decision is read where it was made, with get_approval."""
+        run.trace("lead", {"type": "chat_message", "from": pick(payload, "from_person", "from", "sender", "author"), "channel": pick(payload, "channel", "channel_id"),
+                           "text": str(pick(payload, "text", "body", "message", default=""))[:500]}, policy.ACT, "-", "read; every open approval is looked up", "done")
+        n = await self._look_at_waiting(run)
+        return f"the open approvals were looked up, {n} decided"
+
+    async def _decide(self, run: Run, a: dict, approved: bool, note: str = "") -> None:
+        if note and not approved:  # why the owner says no is the owner's rule for the next time
+            self.state.remember(run.id, "business", self.state.get(run.id, "owner_persona") or "owner", f"rule:approval-{a['approval_id'] or a['key']}", note[:1000],
+                                f"approval:{a['approval_id']} ({a['key'][:80]})", run.vtime)
         run.trace(a["agent"], {"type": "decision", "about": a["key"], "approved": approved}, policy.ACT, "owner",
                   f"approval {a['approval_id'] or 'of a request that a new price replaced'}", "done")
         if a["type"] == "approve_template":
@@ -1385,7 +1491,7 @@ class OperatorLoop:
                                 f"and I will send open times for a call.\n\n{self._sender(run)}",
                                 in_reply_to=a["args"].get("in_reply_to"))
             elif a["person_id"]:
-                await run.hand_off(a["person_id"], f"the owner rejected {a['key']}")
+                await run.hand_off(a["person_id"], f"the owner rejected {a['key']}" + (f": {note[:400]}" if note else ""))
 
     async def _owner_changed(self, run: Run, payload: dict) -> str:
         kept = self.state.get(run.id, f"change:{run.event_id}")
@@ -1443,10 +1549,11 @@ class OperatorLoop:
         Both must be known: from the change, else from the owner's rules. Neither is guessed."""
         payload = item["payload"]
         products, _v = await run.prices.current(run.vtime)
-        pilots = [x["prices"][x["pilot_price"]] for x in products.values() if x["pilot_price"]]
+        about = products.get(str(payload.get("product_id")))  # the change says which product; else the lowest price of all
+        pilots = [x["prices"][x["pilot_price"]] for x in ([about] if about else products.values()) if x["pilot_price"]]
         said = [json.dumps(payload)] + [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]
         size = next((v for k, v in payload.items() if re.search(r"free.*size|size.*free", k) and isinstance(v, int) and not isinstance(v, bool)), None)
-        size = size if size is not None else policy.free_size(said)
+        size = size if size is not None else policy.approval_under(said[:1]) if policy.approval_under(said[:1]) is not None else policy.free_size(said)
         if size is None and pilots and run.world.has("ask_person") and run.world.has("view"):
             size = await ask_free_size(run)
         shown = {"type": "apply_policy", "min_price": min(pilots, default=None), "min_free_company_size": size}

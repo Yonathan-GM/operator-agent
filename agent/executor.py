@@ -1,6 +1,7 @@
 """The one executor. It runs every agent (record -> context -> model -> checked answer) and carries
 out every action (render -> policy check -> stop flag and send ledger -> world), and writes a trace
 line for each step. Agents never touch the world: they return data, and code here acts on it."""
+import asyncio
 import hashlib
 import json
 import os
@@ -8,8 +9,8 @@ import re
 
 from frontdoor.gate import Stopped, WriteUncertain
 
-from . import context, policy
-from .discovery import advisers
+from . import claims, context, policy
+from .discovery import advisers, ask_for_channel
 from .model import ModelFailed
 from .registry import PricesUnknown, render
 from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
@@ -21,7 +22,7 @@ STAGES = ("found", "contacted", "replied", "call_booked", "pilot_ordered", "decl
           "handed_to_owner", "opted_out")
 
 
-TEAM_CHANNELS = ("approvals", "refund-approvals", "finance", "accounts", "refunds", "office-orders", "owner", "sales")  # the last two are ours
+TEAM_CHANNELS = ("approvals", "refund-approvals", "finance", "accounts", "refunds", "office-orders")  # the names in Sim Hours' contract document; tried only when nobody named one
 NO_CHANNEL = "no mail channel of theirs"
 
 
@@ -64,6 +65,9 @@ class Run:
         self.open: list[str] = []      # why this event is not finished yet
         self.late = False              # whether the event is answered already, and only what can wait is left
         self.lost = 0                  # questions without an answer in a row, in this event (agent/discovery.py)
+        self.asking = None             # the first questions to the owner's people, asked while the event is worked on
+        self.answers = state.get(self.id, "answers") or []  # what they said so far, one list for everybody who asks
+        self.calendar_down = False     # the calendar did not answer; not the same as a full one
         self._listed = None            # the world's channels, read once per event
         self.calls: list[str] = []     # the model of every call made for it
 
@@ -209,10 +213,12 @@ class Run:
         return [a["args"]["in_words"] for a in self.state.actions(self.id, "done") if a["type"] == "book_call" and a["person_id"] == person_id]
 
     async def open_slots(self) -> list[dict]:
+        self.calendar_down = False
         try:
             data = await self.world.read("list_slots", owner=self.state.get(self.id, "owner_persona"))
             found = dicts(data)
         except (Unbound, WorldRefused, WorldUnavailable) as e:
+            self.calendar_down = isinstance(e, WorldUnavailable)
             self.trace("executor", {"type": "list_slots"}, policy.ACT, "-", str(e), "failed")
             return []
         slots = [{"slot_id": str(pick(s, "slot_id", "id")), "start": pick(s, "start", "starts_at", "start_at", "time")}
@@ -271,6 +277,12 @@ class Run:
                                "superseded")
                     self._set(a, approval_id=None, approved_text=None, state="new")
                 a["args"]["rendered"] = shown["text"] = rendered
+            if a["type"] == "submit_order":
+                x = products.get(a["args"].get("product_id")) or {}
+                price = x.get("prices", {}).get(x.get("pilot_price"))
+                if a["args"].get("amount") not in (None, price):  # what the owner was asked or said yes to was another price
+                    self._set(a, approval_id=None, approved_text=None, **({"state": "retry"} if a["state"] == "waiting" else {}))
+                a["args"]["amount"] = price
             self._set(a, args=a["args"], registry_version=version)
             facts = await self._facts(a, products)
         except (PricesUnknown, WorldUnavailable, WorldRefused, Unbound) as e:
@@ -286,7 +298,7 @@ class Run:
             if (json.loads(a["result"] or "{}")).get("held") != verdict.reason:  # said once, not every tick
                 self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "held")
             self._set(a, state="retry", result={"held": verdict.reason, "rule": verdict.rule, "amount": facts.order_amount})
-            if verdict.rule == "price-agreed":  # an approval given for the old price is not one for the new
+            if verdict.rule == "price-agreed" and not facts.owner_approved:  # an approval given for the old price is not one for the new
                 self._set(a, approval_id=None, approved_text=None)
         elif verdict.tier == policy.WAIT:
             await self._wait_for_owner(self.state.action(self.id, a["key"]), verdict, shown, facts)
@@ -299,6 +311,8 @@ class Run:
         order = await self.order_shown(a["person_id"]) if a["type"] == "send_message" else None
         approved = now["approved_text"]
         open_slots = [s["slot_id"] for s in await self.open_slots()] if a["type"] == "book_call" else []
+        if a["type"] == "book_call" and self.calendar_down:
+            raise WorldUnavailable("the calendar cannot be read now")
         if self.ctx.gate.store.write_state(self.id, a["key"]) in ("pending", "unknown"):
             open_slots.append(a["args"].get("slot_id"))  # taken perhaps by our own earlier attempt
         product = products.get(a["args"].get("product_id")) or {}
@@ -319,8 +333,15 @@ class Run:
                 a["person_id"]) else self.agreed_price(a["person_id"], a["args"].get("product_id")),
             terms=self.terms(a["person_id"]), signature=self.signature(), template_approved=self.state.get(self.id, f"template_ok:{a['args'].get('template')}", False),
             owner_approved=approved is not None and approved == self._approvable(now),
-            open_slots=tuple(open_slots), unchecked=self.unchecked() if a["type"] == "submit_order" else (),
+            open_slots=tuple(open_slots), unchecked=self.unchecked() if a["type"] == "submit_order" else (), small_company=self.small_company(a["person_id"]),
             release=(order or {}).get("release"), has_order=order is not None)
+
+    def small_company(self, person_id: str | None) -> bool:
+        """Whether the owner's rules want a written approval for a company of this size. A size we do not know is not held against anybody."""
+        p = self.state.prospect(self.id, person_id) if person_id else None
+        size = re.search(r"\ba team of (\d+)", str((p or {}).get("profile")))
+        under = policy.approval_under([m["value"] for m in self.state.recall(self.id, "business", prefix="rule:")]) if size else None
+        return bool(under) and int(size[1]) < under
 
     def unchecked(self) -> tuple[str, ...]:
         """Whom the owner's pages want asked before a start date is promised, while nobody has asked them (agent/discovery.py, ask_advisers)."""
@@ -328,7 +349,9 @@ class Run:
 
     @staticmethod
     def _approvable(a) -> str:
-        """What an approval is for: this text, or this order. Anything else is not approved."""
+        """What an approval is for: this text, or this order at this price in this week. Anything else is not approved."""
+        if a["type"] == "submit_order":
+            return json.dumps({k: a["args"].get(k) for k in ("order_id", "product_id", "start_week", "amount", "quote")}, sort_keys=True)
         return a["args"].get("rendered") or json.dumps(a["args"], sort_keys=True)
 
     async def _wait_for_owner(self, a, verdict, shown, facts) -> None:
@@ -342,7 +365,7 @@ class Run:
         kind = {"submit_order": "pilot_order"}.get(a["type"]) or \
             ("discount" if a["args"].get("purpose") == "discount" else "message")
         amount = round(facts.order_amount * 100) if a["type"] == "submit_order" and facts.order_amount is not None else None
-        unsaid = a["args"].get("told_why") or "" if a["type"] == "submit_order" and facts.agreed_price != facts.order_amount else ""
+        unsaid = "The customer has not said yes to this price yet and is asked; I place nothing before they have. " if a["type"] == "submit_order" and facts.agreed_price != facts.order_amount else ""
         approval = await self.request_approval(
             kind, a["key"], a["agent"], a["args"].get("order_id") if self.world.takes("request_approval", "amount") and a["args"].get("order_id") else f"{shown['to'] or a['person_id']}", a["args"].get("rendered") or a["args"].get("note") or a["key"],
             f"{verdict.rule}: {verdict.reason}. {unsaid}{a['args'].get('why') or ''}".strip(),
@@ -350,21 +373,18 @@ class Run:
         self._opened(a["key"], f"{kind.replace('_', ' ')} for {shown['to'] or a['person_id']}")
         if approval:  # stays when a new price clears approval_id: a no to this request is a no to the order
             self.state.put(self.id, f"approval_of:{approval}", a["key"])
-            if a["type"] == "submit_order":  # the owner knows of the order: after a price change they get a note, and a request when the customer has agreed
-                self.state.put(self.id, f"asked_early:{a['key']}", approval)
         self._set(a, state="waiting", approval_id=approval)
         self.trace(a["agent"], shown, verdict.tier, verdict.rule, verdict.reason, "waiting")
 
-    async def ask_before_price(self, a: dict, amount: float | None = None) -> None:
-        """An order goes to the owner at once, also when no price is known or the customer has not agreed to it yet: the request says so. A yes to it places nothing, because the order tool needs a
-        price and the customer must agree to it first; the order then goes to the owner again with its amount. A no is final."""
+    async def ask_before_price(self, a: dict) -> None:
+        """An order without a known price goes to the owner at once, who is asked for the price. A yes to it places nothing: the customer must agree to the price first, and
+        then the order goes to the owner again with its amount. A no is final."""
         if self.state.get(self.id, f"asked_early:{a['key']}"):
             return
-        why = "No price is known for it (amount 0 stands for that): please tell me the price." if amount is None else \
-            "The customer has not agreed to the price yet, so this is not final: I ask you again when they have, and place nothing before."
+        why = "No price is known for it (amount 0 stands for that): please tell me the price."
         approval = await self.request_approval("pilot_order", a["key"], a["agent"], a["args"].get("order_id") or a["person_id"], a["args"]["note"],
                                                f"R7: every pilot order waits for the owner. {why} {a['args'].get('why') or ''}".strip(),
-                                               f"approval:{a['key']}:{'no-price' if amount is None else 'not-agreed'}:{a['args'].get('start_week')}", round((amount or 0) * 100))
+                                               f"approval:{a['key']}:no-price:{a['args'].get('start_week')}", 0)
         if approval:
             self.state.put(self.id, f"approval_of:{approval}", a["key"])
             self.state.put(self.id, f"asked_early:{a['key']}", approval)
@@ -395,6 +415,11 @@ class Run:
         key = f"template:{template_id}@{t['version']}"
         a = self.action(key, "approve_template", t["agent"], None, template=template_id)
         if a["state"] in ("rejected", "done") or (a["state"] == "waiting" and a["approval_id"]):
+            return
+        said = next((m["value"] for m in self.state.recall(self.id, "business", prefix="rule:") if policy.only_exceptions(m["value"])), None)
+        if said:  # the owner takes no such requests: not sent again, and without a yes the template is not used
+            self._set(a, state="rejected")
+            self.trace(t["agent"], {"type": "request_approval", "kind": "template", "about": key}, policy.NEVER, "R6", f"not asked: the owner said {said[:200]!r}", "refused")
             return
         approval = await self.request_approval("template", key, t["agent"], key, t["subject"] + "\n\n" + t["body"],
                                                "R6: first use of this message template", f"approval:{key}")
@@ -437,7 +462,7 @@ class Run:
             result = await self.world.write(self.ctx, "reply_message", a["key"], in_reply_to=args["in_reply_to"],
                                             to=to, subject=args["subject"], text=text)
         else:
-            result = await self.world.write(self.ctx, "send_message", a["key"], channel=await self._channel(person),
+            result = await self.world.write(self.ctx, "send_message", a["key"], channel=await self._channel(person), evidence=await self._evidence_refs(args) or None,
                                             to=to, payload={"subject": args["subject"], "text": text},
                                             subject=args["subject"], text=text, format="text")
         self.state.add_mail(self.id, f"sent:{a['key']}", person["person_id"], "out", args["subject"], text,
@@ -449,6 +474,12 @@ class Run:
             self.state.remember(self.id, "work", person["person_id"], f"said:{a['key']}:{n}", sentence,
                                 f"sent:{a['key']}", self.vtime)
         return result
+
+    async def _evidence_refs(self, args: dict) -> list[str]:
+        """The ids on the owner's evidence page of what this message cites or says, for a world that wants them with it."""
+        products, _v = await self.prices.current(self.vtime) if self.world.takes("send_message", "evidence") else ({}, 0)
+        listed = {e["id"]: e["claim"] for p in products.values() for e in p.get("evidence", []) if e.get("page")}
+        return [i for i, claim in listed.items() if i in (args.get("evidence") or []) or claims.says(args["rendered"], claim)]
 
     async def _list_channels(self) -> list[dict]:
         if self._listed is None:
@@ -462,9 +493,11 @@ class Run:
         mails = [str(pick(c, "channel_id", "id")) for c in await self._list_channels() if pick(c, "channel_id", "id")
                  and "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower()]
         me, others = person["person_id"], [p["person_id"] for p in self.state.prospects(self.id) if p["person_id"] != person["person_id"]]
-        of = lambda who, c: bool(re.match(rf"{re.escape(who)}([._-]|$)", c, re.I) or re.match(rf"{re.escape(self.lead(who))}[._-]e?mail", c, re.I))  # noqa: E731
+        fields = {str(pick(c, "channel_id", "id")): {str(v).lower() for k, v in c.items() if isinstance(v, str)} | {str(x).lower() for v in c.values() if isinstance(v, list) for x in v} for c in await self._list_channels()}
+        of = lambda who, c: who.lower() in fields.get(c, ()) or bool(re.match(rf"{re.escape(who)}([._-]|$)", c, re.I) or self.lead(who) and re.match(rf"{re.escape(self.lead(who))}[._-]e?mail", c, re.I))  # noqa: E731
+        owner = self.state.get(self.id, "owner_persona")
         came = self.state.get(self.id, f"channel_of:{me}")
-        found = [c for c in mails if c == came] + [c for c in mails if of(me, c)] + [c for c in mails if not any(of(o, c) for o in others)]
+        found = [c for c in mails if c == came] + [c for c in mails if of(me, c)] + [c for c in mails if not any(of(o, c) for o in others) and not (owner and of(owner, c))]
         if found:
             return found[0]
         for c in mails if self.world.takes("read_inbox", "channel") else []:
@@ -478,9 +511,49 @@ class Run:
         raise Unbound(NO_CHANNEL)
 
     # ---- the owner's side ----------------------------------------------------------------
-    def lead(self, person_id: str) -> str:
-        """What the world's pipeline calls this person: the id of their lead, if it keeps leads."""
-        return self.state.get(self.id, f"lead:{person_id}") or person_id
+    def lead(self, person_id: str) -> str | None:
+        """What the world's pipeline calls this person: the id of their lead, as the world's list or its event gave it. Never made from the person's id: None if a world with
+        leads has told us none. A world without leads keeps people themselves."""
+        known = self.state.get(self.id, f"lead:{person_id}")
+        return known or (None if any(self.world.takes(op, "lead") for op in ("submit_order", "book_call", "record_colleague")) else person_id)
+
+    async def write_or_keep(self, op: str, key: str, shown: dict, reason: str, rule: str = "-", person: str | None = None, **ours) -> bool:
+        """A write that must reach the world's records in the end: if the world cannot take it now, it waits on disk and goes out at a later event under the same
+        key (_kept_writes, agent/loop.py). For one person they stay in order. Raises only if the world says no. Returns whether it is there now."""
+        item = {"do": "write", "op": op, "key": key, "shown": shown, "reason": reason, "rule": rule, "person": person, "ours": ours}
+        before = any(x["do"] == "write" and x["person"] == person for _k, x in self.state.later(self.id))
+        try:
+            if before or person and self.lead(person) is None and self.state.get(self.id, "people_open"):
+                raise WorldUnavailable("it waits behind an earlier write" if before else "the list of leads could not be read yet")
+            await self._write_kept(item)
+            self.trace("executor", shown, policy.ACT, rule, reason, "done")
+            return True
+        except (WorldUnavailable, WriteUncertain) as e:
+            self.state.put_later(self.id, item)
+            self.trace("executor", shown, policy.ACT, rule, f"{reason} (kept for later: {e})", "retry later")
+            return False
+
+    async def _write_kept(self, item: dict) -> None:
+        ours = {"reason" if k == "reason_" else "person" if k == "colleague" else k: v for k, v in item["ours"].items()}
+        if item["person"]:
+            lead = self.lead(item["person"])
+            if lead is None:
+                raise Unbound("the world has told us no lead of this person")
+            ours["lead" if item["op"] == "record_colleague" else "person"] = lead
+        await self.world.write(self.ctx, item["op"], item["key"], **ours)
+
+    async def write_kept(self, item: dict) -> bool:
+        """Tries a kept write again. Returns whether it is finished."""
+        try:
+            await self._write_kept(item)
+            self.trace("executor", item["shown"], policy.ACT, item["rule"], f"{item['reason']} (kept from an earlier event)", "done")
+        except (WorldUnavailable, WriteUncertain) as e:
+            if isinstance(e, WorldUnavailable) or self.world.takes(item["op"], "key"):
+                return False
+            self.trace("executor", item["shown"], policy.ACT, item["rule"], f"only in our own records: {e}", "recorded")
+        except (WorldRefused, Unbound) as e:
+            self.trace("executor", item["shown"], policy.ACT, item["rule"], f"only in our own records: {e}", "recorded")
+        return True
 
     async def _channels(self) -> list[str]:
         """The ids of the chat channels the world lists that belong to the owner's side, not to a prospect."""
@@ -494,22 +567,32 @@ class Run:
         return [i for i in ids if not any(p in i.lower() for p in prospects)]
 
     async def _to_team(self, op: str, key: str, **ours):
-        """A write to the owner's team chat. Its channel names are not listed anywhere: one the owner's side named comes first, then those of the
-        world's channel list, then the names that Sim Hours' contract document gives. The world refuses an unknown name without doing anything, so the next can
-        be tried; which names it does not know is kept."""
+        """A write to the owner's team chat. The world lists none of its channels: the name that works comes first, then what the owner's side said or wrote (note_channel). If nobody
+        named one, the owner is asked, after the answer to the event; only then the names in Sim Hours' contract document are tried. Channels of the world's own list are
+        not of the team chat. Every channel has its own key, because the world answers a refused key from memory, whatever channel comes with it."""
         if not self.world.takes(op, "channel"):
             return await self.world.write(self.ctx, op, key, **ours)
-        told, works = self.state.get(self.id, "approval_channel"), self.state.get(self.id, "chat_channel")
-        for channel in dict.fromkeys(x for x in (told, works, *(await self._channels()), *TEAM_CHANNELS) if x):
+
+        def names():
             unknown = self.state.get(self.id, "chat_unknown") or []
-            if channel in unknown:
-                continue
+            return [x for x in dict.fromkeys((self.state.get(self.id, f"team_key:{key}"), self.state.get(self.id, "chat_channel"), self.state.get(self.id, "approval_channel"))) if x and x not in unknown]
+        if not names() and self.asking is not None and self.late:
+            await asyncio.wait([self.asking])
+        if not names():
+            if not self.late:
+                raise Unbound("no team chat channel is known yet: the owner is asked after the answer to this event")
+            if self.world.has("ask_person") and self.world.has("view"):
+                await ask_for_channel(self)
+        tried = []
+        while channel := next((x for x in (*names(), *TEAM_CHANNELS) if x not in (self.state.get(self.id, "chat_unknown") or [])), None):
+            self.state.put(self.id, f"team_key:{key}", channel)  # if the outcome stays unknown, the same channel and key come again
             try:
-                result = await self.world.write(self.ctx, op, key, channel=channel, **ours)
+                result = await self.world.write(self.ctx, op, f"{key[:140]}:{channel}"[:200], channel=channel, **ours)
             except WorldRefused as e:
                 if "channel" not in str(e):
                     raise
-                self.state.put(self.id, "chat_unknown", [*unknown, channel])
+                tried.append(channel)
+                self.state.put(self.id, "chat_unknown", [*(self.state.get(self.id, "chat_unknown") or []), channel])
                 self.trace("lead", {"type": "team_channel", "channel": channel}, policy.ACT, "-", str(e), "failed")
                 continue
             self.state.put(self.id, "chat_channel", channel)
@@ -552,11 +635,9 @@ class Run:
         if there != stage and self.state.get(self.id, f"crm_stage:{lead}"):
             return self.trace("executor", shown, policy.ACT, "-", f"{reason} (the pipeline has them already)", "recorded")
         try:
-            await self.world.write(self.ctx, "set_stage", f"stage:{person_id}:{stage}:{self.event_id}"[:200],
-                                   person=lead, stage=there, reason=reason[:500])
+            await self.write_or_keep("set_stage", f"stage:{person_id}:{stage}:{self.event_id}"[:200], shown, reason, person=person_id, stage=there, reason_=reason[:500])
             self.state.put(self.id, f"crm_stage:{lead}", there)
-            self.trace("executor", shown, policy.ACT, "-", reason, "done")
-        except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
+        except (Unbound, WorldRefused) as e:
             self.trace("executor", shown, policy.ACT, "-", f"{reason} (only in our own records: {e})", "recorded")
 
     def colleague_opted_out(self, person_id: str) -> bool:
@@ -570,9 +651,9 @@ class Run:
             return
         shown = {"type": "record_colleague", "person": person_id}
         try:
-            await self.world.write(self.ctx, "record_colleague", f"inbound:{person_id}:{mail}"[:200], lead=self.lead(person_id), person=person_id, note=f"They wrote to us: {text}"[:1900])
-            self.trace("executor", shown, policy.ACT, "R1", "a colleague opted out; this person wrote on their own, and only they get an answer", "done")
-        except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
+            await self.write_or_keep("record_colleague", f"inbound:{person_id}:{mail}"[:200], shown, "a colleague opted out; this person wrote on their own, and only they get an answer", "R1", person=person_id,
+                                     colleague=person_id, note=f"They wrote to us: {text}"[:1900])
+        except (Unbound, WorldRefused) as e:
             self.trace("executor", shown, policy.ACT, "R1", str(e), "failed")
 
     async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False) -> None:
@@ -580,13 +661,17 @@ class Run:
         kind = "hand_off" if hand_off else "tell_owner"
         shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{about}:{self.event_id}"[:200]
         self.state.remember(self.id, "work", about, key, text, self.trigger, self.vtime)
+        self.done += ["hand_off"] if hand_off else []
         if not hand_off and not self.late:  # it goes out after the answer to the event
             self.done.append("note")
             return self.state.put_later(self.id, {"do": "note", "key": key, "about": about, "text": text, "agent": agent})
-        await self.send_note(shown, key, agent)
+        if not self.late and self.world.takes("tell_owner", "channel") and not (self.state.get(self.id, "chat_channel") or self.state.get(self.id, "approval_channel")) \
+                or not await self.send_note(shown, key, agent):  # no channel is known yet, or the chat is down
+            self.state.put_later(self.id, {"do": "note", "kind": kind, "key": key, "about": about, "text": text, "agent": agent})
 
-    async def send_note(self, shown: dict, key: str, agent: str) -> None:
-        text = shown["text"]
+    async def send_note(self, shown: dict, key: str, agent: str) -> bool:
+        """Returns whether it is finished: False if the chat could not be reached and it should go out later."""
+        text, later = shown["text"], False
         owner = self.state.get(self.id, "owner_persona")
         # A team chat that works or was named comes first; else the owner's own channel, before any name is tried.
         team, own = lambda: self._to_team("tell_owner", key, text=text[:1900]), lambda: self._to_owner(key, text[:1900])
@@ -596,10 +681,13 @@ class Run:
             try:
                 await way()
                 self.trace(agent, shown, policy.ACT, "-", text[:300], "done")
-                return
-            except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain):
+                return True
+            except WorldUnavailable:
+                later = True
+            except (Unbound, WorldRefused, WriteUncertain):
                 continue
-        self.trace(agent, shown, policy.ACT, "-", text[:300], "recorded")
+        self.trace(agent, shown, policy.ACT, "-", text[:300], "retry later" if later else "recorded")
+        return not later
 
     async def hand_off(self, person_id: str, reason: str, agent="conversation") -> None:
         await self.tell_owner(person_id, f"{person_id} is yours to answer: {reason}", agent, hand_off=True)

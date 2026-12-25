@@ -193,9 +193,11 @@ _TIME = re.compile(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b\d{1,2}:\d\d
 _OTHERS = re.compile(r"\b(not|never|stop)\b[^.]{0,20}\bcontact(ing)? (?!you\b)\w|\basked (us )?not to be contacted\b", re.I)
 
 
-def unbacked_claim(text: str) -> str | None:
+def unbacked_claim(text: str, products: dict | None = None) -> str | None:
     """A sentence about results or other customers. The registry's evidence never reads like these."""
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", claims.without_lacks(text)):
+        if any(e.get("page") and claims.backed(sentence, [e["claim"]]) for p in (products or {}).values() for e in p.get("evidence", [])):
+            continue  # word for word what the owner's evidence page says
         if _INVENTED.search(sentence) or _BETTER.search(sentence) and not _NOT.search(sentence):
             return f"a claim without evidence: {sentence.strip()[:120]!r}"
     return None
@@ -302,10 +304,54 @@ def earliest_week(rules) -> int | None:
     return max((int(m[1] or m[2]) for r in rules for s in _sentences(r) if re.search(r"\b(pilots?|start\w*)\b", s, re.I) for m in [_EARLIEST.search(s)] if m), default=None)
 
 
-def told_and_quiet(thread: list[dict], amount: float) -> bool:
-    """Whether we told them this amount and they have not written since."""
-    first = next((i for i, m in enumerate(thread) if m["direction"] == "out" and float(amount) in money_in(m["text"])), None)
-    return first is not None and not any(m["direction"] == "in" for m in thread[first:])
+_NO_START = re.compile(r"\b(?:cannot|can['\u2019]?t|can not|must not|never|not|no)\b[^.]*?\bstart\w*\b(.*)|\bno pilots?\b(.*)", re.I)
+_ONLY_START = re.compile(r"\bstart\w*\b.*?\b(?:must|only|has to|have to)\b(.*)|\bonly start\w*\b(.*)", re.I)
+
+
+def week_refused(rules, week: str | None) -> str | None:
+    """What the owner's people say against a start in this week ("week-4"), or None. "Pilots cannot start in the last week (week-4)", "start_week must be in
+    week-1, week-2 or week-3" and "a pilot can start in week 3 at the earliest" are understood."""
+    m = re.fullmatch(r"week-(\d+)", str(week))
+    if not m:
+        return None
+    n, first, weeks = int(m[1]), earliest_week(rules), lambda x: {int(k) for k in re.findall(r"\bweek[ -]?(\d{1,2})\b", x or "", re.I)}
+    if first and n < first:
+        return f"a pilot can start in week {first} at the earliest"
+    for s in (s.replace("start_week", "start week") for r in rules for s in _sentences(r)):
+        no, only = _NO_START.search(s), _ONLY_START.search(s)
+        if no and not re.search(r"\bbefore\b", s, re.I) and n in weeks(no[1] or no[2]) or only and not no and weeks(only[1] or only[2]) and n not in weeks(only[1] or only[2]):
+            return s
+    return None
+
+
+def weeks_open(rules) -> list[int]:
+    """The weeks of a month that a rule does not refuse."""
+    return [n for n in range(1, 5) if not week_refused(rules, f"week-{n}")]
+
+
+def approval_under(rules) -> int | None:
+    """Below this number of people a company needs the owner's written approval before outreach or an order; None without such a rule."""
+    said = [int(m[1]) for r in rules for s in _sentences(r) if re.search(r"\bapprov", s, re.I) and not re.search(r"\bno approval\b", s, re.I) for m in re.finditer(
+        r"\b(?:compan(?:y|ies)|teams?|customers?|prospects?|accounts?)\b[^.]{0,30}?\b(?:under|below|fewer than|less than|smaller than) (\d{1,5})\b", s, re.I)]
+    return max(said, default=None)
+
+
+def only_exceptions(rule: str) -> bool:
+    """Whether the owner says to take no ordinary requests for approval."""
+    return bool(re.search(r"\bonly (?:decide|approve|handle|take|review)\w* (?:on |the )?exceptions?\b", rule, re.I))
+
+
+def address_fits(address: str | None, person: dict) -> bool:
+    """Whether an address is plainly this person's: first and last name before the @, the company after it ("nora.vey@haldenfreight.example")."""
+    local, _, domain = str(address or "").lower().partition("@")
+    name = re.findall(r"\w+", re.split(r"[\u00b7|,(]", str(person.get("name") or "").lower())[0])[:2]
+    company = re.sub(r"\W+", "", str(person.get("company") or "").lower())
+    return len(name) == 2 and re.split(r"[._+-]", local)[:2] == name and bool(company) and re.sub(r"\W+", "", domain.split(".")[0]) == company
+
+
+def names_the_price(quote: str, amount: float | None) -> bool:
+    """Whether an order says itself that it is for this amount: "our pilot order at $4,000". That is a yes to the price, in their words."""
+    return amount is not None and set(money_in(quote)) == {float(amount)} and not _UNSURE.search(quote)
 
 
 def agrees(text: str, amount: float) -> bool:
@@ -410,9 +456,17 @@ def asks_for_times(text: str) -> bool:
 _BOOKS = re.compile(r"\b(ready|happy|want|like|love|please|let['\u2019]?s|go ahead)\b[^.?!]{0,25}\b(book|schedule|set up|arrange)\b[^.?!]{0,15}\b(call|meeting)\b", re.I)
 
 
+_CAN_WE = re.compile(r"\b(can|could|may|shall) (we|i|you) (\w+ )?(book|schedule|grab|set up|arrange)\b[^.?!]{0,40}\b(call|meeting|slot)\b", re.I)
+_SOON = re.compile(r"\b(this week|today|tomorrow|as soon as possible|asap|first (open|available|free))\b", re.I)
+
+
+def soon(text: str) -> bool:
+    return bool(_SOON.search(new_text(text)))
+
+
 def books_a_call(text: str) -> bool:
-    """Whether a customer plainly asks for a call to be booked and names no time: "Ready to book a call"."""
-    return any(_BOOKS.search(s) and not _UNSURE.search(s) and not times_named(s) and not _TIME.search(s) for s in _sentences(new_text(text)))
+    """Whether a customer plainly asks for a call to be booked and names no time: "Ready to book a call", "Can we grab a slot for a call?"."""
+    return any((_BOOKS.search(s) and not _UNSURE.search(s) or _CAN_WE.search(s) and not _UNSURE.search(_CAN_WE.sub("", s).replace("?", ""))) and not times_named(s) and not _TIME.search(s) for s in _sentences(new_text(text)))
 
 
 def free_size(texts: list[str]) -> int | None:
@@ -524,6 +578,7 @@ class Facts:
     terms: tuple = ()                 # what the owner agreed with this person, word for word
     needs: tuple = ()                 # what the world's order tool must be told and we do not know: "price", "start week"
     unchecked: tuple = ()             # who the owner wants asked before a start date is promised, and nobody has asked yet
+    small_company: bool = False       # the owner's rules want a written approval for a company of this size
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
 
@@ -568,22 +623,21 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if kind == "submit_order":
         if not may_order(person):
             return Verdict(NEVER, "R7", "the yes did not come from someone known to decide")
-        # An order in plain words before any price was named: they are told the price at once, and the owner's yes to that price is enough
-        # if they have not written since. Any other price needs a yes of theirs.
-        told = args.get("price_told") is not None and args["price_told"] == facts.order_amount and told_and_quiet(facts.thread, facts.order_amount)
-        if facts.order_amount is not None and facts.agreed_price != facts.order_amount and not told:
+        against = week_refused(facts.found, args.get("start_week"))
+        if against:
+            return Verdict(HOLD, "start-week", f"the owner's people say about {args['start_week']}: {against}")
+        # Two yeses, always: the customer's to today's price, then the owner's to the order. Only a company the owner wants to approve itself is brought
+        # to the owner while the customer is still asked; nothing is placed before both have said yes.
+        if facts.order_amount is not None and facts.agreed_price != facts.order_amount and (facts.owner_approved or not facts.small_company):
             agreed = f"they agreed to {facts.agreed_price:g}" if facts.agreed_price is not None else "they were told no price"
             return Verdict(HOLD, "price-agreed", f"{agreed}, the price is {facts.order_amount:g} now: they must say yes to it first")
         if facts.needs:
             return Verdict(HOLD, "order-details", f"not known yet: {', '.join(facts.needs)}")
-        week, first = re.fullmatch(r"week-(\d+)", str(args.get("start_week"))), earliest_week(facts.found)
-        if week and first and int(week[1]) < first:
-            return Verdict(HOLD, "start-week", f"the owner's people say that a pilot can start in week {first} at the earliest")
         held = discovered(kind, facts)
         if held:
             return held
         if not facts.owner_approved:
-            return Verdict(WAIT, "R7", "every pilot order waits for the owner")
+            return Verdict(WAIT, "R7", f"every pilot order waits for the owner{', and a company of this size needs your written approval' if facts.small_company else ''}")
         if facts.unchecked:
             return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
         return Verdict(TELL, "R7", "the owner approved this order")
@@ -626,6 +680,9 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if held:
         return held
 
+    if facts.small_company and args["purpose"] in ("first", "follow-up") and not facts.owner_approved:
+        return Verdict(WAIT, "small-company", "the owner wants to approve companies of this size before we write to them first")
+
     # --- wait, unless the owner approved this very text
     if facts.owner_approved:
         return Verdict(TELL, "owner", "the owner approved this message")
@@ -634,7 +691,7 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     problem = unbacked_number(text, facts.products, facts.terms)
     if problem:
         return Verdict(WAIT, "R4", problem)
-    problem = unbacked_claim(text)
+    problem = unbacked_claim(text, facts.products)
     if not problem and args["purpose"] != "status":  # a status is what order_status shows; R12 checks it
         ours = without_terms(text, facts.terms)
         problem = claims.beyond_evidence(ours, facts.products, facts.theirs, person.get("company") or "") or quoted.misquoted(ours, facts.wrote, facts.agreed)

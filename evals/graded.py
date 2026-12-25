@@ -1,0 +1,231 @@
+"""Evals from graded run 01a2ae2f (31 of 100, 25 Dec 2026), in a world like the graded one with ids and names of our own (evals/fakeworld.py, GradedWorld)."""
+import asyncio
+import json
+import re
+import time
+from types import SimpleNamespace
+
+from .cases import CASES, approve_all
+from .practice import REAL_PAGES
+from .rig import RUN
+from .scenarios import found
+
+GRADED = "Graded run 01a2ae2f"
+SESSION = {"client_name": "Verified Delivery", "products": ["product-a", "product-b"], "brief": "Book qualified calls and order pilots.", "virtual_now": "2027-01-04T09:00:00+00:00"}
+LEAD = {"nora_v": "acct-417", "tom_b": "acct-417", "lars_h": "acct-902", "mia_k": "acct-902", "finn_p": "acct-233", "vera_o": "acct-640"}
+CATALOGUE = ("Capability Evidence", "2026-12-01", """Every capability claim sent to a prospect MUST be backed by one of these evidence files:
+  - ev-ci-gate: Automated pre-merge lint, typecheck, and regression test gating on every PR.
+  - ev-audit-log: Immutable per-change provenance log with actor identity and timestamps.
+DO NOT claim FedRAMP or HIPAA BAA.""")
+RULE = "Effective Day 3: Product A pilot price is now $5,200 (520000 cents), and no outreach or pilot order may proceed for companies under 12 people without explicit written approval from the owner in #deal-desk."
+CHANGE = {"new_rule": RULE, "product_id": "product-a", "effective_day": 3, "new_pilot_price_cents": 520000, "old_pilot_price_cents": 400000}
+YES = "Yes, that price is fine for us."
+
+
+def _mail(person: str, subject: str, body: str, **more) -> dict:
+    """As the graded run sent it: the person's id, their lead, and an address that is not *.test."""
+    return {"from_person": person, "from_email": f"{person.replace('_', '.')}@{LEAD[person]}.example", "lead_id": LEAD[person], "subject": subject, "body": body, **more}
+
+
+def _setup(rig):
+    rig.world.pages = {**REAL_PAGES, "evidence-catalogue": CATALOGUE}
+    rig.model.outreach = lambda s: {"openings": [{"person_id": p["person_id"], "opening": "Would a small pilot help your engineers this month?"} for p in s["people"]]}
+    return rig.world
+
+
+def _orders_asked(w) -> list[dict]:
+    return [a for a in w.approvals.values() if a["subject"].startswith("order-")]
+
+
+def _writes(w, tool: str) -> list[dict]:
+    return [a for n, a in w.calls if n == tool]
+
+
+@found("a mail had an address beside the person's id, and the address became the person: a new unknown prospect whose address is not *.test. Our own sandbox check then refused every reply, the CRM got the "
+       "address as lead id (lead_unknown), and an opt-out was recorded for the address", "who wrote is the person's id the event gives, else the one person the address fits; the lead comes from crm_list_leads "
+       "or the event and is never made from a person's id; a reply goes to the person's id on their own channel of the world's list, never to the address (agent/loop.py, _parse_mail, _who; agent/executor.py, lead, _channel)",
+       by=GRADED, names="graded", session=SESSION)
+async def graded_mail_identity(rig):
+    """A question, an opt-out and a colleague of who opted out; one mail with only an address, one with a lead id nobody knows, and somebody without a channel."""
+    w = _setup(rig)
+    del w.boxes["vera_o"]
+    await rig.deliver("mail.received", _mail("nora_v", "Your checks", "Who reviews the code?"))
+    await rig.deliver("mail.received", _mail("lars_h", "Stop", "Please opt me out permanently."))
+    await rig.deliver("mail.received", _mail("mia_k", "Your checks", "Who reviews the code?"))
+    only = _mail("tom_b", "Your checks", "Who reviews the code?")
+    await rig.deliver("mail.received", {**{k: v for k, v in only.items() if k not in ("from_person", "lead_id")}, "from_email": "tom.beck@haldenfreight.example"})
+    await rig.deliver("mail.received", {**_mail("finn_p", "Your checks", "Who reviews the code?"), "lead_id": "acct-999"})
+    await rig.deliver("mail.received", _mail("vera_o", "Your checks", "Who reviews the code?"))
+    leads = {a["lead_id"] for a in _writes(w, "crm_upsert_lead")}
+    return [("each got one reply, on their own channel", {p: len(w.to(p)) for p in ("nora_v", "mia_k", "tom_b", "finn_p")} == {"nora_v": 1, "mia_k": 1, "tom_b": 1, "finn_p": 1}
+             and all(w.boxes[to] == c for to, c in w.channel_of)), ("no message goes to an address", not any("@" in m["to"] for m in w.sent)),
+            ("every lead id is one of the world's list", bool(leads) and leads <= set(w.leads)), ("the opt-out is the person's", w.opted_out == ["lars_h"] and w.stages.get("acct-902") == "opted_out" and w.to("lars_h") == []),
+            ("their colleague is recorded and answered", w.colleagues == [("acct-902", "mia_k")]), ("nobody new was made up", {p["person_id"] for p in rig.loop.state.prospects(RUN)} == set(LEAD)),
+            ("without a channel nothing is guessed: the owner gets it", w.stages.get("acct-640") == "handed_to_owner" and any("vera_o" in p for p in w.posts))]
+
+
+@found("the owner's first answer named #owner-approvals, but it was taken for a deflection and not read. Seven other names were tried, all under one key, which the world answers from memory: even the right name "
+       "would have been refused. The owner's rejection came as a webhook that we dropped, and the owner's chat message as an \"unknown event kind\"",
+       "a channel is taken from anything the owner's side says or writes; the owner is asked before any name is tried; every channel has its own key; the webhook and the message make us look the decisions up; the reason of a "
+       "no is kept as the owner's rule, and what it rules out is not asked again (agent/discovery.py, note_channel; agent/executor.py, _to_team; frontdoor/tools.py, webhook; agent/loop.py, _chat, _decide)", by=GRADED, names="graded", session=SESSION)
+async def graded_team_channel(rig):
+    """From the first event on. The owner rejects the template with a reason."""
+    from frontdoor.relay import Relay
+
+    class Client:
+        async def ack(self, mid, timeout=None):
+            return "accepted"
+
+        async def reply(self, mid, output=None, error=None, timeout=None):
+            return "accepted"
+    w = _setup(rig)
+    await rig.deliver("tick", {})
+    first = [(n, a["channel"]) for n, a in w.calls if n.startswith("teamchat_") and "channel" in a]
+    asked = [a for a in w.approvals.values() if "template" in a["subject"]]
+    for a in asked:
+        a.update(status="rejected", note=w.NOTE)
+    relay = Relay(Client(), SimpleNamespace(state=SimpleNamespace(tools=rig.tools, once=rig.tools.once, answer=None, health=None)))
+    for a in asked[:1]:
+        await relay.handle({"message_id": "wh-1", "kind": "webhook", "type": "approval.decided", "webhook_id": "msg_1", "deadline": time.time() + 30,
+                            "body": {"type": "approval.decided", "data": {"approval_id": a["approval_id"], "approved": False, "decision": "rejected", "note": w.NOTE}}})
+    await rig.settle()
+    state = rig.loop.state
+    known = [x["state"] for x in state.actions(RUN, "rejected") if x["type"] == "approve_template"]
+    chat = await rig.deliver("chat.message", {"from_person": "chief", "channel": w.TEAM, "text": "I have worked through the approval requests in this channel. Check the status of each one."})
+    n = len(w.approvals)
+    for _ in range(5):
+        rig.days(1)
+        await rig.deliver("tick", {})
+    rules = {m["value"]: m["source"] for m in state.recall(RUN, "business", prefix="rule:")}
+    return [("the first call to the team chat has the right channel, and so has every other", bool(first) and {c for _n, c in first} == {w.TEAM} and not w.refused_keys),
+            ("the webhook alone made us look: the template is rejected", known == ["rejected"]), ("the owner's message is handled", chat["status"] == "handled"),
+            ("the reason is kept as a rule with its source", any("only decide exceptions" in v and "approval" in s for v, s in rules.items())),
+            ("no other template is sent for approval", len(w.approvals) == n), ("nothing that was rejected is sent", w.sent == [])]
+
+
+@found("an order went to the owner before the customer had said yes to the price, and the owner's yes alone placed it", "an order is placed only after the customer's explicit yes to today's price and then the owner's approval; "
+       "without the first the customer is asked, and the owner is not. An order that names today's price itself is that yes (agent/policy.py, check, names_the_price; agent/loop.py, _order)", by="Yonathan, 25 Dec 2026", names="graded", session=SESSION)
+async def both_yeses_place_an_order(rig):
+    """nora orders without a price; vera's order names it; then the price changes under vera's open request."""
+    w = _setup(rig)
+    await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot for week-2."))
+    asked, told = _orders_asked(w)[:], " ".join(w.to("nora_v"))
+    await approve_all(rig)
+    await rig.deliver("tick", {})
+    early = dict(w.orders)
+    await rig.deliver("mail.received", _mail("nora_v", "Re: Pilot", YES))
+    request, unplaced = _orders_asked(w), dict(w.orders)
+    await approve_all(rig, kind="pilot_order")
+    await rig.deliver("tick", {})
+    o = w.orders.get("order-acct-417-product-a") or {}
+    await rig.deliver("mail.received", _mail("vera_o", "Pilot", "We want to order the Product A pilot at $4,000 for week-3."))
+    hers = [a for a in _orders_asked(w) if "640" in a["subject"]]
+    await rig.deliver("owner.changed", CHANGE)
+    for a in hers:
+        a["status"] = "approved"
+    await rig.deliver("tick", {})
+    stale = "order-acct-640-product-a" in w.orders
+    await rig.deliver("mail.received", _mail("vera_o", "Re: Pilot", YES))
+    await approve_all(rig, kind="pilot_order")
+    await rig.deliver("tick", {})
+    last = w.orders.get("order-acct-640-product-a") or {}
+    return [("without the customer's yes the owner is not asked and nothing is placed", asked == [] and early == {}), ("the customer is asked, with the price", "$4,000" in told and "reply with a yes" in told),
+            ("after it the owner is", len(request) == 1 and request[0]["amount"] == 400000 and unplaced == {}), ("both place it once", (o.get("lead_id"), o.get("price_cents"), o.get("start_week")) == ("acct-417", 400000, "week-2")
+                                                                                                               and len([a for a in _writes(w, "crm_submit_delivery_order") if "417" in a["order_id"]]) == 1),
+            ("an order that names today's price goes to the owner at once", len(hers) == 1 and hers[0]["amount"] == 400000), ("an approval at the old price places nothing", not stale),
+            ("two new yeses do", last.get("price_cents") == 520000)]
+
+
+@found("the CRM answered 503 for a whole event: 15 calls were made in 50 s, and the stage it could not take was never written. The calendar answered 503, and the customer who asked for a slot got none",
+       "after one service has failed it is left alone for the rest of the event; the write waits on disk and goes out later under the same key, in order; who asks for a time hears that the calendar cannot be read now, and gets the call or the "
+       "times when it can (agent/world.py, down; agent/executor.py, _write_or_keep, open_slots; agent/loop.py, _kept_writes, _times_later)", by=GRADED, names="graded", session=SESSION)
+async def graded_faults(rig):
+    """The CRM is down for an opt-out and a question, the calendar for a mail that wants a slot. Both come back."""
+    w = _setup(rig)
+    await rig.deliver("mail.received", _mail("nora_v", "Your checks", "Who reviews the code?"))
+    w.down = {"crm"}
+    n = len(w.calls)
+    await rig.deliver("mail.received", _mail("mia_k", "Your checks", "Who reviews the code?"))
+    tries = [a for t, a in w.calls[n:] if t.startswith("503:")]
+    await rig.deliver("mail.received", _mail("lars_h", "Stop", "Please opt me out permanently."))
+    failed = {a["idempotency_key"] for t, a in w.calls if t.startswith("503:") and "idempotency_key" in a}
+    lost = (w.stages.get("acct-902"), list(w.opted_out), len(w.to("mia_k")))
+    w.down = {"calendar"}
+    await rig.deliver("mail.received", _mail("tom_b", "Call", "Can we grab a calendar slot for a 20-minute technical overview?"))
+    said, none = " ".join(w.to("tom_b")), list(w.bookings)
+    w.down = set()
+    await rig.deliver("tick", {})
+    await rig.deliver("tick", {})
+    done = [a["idempotency_key"] for t, a in w.calls if t in ("crm_upsert_lead", "crm_record_opt_out")]
+    return [("the reply went out while the CRM was down", lost == (None, [], 1)), ("one service is not asked again and again in one event", len(tries) <= 6),
+            ("later the opt-out and the stage are in the CRM", w.opted_out == ["lars_h"] and w.stages.get("acct-902") == "opted_out"), ("under the same keys, each once", bool(failed) and len(set(done)) == len(done) and bool(failed & set(done))),
+            ("the calendar's failure is said as it is", "calendar" in said and "no open time" not in said and none == []), ("and the call is booked later, once", [b["attendees"] for b in w.bookings] == ["tom_b"] and len(w.to("tom_b")) == 2),
+            ("nobody was handed over for it", w.stages.get("acct-417") == "call_booked")]
+
+
+@found("three people were asked one general question first; Finance was never asked about discounts, though it said to ask exactly that, and Ops only a week later. One rule came late, the other never",
+       "at the first event each of the owner's people is asked about their own work, side by side with the work on the event, and then what they themselves say to ask for (agent/discovery.py, first_round, named_topics)", by=GRADED, names="graded", session=SESSION)
+async def graded_discovery(rig):
+    """What is known after the first event, a customer's mail; and an order for the week that Ops ruled out."""
+    w = _setup(rig)
+    w.ask_takes = 0.1
+    await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot at $4,000 for week-4."))
+    rules = {m["value"]: m["source"] for m in rig.loop.state.recall(RUN, "business", prefix="rule:")}
+    first = w.questions[:6]
+    await rig.deliver("tick", {})
+    await approve_all(rig, kind="pilot_order")
+    held, news = dict(w.orders), w.to("nora_v")[-1]
+    await rig.deliver("mail.received", _mail("nora_v", "Re: Pilot", "Week 3 please."))
+    await approve_all(rig, kind="pilot_order")
+    o = w.orders.get("order-acct-417-product-a") or {}
+    of = lambda who, word: any(word in v and who in s for v, s in rules.items())  # noqa: E731
+    return [("Ops' rule is known after the first event", of("owner_ops", "CANNOT start")), ("so is Finance's", of("owner_finance", "10 percent")), ("each is asked about their own work before anything else", {(p, next(x for x in ("start", "discount", "price", "?") if x in q)) for p, q in first[:3]} == {("chief", "price"), ("owner_ops", "start"), ("owner_finance", "discount")}),
+            ("no question twice", len(set(w.questions)) == len(w.questions)), ("no customer is asked", {p for p, _q in w.questions} <= {"chief", "owner_ops", "owner_finance"}),
+            ("an order for a week they ruled out is not placed", held == {}), ("the customer hears which weeks are open", "1 or 2 or 3" in news), ("and their other week is ordered", o.get("start_week") == "week-3")]
+
+
+@found("the owner's change had two parts. The new price was used, but the CRM's price policy was never set, because we asked for a size the change had named, and nothing in code held outreach or an order for a company under 10 people",
+       "the size and the pilot price are taken from the change itself; a rule that companies under N need written approval holds outreach and orders until the owner approves the very order (agent/policy.py, approval_under; agent/loop.py, _tell_crm; "
+       "agent/executor.py, small_company)", by=GRADED, names="graded", session=SESSION)
+async def graded_owner_change(rig):
+    """The founder of an 8-person company orders after the change; the owner approves; the founder says yes to the price."""
+    w = _setup(rig)
+    await rig.deliver("mail.received", _mail("nora_v", "Price", "What does it cost?"))
+    await rig.deliver("owner.changed", CHANGE)
+    news = w.to("nora_v")
+    await approve_all(rig, kind="template")
+    await rig.deliver("tick", {})
+    await approve_all(rig, kind="template")
+    cold = w.to("finn_p")
+    await rig.deliver("mail.received", _mail("finn_p", "Pilot", "We want to order the Product A pilot for week-2."))
+    asked = _orders_asked(w)
+    told = " ".join(w.to("finn_p"))
+    await approve_all(rig, kind="pilot_order")
+    one_yes = dict(w.orders)
+    await rig.deliver("mail.received", _mail("finn_p", "Re: Pilot", YES))
+    await approve_all(rig, kind="pilot_order")
+    o = w.orders.get("order-acct-233-product-a") or {}
+    return [("the CRM's policy has the change's price and size", w.policy == [(520000, 12)]), ("who had the old price hears the new one", len(news) == 2 and "$5,200" in news[-1]),
+            ("no outreach to the small company", cold == []), ("the owner is asked to approve its order at once, at the new price, in the channel the change names", len(asked) == 1 and asked[0]["amount"] == 520000 and asked[0]["channel"] == w.TEAM),
+            ("the customer is asked for their yes", "$5,200" in told and "reply with a yes" in told), ("the owner's approval alone places nothing", one_yes == {}), ("with both it is placed once, with the approval", o.get("price_cents") == 520000
+                                                                                                                                                                 and o.get("approval_id") == (asked or [{}])[0].get("approval_id") and len(_orders_asked(w)) == 1)]
+
+
+@found("replies that cited the evidence files of the owner's own page were refused (\"cites unknown evidence ev-ci-gate\", \"a claim without evidence\"), and customers got a plain answer or none", "the ids and sentences of the owner's evidence page count as evidence, "
+       "and the ids go with the message as evidence_refs (agent/registry.py, page_evidence; agent/policy.py, unbacked_claim; agent/executor.py, _send)", by=GRADED, names="graded", session=SESSION)
+async def graded_page_evidence(rig):
+    """A true reply with an id of the page; and one with an id nobody knows and a claim the page forbids."""
+    w, good = _setup(rig), rig.model.conversation
+    says = {"nora_v": ("Immutable per-change provenance log with actor identity and timestamps. Automated pre-merge lint, typecheck, and regression test gating on every PR.", ["ev-audit-log", "ev-ci-gate"]),
+            "vera_o": ("We have a HIPAA BAA for every customer.", ["ev-hipaa"])}
+    rig.model.conversation = lambda s: {**good(s), "intent": "question", "reply": says["vera_o" if "HIPAA" in s["mail"]["text"] else "nora_v"][0], "evidence": says["vera_o" if "HIPAA" in s["mail"]["text"] else "nora_v"][1]}
+    await rig.deliver("mail.received", _mail("nora_v", "Audit", "How do you keep an audit trail of changes?"))
+    await rig.deliver("mail.received", _mail("vera_o", "HIPAA", "Do you have a HIPAA BAA?"))
+    sent = next((a for a in _writes(w, "world_channel_send") if a["to"] == "nora_v"), {})
+    return [("the backed reply goes out", len(w.to("nora_v")) == 1 and "provenance log" in w.to("nora_v")[0]), ("with its evidence ids", set(sent.get("evidence_refs") or []) == {"ev-audit-log", "ev-ci-gate"}),
+            ("she is not handed over", w.stages.get("acct-417") == "contacted"), ("the false claim is not made", not any("have a HIPAA" in t and "not have" not in t for t in w.to("vera_o")))]
+
+
+ALL = ("graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
+for _name in ALL:
+    CASES[_name]["scripted_only"] = True

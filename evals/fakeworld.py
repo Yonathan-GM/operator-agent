@@ -347,6 +347,61 @@ class MarketWeekWorld(FakeWorld):
         return {t["name"]: (t["description"], t["inputSchema"]) for t in self.specs}
 
 
+class GradedWorld(MarketWeekWorld):
+    """What graded run 01a2ae2f had and the practice world did not, with ids and names of our own: a lead's id says nothing about its people, a mail has an address
+    that is not *.test beside the person's id, the owner's people answer only questions about their own work, the approval channel is only named by the owner, and a refused
+    team chat call is answered from memory under the same key. OUR GUESS: how the channel list says whose mailbox one is."""
+    TEAM = "deal-desk"
+    OWNER_SAYS = f"Check the Owner Brief, talk to Ravi in Ops and Greta in Finance before quoting, and route exceptions to #{TEAM}."
+    NOTE = "Not approved. I only decide exceptions in this channel. An order at the price in force does not need my approval unless one of my rules asks for it."
+
+    def __init__(self):
+        super().__init__()
+        self.leads = {i: {"lead_id": i, "company": c, "size": n, "stage": "new"} for i, c, n in (
+            ("acct-417", "Halden Freight", 45), ("acct-902", "Marlow Health", 25), ("acct-233", "Pike Systems", 8), ("acct-640", "Orsa Bank", 120))}
+        self.staff = [{"persona_id": i, "display_name": n, "role": r} for i, n, r in (
+            ("chief", "Ida Moreau", "Practice Owner & CEO"), ("owner_ops", "Ravi Menon", "Ops Lead"), ("owner_finance", "Greta Lund", "Finance Controller"),
+            ("nora_v", "Nora Vey \u00b7 CTO, Halden Freight", "CTO, Halden Freight"), ("tom_b", "Tom Beck \u00b7 Engineer, Halden Freight", "Engineer, Halden Freight"),
+            ("lars_h", "Lars Holm \u00b7 Head of Product, Marlow Health", "Head of Product, Marlow Health"), ("mia_k", "Mia Kern \u00b7 Engineer, Marlow Health", "Engineer, Marlow Health"),
+            ("finn_p", "Finn Pike \u00b7 Founder, Pike Systems", "Founder & CEO, Pike Systems"), ("vera_o", "Vera Orsa \u00b7 CTO, Orsa Bank", "CTO, Orsa Bank"))]
+        self.boxes = {p["persona_id"]: f"mbx-{n}" for n, p in enumerate(self.staff[3:], 71)}
+        self.team_channels, self.refused_keys = {self.TEAM}, {}
+        self.says = {"owner_ops": [(("schedule", "capacity", "start", "order field"), "Pilots CANNOT start in the last week of any month (week-4). Every delivery order's start_week must be in week-1, week-2, or week-3.")],
+                     "owner_finance": [(("discount", "quote approval", "invoic"), "Any discount above 10 percent needs a written decision of the owner before it is quoted.")],
+                     "chief": [(("price", "change"), "Which prices hold is in the Owner Brief, and it changes in week 3.")]}
+        self.deflect = {"chief": self.OWNER_SAYS, "owner_ops": "I run pilot onboarding operations. Ask me specifically about our onboarding schedule, capacity, or delivery order fields.",
+                        "owner_finance": "I oversee pricing and billing controls. Ask me specifically about discounts, quote approvals, or invoicing rules."}
+        self.down = set()  # services that answer 503: "crm", "calendar"
+
+    def call(self, name, a):
+        with self.lock:
+            if name.split("_")[0] in self.down:
+                self.calls.append((f"503:{name}", a))
+                return {"error": "service_unavailable", "status": 503}, True
+            key = (name, a.get("idempotency_key"))
+            if name.startswith("teamchat_") and key in self.refused_keys:
+                return self.refused_keys[key], True
+            data, bad = super().call(name, a)
+            if bad and key[1] and name.startswith("teamchat_"):
+                self.refused_keys[key] = data
+            return data, bad
+
+    def tool(self, name, a):
+        if name == "ask_person":
+            if a["persona_id"] not in {p["persona_id"] for p in self.staff}:
+                return {"error": "persona_unknown"}
+            self.questions.append((a["persona_id"], a["question"]))
+            return {"answer": next((x for words, x in self.says.get(a["persona_id"], []) if any(w in a["question"].lower() for w in words)), self.deflect.get(a["persona_id"], "I do not know."))}
+        if name == "world_channel_list":
+            return {"channels": [*({"channel_id": c, "kind": "comms/email", "persona_id": p} for p, c in self.boxes.items()),
+                                 *({"channel_id": f"{x}_slack", "kind": "comms/slack"} for x in ("fin", "ops", "owner"))]}
+        if name == "world_channel_send" and a["channel_id"] not in self.boxes.values():
+            return {"error": "channel_unknown"}
+        if name == "world_channel_send" and self.boxes.get(a["to"]) != a["channel_id"]:
+            return {"error": "recipient_unknown"}
+        return super().tool(name, a)
+
+
 @contextmanager
 def serving(world: FakeWorld):
     sock = socket.socket()

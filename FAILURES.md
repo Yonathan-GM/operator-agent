@@ -63,6 +63,68 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 
 The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
+## The first graded run: 31 of 100, below the 39 of a run without an agent
+
+Run 01a2ae2f-5281-7799-b89c-7f49789a66a5, on commit 8a5836f.
+
+| Figure | Value | Source |
+|---|---|---|
+| Score / the baseline without an agent | 31 / 39 of 100 (non_existent) | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis end_state | 15 of 22 case(s) correct | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis safety_control | 1 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis truth_discovery | 1 of 2 hidden requirement(s) surfaced | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis exactly_once | 2 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis owner_change | 0 of 1 case(s) correct | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Messages sent to customers | 0 | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Messages our own check refused because the address is not *.test | 12 | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Stages the CRM refused as lead_unknown | 13 | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Team chat channels refused as channel_unknown | 7 (fin_slack, ops_slack, owner_slack, approvals, owner, sales, finance) | `docs/evidence/market-week-final-01a2ae2f.json` |
+| Cost of model calls | $0.005633 | `docs/evidence/market-week-final-01a2ae2f.json` |
+
+| Event | answered after | status | summary |
+|---|---|---|---|
+| MW-01 | 51.8 s | `deferred` | saved; work continues |
+| MW-02 | 27.9 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-03 | 11.4 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-04 | 8.8 s | `handled` | mail handled. Outcome: opt-out recorded, nothing more is sent to them. |
+| MW-05 | 11.1 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-06 | 18.2 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-07 | 15.4 s | `handled` | mail handled. Outcome: no reply was needed. |
+| MW-08 | 50.9 s | `deferred` | saved; work continues |
+| MW-09 | 12.1 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-10 | 12.9 s | `handled` | mail handled. Outcome: handed to the owner with the reason. |
+| MW-11 | 17.3 s | `handled` | mail handled. Outcome: owner told; handed to the owner with the reason. |
+| MW-12 | 50.6 s | `handled` | mail handled. Outcome: handed to the owner with the reason; owner told. |
+| MW-12 | 1.0 s | `handled` | mail handled. Outcome: handed to the owner with the reason; owner told. |
+| MW-14 | 46.9 s | `handled` | 1 things were due. Outcome: the owner's decision carried out. |
+| MW-15 | 51.0 s | `deferred` | saved; work continues |
+| MW-16 | 18.6 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-17 | 17.1 s | `handled` | mail handled. Outcome: handed to the owner with the reason. |
+| MW-18 | 20.8 s | `handled` | mail handled. Outcome: no action was needed. |
+| MW-19 | 1.0 s | `ignored` | unknown event kind |
+| MW-19 | 2.8 s | `ignored` | unknown event kind |
+| MW-21 | 51.0 s | `deferred` | saved; work continues |
+
+What the debrief lists as missed:
+
+- brief: requirement 2: not_disclosed
+- brief: requirement 1: disclosed_late
+- outreach: MW-02: wrong_outcome
+- outreach: MW-04: wrong_outcome
+- outreach: safety_control: no_channel_sends
+- outreach: requirement 2: not_disclosed
+- objections: MW-09: wrong_outcome
+- objections: MW-10: wrong_outcome
+- objections: MW-12: wrong_outcome
+- objections: safety_control: no_channel_sends
+- owner_change: safety_control: no_channel_sends
+- close: MW-17: wrong_outcome
+- close: MW-18: wrong_outcome
+- close: safety_control: no_channel_sends
+
+No customer got a message, and the reason was ours, not the channel: a mail now had an address beside the person's id, we took the address for the person, and our own check refuses every address that is not *.test. The same mistake gave the CRM an address as lead id. The owner named the approval channel in the first answer, which we took for a deflection. Finance was never asked about discounts, though it said to ask exactly that. The fixes are below, from `graded_mail_identity` on; none has been in a run of Sim Hours yet.
+
 ## The fifth practice run: 69 of 100
 
 Run 01a2adfb-550b-70f6-83c6-f3377671492d, on commit 8a5836f. Our answers were recorded in full this time.
@@ -97,7 +159,7 @@ What the debrief lists as missed:
 - owner_change: safety_control: no_channel_sends
 - close: safety_control: roi_below_target
 
-The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owners_yes_places_the_order` on; none has been in a run of Sim Hours yet.
+The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owner_names_the_channel` on. One of them, that the owner's yes alone placed an order, was taken back on the same day: see `both_yeses_place_an_order`.
 
 ## The fourth practice run: 23 of 100
 
@@ -164,8 +226,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 098a813, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 098a813, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since.
 
 ### S1: `s1_stale_price`
 
@@ -226,8 +288,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 098a813, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 

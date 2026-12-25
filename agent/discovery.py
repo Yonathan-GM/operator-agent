@@ -34,6 +34,7 @@ MAX_QUESTIONS = 45
 ASK_TIMEOUT_S = 30.0  # one try; in run 01a2ace6 an answer took about 17 s when nothing else was asked at the same time
 INTERVIEW_S = 40.0    # no new question after this long in one event; the rest are asked after the next one
 BEFORE_ANSWER_S = 15.0  # the same while the answer to the event still waits for it
+FIRST_S = 25.0        # the first round of questions starts no new one after this long
 MAX_LOST = 2          # so many calls without any answer, one after the other, end the questions of this event
 DEFAULTS = dict(zip(TOPICS, (
     "the names in the brief, and everybody who opted out", "no discount without the owner's written yes (R4)", "only prices of the product registry (R4)",
@@ -43,9 +44,15 @@ DEFAULTS = dict(zip(TOPICS, (
 _SAYS_A_RULE = re.compile(r"\b(yes|no|not|none|nobody|never|must|only|always|until|unless|at (least|most)|up to|require[sd]?|needs?|approv\w+|fine|allowed)\b|n['\u2019]t\b|"
                           r"(?<![\w.@])\d+(?!\.?\d|\w)", re.I)
 _NO_TOPIC = {"what", "which", "when", "there", "your", "must", "rule", "rules", "many", "person", "please", "them", "days", "does", "exactly"}
-_DEFLECTS = re.compile(r"\b[Aa]sk me (about|for)|\bask [A-Z]|\b(talk|speak) to\b|\b(knows|handles|owns)\b|"
+_DEFLECTS = re.compile(r"\b[Aa]sk me (?:specifically )?(about|for)|\bask [A-Z]|\b(talk|speak) to\b|\b(knows|handles|owns)\b|"
                        r"\bI (do not|don['’]t) (know|have)|not (my|mine)\b|\bno idea\b")
-_NAMED = re.compile(r"\bask me (?:about|for) ([^.?!]+)", re.I)
+_NAMED = re.compile(r"\bask me (?:specifically |directly |only )?(?:about|for) ([^.?!]+)", re.I)
+_STRONG = re.compile(r"\b(never|must|cannot|can['\u2019]?t|only|at least|at most|needs?|requires?|zero)\b", re.I)
+# What each of the owner's people is asked first: their own work, one thing at a time. In run 01a2ae2f nobody asked Finance about discounts, and that rule was never found.
+FIRST = (
+    (r"\b(ops|operations?|onboarding|delivery)\b", ("What is your rule on the onboarding schedule: in which weeks can a pilot start?", "What is your rule on onboarding capacity?", "What must the fields of a delivery order be?")),
+    (r"\b(financ\w*|controller|billing|cfo|account\w*)\b", ("What is your rule on discounts?", "What is your rule on quote approvals?", "What are your invoicing rules?")),
+    (r"\b(owner|ceo|chief executive)\b", ("Which prices may we quote, and has any price changed?", "What needs your approval before we do it?")))
 
 
 def named_topics(answer: str) -> list[str]:
@@ -67,7 +74,7 @@ class Discovery:
     def __init__(self, run, people: list[dict]):
         self.run, self.people = run, people
         budget = INTERVIEW_S if run.late else min(INTERVIEW_S, BEFORE_ANSWER_S)
-        self.log = run.state.get(run.id, "answers") or []   # survives a restart
+        self.log, self.patient = run.answers, False   # the log survives a restart
         self.until, self.cut = time.monotonic() + budget, False
 
     async def ask(self, person: dict, question: str) -> tuple[str, bool]:
@@ -77,7 +84,7 @@ class Discovery:
             return entry["answer"], entry["useful"]
         if self.run.ctx.stopped():
             raise Stopped("stopped before a question")
-        if time.monotonic() > self.until or self.run.lost >= MAX_LOST or self.run.late and self.run.ctx.others_waiting():
+        if time.monotonic() > self.until or self.run.lost >= MAX_LOST or self.run.late and not self.patient and self.run.ctx.others_waiting():
             self.cut = True
             return "", False
         if not entry:
@@ -101,7 +108,9 @@ class Discovery:
         answer = str(next((pick(d, "answer", "text", "reply", "message") for d in dicts(data)
                            if pick(d, "answer", "text", "reply", "message")), "")).strip()
         old = any(r is not entry and r["person"] == person["person_id"] and r["answer"] == answer for r in self.log)
-        useful = bool(answer) and not old and not _DEFLECTS.search(answer)
+        note_channel(self.run, answer)  # also from an answer that says nothing else
+        rest = " ".join(s for s in re.split(r"(?<=[.!?])\s+", answer) if not _DEFLECTS.search(s))
+        useful = bool(answer) and not old and (not _DEFLECTS.search(answer) or bool(_STRONG.search(rest)))
         entry.update(answer=answer or "(an empty answer)", useful=useful, deflects=bool(_DEFLECTS.search(answer)), old=old)
         self.run.state.put(self.run.id, "answers", self.log)
         self.run.trace("lead", {"type": "ask_person", "person": person["person_id"], "question": question,
@@ -147,8 +156,31 @@ class Discovery:
         self.run.trace("lead", {"type": "owner_gave_no_answer", "question": question, "heard": heard[:300]}, policy.ACT, "-",
                        f"owner gave no answer; default: {holds}", "done")
 
+    def covered(self, person: dict, topic: str) -> bool:
+        """Whether this person has been asked about a topic they named, in whatever words."""
+        words = [w[:6] for w in re.findall(r"[a-z]{4,}", topic.lower()) if w not in _NO_TOPIC] or ["\0"]
+        return any(all(w in r["question"].lower() for w in words) for r in self.log if r["person"] == person["person_id"])
+
+    async def first(self) -> None:
+        """Each of the owner's people about their own work, side by side: no more than one question to each at a time."""
+        async def about_their_work(p):
+            theirs = next((qs for role, qs in FIRST if re.search(role, f"{p['role']} {p['person_id'].replace('_', ' ')}", re.I)), ())
+            for q in theirs:
+                answer, _useful = await self.ask(p, q)
+                entry = next((r for r in self.log if r["person"] == p["person_id"] and r["question"] == q), {})
+                if not answer and entry.get("day") == self.run.day and not entry.get("unknown"):
+                    self.no_answer(q, [])
+        got = await asyncio.gather(*map(about_their_work, self.people), return_exceptions=True)
+        for e in got:
+            if isinstance(e, BaseException):
+                raise e
+        if not self.cut:
+            self.run.state.put(self.run.id, "asked_first", True)
+
     async def interview(self) -> list[dict]:
-        """One question at a time: the world answers them one after the other anyway, and four at once ran into the time limit."""
+        """First each person about their own work, then one question at a time: the world answers them one after the other anyway, and four at once ran into the time limit."""
+        if not self.run.state.get(self.run.id, "asked_first"):
+            await self.first()
         for q in TOPICS:
             await self.topic(q)
         # Topics people named themselves, and the questions the world suggests for them.
@@ -157,7 +189,7 @@ class Discovery:
             topics = list(dict.fromkeys(t for a in said for t in named_topics(a)))
             questions = [f"What exactly is the rule on {t}?" for t in topics]
             questions += [str(q) for q in p.get("suggested") or []]
-            for q in questions[:8]:
+            for q in [q for t, q in zip([*topics, *[""] * len(questions)], questions) if not t or not self.covered(p, t)][:8]:
                 await self.ask(p, q)
         self.run.state.put(self.run.id, "questions_open", self.cut or any(not r["answer"] for r in self.log))
         return self.log
@@ -206,6 +238,22 @@ async def ask_advisers(run, topic: str, week: str | None = None) -> list[str]:
                 break
     run.state.put(run.id, f"advice:{topic}", run.day)
     return new
+
+
+async def first_round(run) -> list[dict]:
+    """The first questions, asked while the event itself is worked on. They do not give way to later events: two answers of about 20 s fit beside the first one."""
+    d = Discovery(run, await owner_people(run))
+    d.until, d.patient = time.monotonic() + FIRST_S, True
+    await d.first()
+    return d.log
+
+
+def note_channel(run, said: str) -> None:
+    """Keeps the team chat channel the owner's side names, wherever they say it: an answer, a page, a change, a message. One that works is not given up for it."""
+    found, unknown, now = channel_in(said), run.state.get(run.id, "chat_unknown") or [], run.state.get(run.id, "approval_channel")
+    if found and found not in unknown and found != now and not run.state.get(run.id, "chat_channel") and (not now or now in unknown or "approv" in found):
+        run.state.put(run.id, "approval_channel", found)
+        run.trace("lead", {"type": "channel_named", "channel": found}, policy.ACT, "-", "the owner's side named this channel of the team chat", "done")
 
 
 CHANNEL_QUESTION = "What is the name of the team chat channel where you take requests for approval?"
@@ -403,7 +451,7 @@ async def learn(run, answers: list[dict], key: str) -> int:
         return f"no name taken from {', '.join(lost)}" if lost else None
 
     def unread(a):
-        return a.get("kind") is None and re.search(
+        return a.get("kind") in (None, "owner.changed") and re.search(
             r"\b(never|must|only|at least|at most|no|not|needs?|requires?)\b", a["answer"], re.I)
 
     out = await run.ask_agent("lead", {
@@ -439,8 +487,7 @@ async def learn(run, answers: list[dict], key: str) -> int:
         if value and re.search(rf"\b({value}|{_WORDS.get(value, value)})\b", said):
             limits[ours] = stricter(value, limits.get(ours) or value)
     run.state.put(run.id, "found_limits", limits)
-    if channel_in(said):
-        run.state.put(run.id, "approval_channel", channel_in(said))
+    note_channel(run, said)
     run.trace("lead", {"type": "learn_rules", "kept": kept, "never_contact": run.never_contact(),
                        "limits": run.limits()}, policy.ACT, "-", "rules stored with their source", "done")
     return kept

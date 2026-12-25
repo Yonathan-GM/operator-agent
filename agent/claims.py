@@ -213,7 +213,8 @@ def answer_from(question: str, product: dict) -> tuple[str, list[str]]:
     """An answer written by code: the entry that shares most with what they asked, word for word, with its
     id. A result of the graded run never stands without the limit of that run."""
     asked, limits = set(words(question)) - _QUANTITY, [x["text"] for x in product.get("limits", [])]
-    entries = [(e["claim"], [e["id"]]) for e in product.get("evidence", [])] + [(x, []) for x in limits]
+    # A line of the owner's evidence page answers only what it plainly is about: one shared word ("review") is not enough.
+    entries = [(e["claim"], [e["id"]]) for e in product.get("evidence", []) if not e.get("page") or len((asked - _NEUTRAL) & set(words(e["claim"]))) > 1] + [(x, []) for x in limits]
     page = next(iter(closest(question, product.get("pages") or [])), "")
     if (asked - _NEUTRAL) & set(words(page)):  # the owner's own page on it comes before the evidence of one run
         return page, []

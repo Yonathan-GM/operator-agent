@@ -165,7 +165,7 @@ OPS = {
                        nouns=_s("mail email message"), write=True,
                        args={"channel": ("channel_id", "channel"), "to": _TO, "payload": ("payload",),
                              "subject": ("subject", "title"), "text": ("text", "body", "message", "content"),
-                             "format": ("format",), "key": _KEY}),
+                             "evidence": ("evidence_refs",), "format": ("format",), "key": _KEY}),
     "reply_message": Op(verbs=_s("reply"), nouns=_s("mail email message thread"), write=True,
                         args={"in_reply_to": ("message_id", "in_reply_to", "thread_id", "reply_to"),
                               "to": _TO, "subject": ("subject", "title"),
@@ -297,6 +297,18 @@ class World:
         self.client = McpClient(url, token)
         self.overrides, self.attempts, self.base_delay = overrides, attempts, base_delay
         self.tools, self.bound, self.unbound = [], {}, {}
+        self.down: set[str] = set()  # services that said 503 to every try in this event ("crm"); emptied when the next event starts
+
+    def service(self, op: str) -> str:
+        return self.bound[op]["name"].split("_")[0] if op in self.bound else ""
+
+    def _check_up(self, op: str) -> None:
+        if self.service(op) in self.down:
+            raise WorldUnavailable(f"{self.bound[op]['name']}: not tried, {self.service(op)} failed a moment ago")
+
+    def _failed(self, op: str, e: Exception) -> None:
+        if "unavailable" in str(e) and "not tried" not in str(e):  # an answer that got lost says nothing about the service
+            self.down.add(self.service(op))
 
     async def connect(self) -> None:
         self.tools = await self._retry(self.client.list_tools)
@@ -333,7 +345,12 @@ class World:
         tool = self.bound.get(op)
         if not tool:
             raise Unbound(f"{op}: {self.unbound.get(op)}")
-        return await self._retry(self.client.call, tool["name"], build_args(op, tool, ours), quick=True)
+        self._check_up(op)
+        try:
+            return await self._retry(self.client.call, tool["name"], build_args(op, tool, ours), quick=True)
+        except WorldUnavailable as e:
+            self._failed(op, e)
+            raise
 
     async def ask_once(self, op: str, timeout: float, **ours):
         """A read that is an act for the other side, such as a question to a person: one attempt, never a second by itself."""
@@ -348,6 +365,7 @@ class World:
             raise Unbound(f"{op}: {self.unbound.get(op)}")
         repeat_safe = "idempotency_key" in _schema(tool).get("properties", {})
         args = build_args(op, tool, {**ours, "key": key})
+        self._check_up(op)
 
         async def call(name, a):
             # Without a key the world cannot recognise a repeat: one attempt only.
@@ -355,7 +373,11 @@ class World:
                 return await asyncio.to_thread(self.client.call, name, a)
             return await self._retry(self.client.call, name, a, stopped=ctx.stopped, quick=True)
 
-        return await ctx.write(tool["name"], args, key, call, repeat_safe=repeat_safe)
+        try:
+            return await ctx.write(tool["name"], args, key, call, repeat_safe=repeat_safe)
+        except WorldUnavailable as e:
+            self._failed(op, e)
+            raise
 
 
 # ---- reading answers whose field names we do not know in advance ----------------------------

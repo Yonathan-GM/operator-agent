@@ -17,7 +17,7 @@ def test_without_the_start_of_the_session_no_slot_is_read():
 
 
 @pytest.mark.parametrize("text,books", [("Ready to book a call and order Product A pilot for week-2.", True), ("Please book a call with us.", True), ("We'd like to set up a call.", True),
-                                        ("Can we book a call?", False), ("If it works we want to book a call.", False), ("We do not want to book a call.", False),
+                                        ("Can we book a call?", True), ("Can we grab a calendar slot for a 20-minute call?", True), ("Could we book a call if it fits?", False), ("If it works we want to book a call.", False), ("We do not want to book a call.", False),
                                         ("Please book a call on Tuesday at 10:00.", False), ("Thanks for the call.", False)])
 def test_who_wants_a_call_booked(text, books):
     assert policy.books_a_call(text) is books

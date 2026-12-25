@@ -223,7 +223,19 @@ class Prices:
             self.state.run("INSERT INTO prices VALUES (?,?,?,?,?)", self.run_id, version,
                            json.dumps(products), source, vtime)
         facts = self.page_facts()  # not part of a version: the prices stay the same when a page changes
+        more = self.page_evidence()
+        if more:
+            products = {k: {**p, "evidence": [*p["evidence"], *(e for e in more if e["id"] not in {x["id"] for x in p["evidence"]})]} for k, p in products.items()}
         return {k: {**p, "pages": facts} for k, p in products.items()} if facts else products, version
+
+    def page_evidence(self) -> list[dict]:
+        """The evidence files the owner's own pages list ("- ev-ci-gate: Automated ..."), under their ids."""
+        out = {}
+        for page in self.state.recall(self.run_id, "business", "policy", "page:"):
+            if re.search(r"\bevidence\b", page["value"]["text"], re.I):
+                for pid, said in re.findall(r"^\s*[-*]\s*(ev-[a-z0-9-]+):\s*(.+)$", page["value"]["text"], re.M):
+                    out[pid] = {"id": pid, "claim": re.split(r"(?<=[.!?])\s+(?=[A-Z])", said.strip())[0], "page": True}
+        return list(out.values())
 
     def page_facts(self) -> list[str]:
         """Sentences of the owner's public policy pages that may be told to a customer, word for word. Left out: rules for us, prices (they have

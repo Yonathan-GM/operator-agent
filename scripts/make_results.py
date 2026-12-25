@@ -386,6 +386,40 @@ FOURTH, FOURTH_TRACE = "docs/evidence/market-week-practice-01a2ad6c.json", "trac
 FIFTH = "docs/evidence/market-week-practice-01a2adfb.json"
 
 
+GRADED = "docs/evidence/market-week-final-01a2ae2f.json"
+
+
+def graded_run() -> str:
+    run, f = json.load(open(GRADED)), Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", GRADED)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), GRADED)
+    f.add("Messages sent to customers", run["sent"], GRADED)
+    f.add("Messages our own check refused because the address is not *.test", run["refused_by_our_address_check"], GRADED)
+    f.add("Stages the CRM refused as lead_unknown", run["stages_the_crm_refused_as_lead_unknown"], GRADED)
+    f.add("Team chat channels refused as channel_unknown", f"{len(run['refused_channels'])} ({', '.join(run['refused_channels'])})", GRADED)
+    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", GRADED)
+    answers = "\n".join(f"| {x['output'].get('event_id')} | {x['latency_ms'] / 1000:.1f} s | `{x['output']['status']}` | {cell(x['output'].get('summary') or '')} |" for x in run["answers"] if x["tool"] == "deliver")
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The first graded run: {run['composite']} of 100, below the {run['baseline']} of a run without an agent
+
+Run {run['run_id']}, on commit {run['commit']}.
+
+{f.table()}
+
+| Event | answered after | status | summary |
+|---|---|---|---|
+{answers}
+
+What the debrief lists as missed:
+
+{missed}
+
+No customer got a message, and the reason was ours, not the channel: a mail now had an address beside the person's id, we took the address for the person, and our own check refuses every address that is not *.test. The same mistake gave the CRM an address as lead id. The owner named the approval channel in the first answer, which we took for a deflection. Finance was never asked about discounts, though it said to ask exactly that. The fixes are below, from `graded_mail_identity` on; none has been in a run of Sim Hours yet.
+
+"""
+
+
 def fifth_practice() -> str:
     run, f = json.load(open(FIFTH)), Figures()
     f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", FIFTH)
@@ -409,7 +443,7 @@ What the debrief lists as missed:
 
 {missed}
 
-The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owners_yes_places_the_order` on; none has been in a run of Sim Hours yet.
+The repeat of p1's mail got the same answer as the first and counts as right; the first came after more than the 60 s that the contract allows. We conclude that the delay was the reason, not the order; Sim Hours does not say so. The mail with the new price did go out, but after we had answered the owner's change, when that phase was over. No name of a team channel was known to the world, and owner_ops and owner_finance, whom the Owner Brief names, are not among the people of the practice world, so it may have nobody who can disclose requirement 1. The fixes are below, from `the_owner_names_the_channel` on. One of them, that the owner's yes alone placed an order, was taken back on the same day: see `both_yeses_place_an_order`.
 
 """
 
@@ -550,7 +584,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{fifth_practice()}{fourth_practice()}
+{graded_run()}{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

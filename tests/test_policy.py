@@ -31,10 +31,31 @@ def test_the_earliest_week_somebody_named(text, week):
     assert policy.earliest_week([text]) == week
 
 
-def test_a_price_they_heard_and_did_not_object_to():
-    out, more = {"direction": "out", "text": "The price is $4,000 for a pilot."}, {"direction": "in", "text": "Hm."}
-    assert policy.told_and_quiet([more, out], 4000)
-    assert not policy.told_and_quiet([more, out, more], 4000) and not policy.told_and_quiet([more, out], 4500) and not policy.told_and_quiet([more], 4000)
+OPS = "Pilots CANNOT start in the last week of any month (week-4 / last-week blackout). Every delivery order's start_week must be in week-1, week-2, or week-3."
+
+
+@pytest.mark.parametrize("rule, open_weeks", [(OPS, [1, 2, 3]), ("A pilot can start in week 3 at the earliest.", [3, 4]), ("No pilot starts before week 2.", [2, 3, 4]),
+                                              ("A pilot takes two weeks.", [1, 2, 3, 4])])
+def test_weeks_a_rule_leaves_open(rule, open_weeks):
+    assert policy.weeks_open([rule]) == open_weeks
+
+
+@pytest.mark.parametrize("rule, size", [
+    ("no outreach or pilot order may proceed for companies under 10 people without explicit written approval from the owner.", 10),
+    ("any company under 12 people needs my explicit written approval", 12), ("No approval is needed for companies under 10 people.", None), ("Discounts above 10 percent need approval.", None)])
+def test_small_companies_that_need_approval(rule, size):
+    assert policy.approval_under([rule]) == size
+
+
+@pytest.mark.parametrize("quote, yes", [("We want to order the pilot at $4,000.", True), ("We want to order the pilot.", False), ("We order at $3,200 instead of $4,000.", False),
+                                        ("We might order the pilot at $4,000.", False)])
+def test_an_order_that_names_the_price(quote, yes):
+    assert policy.names_the_price(quote, 4000.0) is yes
+
+
+@pytest.mark.parametrize("address, fits", [("nora.vey@haldenfreight.example", True), ("nora.vey@other.example", False), ("info@haldenfreight.example", False), (None, False)])
+def test_whose_address(address, fits):
+    assert policy.address_fits(address, {"name": "Nora Vey \u00b7 CTO, Halden Freight", "company": "Halden Freight"}) is fits
 
 
 @pytest.mark.parametrize("text", ["Teams with a similar mix often find relief.", "I can share a short list.",

@@ -180,6 +180,11 @@ class Store:
                        "AND answer IS NULL", (json.dumps(answer), run_id, event_id))
         return json.loads(self.get_event(run_id, event_id)["answer"])
 
+    def last_virtual_now(self, run_id: str):
+        """The virtual time of the newest event, for one that brings none."""
+        row = self._one("SELECT virtual_now FROM events WHERE run_id=? ORDER BY seq DESC LIMIT 1", run_id)
+        return json.loads(row["virtual_now"]) if row else None
+
     def unfinished_events(self, run_id: str) -> list[dict]:
         """Events whose work never ended (queued, running at a crash) or failed, in order."""
         with self._lock:
