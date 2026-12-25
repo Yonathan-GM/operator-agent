@@ -75,7 +75,7 @@ Run 01a2ad40-8e85-75f0-91a4-d0ad0af24829, on commit c15343d. The policy pages we
 | p-owner-change | `handled` | not sent | product-a.pilot = 4500: version 2. Done: {"re-read_registry": 1, "tell_owner": 2, "send_message": 1}. Model calls: 0 | 0 |
 | p-tick | `handled` | not sent | nothing due. Done: {"ask_person": 2, "owner_gave_no_answer": 2, "nothing_due": 1}. Model calls: 0 | 0 |
 
-These answers are valid under the contract, which names `ack` without a type or a meaning. Whether grading reads them is not known. What grading missed:
+These answers passed the contract check of Sim Hours. The contract names `ack` without a type; text in it was refused later (`every_answer_fits_the_contract`). Whether grading reads the answers is not known. What grading missed:
 
 - brief: requirement 1: not_disclosed
 - outreach: p1-mail: wrong_outcome
@@ -106,8 +106,8 @@ These answers are valid under the contract, which names `ack` without a type or 
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 45d2550, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 45d2550, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 7a127fe, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 7a127fe, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -168,8 +168,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 45d2550, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 7a127fe, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -672,9 +672,9 @@ The events of that run, one after the other, with the waiting time the front doo
 
 | | |
 |---|---|
-| Root cause | p1's mail was answered "deferred: saved; work continues" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got the same answer. The other answers were "handled" with counters in the summary, and none had the contract's `ack` |
-| Fix | with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `ack` and `summary` what the event led to (agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer) |
-| Before | commit c15343d: 0 of 3 runs pass. Failed: ack says what the event led to; each has exactly the contract's fields; the first mail did not wait for questions to the owner |
+| Root cause | p1's mail was answered "deferred: saved; work continues" after 50 s, because three pages were read one after the other and two questions to the owner took 20 s each; its repeat got the same answer. The other answers were "handled" with counters in the summary |
+| Fix | with the owner's written rules at hand a mail does not wait for questions to the owner, and pages are read side by side; every answer says in `summary` what the event led to (agent/loop.py, on_event, _get_ready; frontdoor/tools.py, _answer) |
+| Before | commit c15343d: 0 of 3 runs pass. Failed: the first mail did not wait for questions to the owner; the summary says what the event led to |
 | After | 3 of 3 runs pass |
 
 ### `prices_of_the_owner_brief` (found by `Market Week practice run 01a2ad40`)
@@ -697,4 +697,15 @@ The real pages. A colleague of p2 is invented, and so is the owner's answer abou
 | Root cause | two of the twelve written rules were not kept in the world's CRM: p3 asked for something we do not have and was declined, but not handed over with stage handed_to_owner (R3, R10); p1's call was booked while the lead was still "new", so its stage was refused and stayed "new" |
 | Fix | a truthful decline of a missing capability ends in a hand-off when the owner's rules say so; who answers us is "contacted" in the pipeline before a call or an order; a colleague of somebody who opted out is recorded and answered alone (agent/loop.py, _answer; agent/executor.py, set_stage, record_colleague) |
 | Before | commit c15343d: 0 of 3 runs pass. Failed: and handed to the owner in the CRM; no customer hears a rule of ours; p1 is call_booked in the CRM; p2 stays opted out; p3 is declined in words; the change is in the CRM's price policy, with the size the owner named; the owner is asked at once to approve p1's order, with product, week and price; their colleague is recorded and answered; with the concrete reason |
+| After | 3 of 3 runs pass |
+
+### `every_answer_fits_the_contract` (found by `Sim Hours' Check contract, 25 Dec 2026`)
+
+Every way deliver can answer, over the relay as Sim Hours calls it, against the contract's own fields.
+
+| | |
+|---|---|
+| Root cause | Sim Hours' contract check failed output_schema on deliver: we sent `ack` as text. With DELIVER_ACK=off it failed again, because the check always sends the same event_id and we repeated the stored first answer, `ack` included |
+| Fix | `ack` is never sent, and every answer is fitted to the output schema when it leaves, a stored one too (frontdoor/schemas.py, fit_output; frontdoor/tools.py, call) |
+| Before | commit f071ebb: 0 of 3 runs pass. Failed: a stored answer is the same but for what does not fit; all 12 answers fit the contract, not: no session, failed, long, no loop, deferred, deferred, again, handled, owner, tick, unknown kind, stored by an older version, stopped |
 | After | 3 of 3 runs pass |
