@@ -771,11 +771,12 @@ async def the_owner_answers_for_ops(rig):
     w = rig.world
     w.pages = dict(REAL_PAGES)
     await rig.deliver("mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
-    tried = [a["persona_id"] for n, a in w.calls if n == "ask_person" and a["persona_id"].startswith("owner_")]
     await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", SAYS_YES))
     await approve_all(rig, kind="pilot_order")
     await rig.deliver("tick", {})
-    return [("each is tried", set(tried) == {"owner_ops", "owner_finance"}), ("no question twice to the owner", len(w.questions) == len(set(w.questions))),
+    tried = [a["persona_id"] for n, a in w.calls if n == "ask_person" and a["persona_id"].startswith("owner_")]
+    skipped = {t["action"]["person"] for t in rig.traces() if t["action"]["type"] == "ask_person" and t["outcome"] == "refused"}
+    return [("neither is asked, because the view does not list them, and the trace says so", tried == [] and skipped == {"owner_ops", "owner_finance"}), ("no question twice to the owner", len(w.questions) == len(set(w.questions))),
             ("the owner is asked about the start date", any("start date" in q for p, q in w.questions if p == "p_owner")), ("the order is placed", list(w.orders) == ["order-p1-product-a"])]
 
 

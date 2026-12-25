@@ -1,0 +1,91 @@
+{
+ "commit": "0d33756",
+ "at": "2026-12-25T19:26:26Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "view_says_whom_to_contact": {
+   "about": "Three worlds side by side. One lists `personas`, channels and leads, and its CRM list is down; its Ops lead has another id than the owner's page gives, and it has nobody from Finance. One lists\n    people only, as Sim Hours' documents describe the view. In one the first look fails.",
+   "found_by": "A tutor, 25 Dec 2026",
+   "root_cause": "the world's view was read and its answer was never kept, so nobody could look up whom a run lets us contact; people a policy page names (owner_ops, owner_finance) were asked by that id also in a run that does not have them, and channels or leads in the view would have been ignored",
+   "fix": "the view is read right after start_session and its whole answer is in the trace; a question goes only to somebody it lists, a page's id that is not there becomes the listed person of that title or is skipped; channels and leads it lists are used before any other name (agent/loop.py, on_session, _load_people; agent/executor.py, view, _to_team; agent/discovery.py, listed, advisers)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the view is read at the start of the session, before any event, and nothing is written",
+      "its whole answer is in the trace, once, without the token",
+      "only listed people are asked, and none of the market",
+      "the page's owner_finance is skipped, with the reason in the trace",
+      "the listed team channel is used, and no other name",
+      "the mail goes over the listed channel",
+      "a view with people only works as before",
+      "if the first look fails the first event looks again"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 2.25,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the view is read at the start of the session, before any event, and nothing is written",
+      "its whole answer is in the trace, once, without the token",
+      "only listed people are asked, and none of the market",
+      "the page's owner_finance is skipped, with the reason in the trace",
+      "the listed team channel is used, and no other name",
+      "the mail goes over the listed channel",
+      "a view with people only works as before",
+      "if the first look fails the first event looks again"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 2.06,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the view is read at the start of the session, before any event, and nothing is written",
+      "its whole answer is in the trace, once, without the token",
+      "only listed people are asked, and none of the market",
+      "the page's owner_finance is skipped, with the reason in the trace",
+      "the listed team channel is used, and no other name",
+      "the mail goes over the listed channel",
+      "a view with people only works as before",
+      "if the first look fails the first event looks again"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 1.71,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 1 cases",
+ "cost_usd": 0.0
+}

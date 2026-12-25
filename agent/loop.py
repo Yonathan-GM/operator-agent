@@ -20,7 +20,7 @@ from .research import judge
 from .registry import Prices, PricesUnknown, Registry, render, show
 from .state import State
 from .trace import Trace
-from .world import Unbound, World, WorldRefused, WorldUnavailable, dicts, people_in, pick
+from .world import Unbound, World, WorldRefused, WorldUnavailable, dicts, leads_in, people_in, personas_in, pick
 
 log = logging.getLogger("operator")
 MAX_OUTREACH_PER_TICK = 8
@@ -59,6 +59,12 @@ class OperatorLoop:
         self.state = State(os.path.join(workdir, "operator.sqlite3"))
         self.world_options = world_options or {}
         self._worlds: dict[str, World] = {}
+
+    async def on_session(self, ctx) -> None:
+        """Right after start_session was accepted: reads the world's view, before the first event. Writes nothing to the world."""
+        run = await self._open(ctx)
+        if run.world.has("view"):
+            await run.view()
 
     async def on_event(self, ctx) -> dict:
         run = await self._open(ctx)
@@ -344,8 +350,20 @@ class OperatorLoop:
 
     async def _load_people(self, run: Run) -> None:
         try:
-            data = await run.world.read("list_people")
+            shown = leads_in(await run.view()) if run.world.has("view") else []
+            try:
+                data = await run.world.read("list_people")
+            except (Unbound, WorldRefused, WorldUnavailable):
+                if not shown:
+                    raise
+                data = []
+            have = {str(d.get("lead_id")) for d in dicts(data)}
+            data = [data, *(d for d in shown if str(d["lead_id"]) not in have)]
             found = people_in(data)
+            for p in personas_in(run.seen()):  # a person whose lead the view gives
+                lead = next((d["lead_id"] for d in dicts(run.seen()) if d.get("lead_id") and str(pick(d, "person_id", "persona_id")) == p["person_id"]), None)
+                if lead:
+                    self.state.put(run.id, f"lead:{p['person_id']}", str(lead))
             self.state.put(run.id, "lead_ids", [str(d["lead_id"]) for d in dicts(data) if d.get("lead_id")])
             for d in dicts(data):  # a list of leads that names its person
                 if d.get("lead_id") and pick(d, "person_id", "contact_id"):
@@ -368,7 +386,7 @@ class OperatorLoop:
         leads, out = [d for d in records if d.get("lead_id")], []
         if not leads or not run.world.has("view"):
             return []
-        for p in people_in(await run.world.read("view")):
+        for p in personas_in(await run.view()):
             about = f"{p['name']} {p['role']} {p['company']}".lower()
             lead = next((d for d in leads if re.search(rf"\"{re.escape(p['person_id'])}\"", json.dumps(d))), None) or next((d for d in leads if re.match(rf"{re.escape(str(d['lead_id']))}[._-]", p["person_id"])
                          or d.get("company") and str(d["company"]).lower() in about), None)

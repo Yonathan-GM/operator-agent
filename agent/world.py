@@ -297,6 +297,7 @@ class World:
         self.client = McpClient(url, token)
         self.overrides, self.attempts, self.base_delay = overrides, attempts, base_delay
         self.tools, self.bound, self.unbound = [], {}, {}
+        self.seen: tuple | None = None  # (virtual day, what `view` answered)
         self.down: set[str] = set()  # services that said 503 to every try in this event ("crm"); emptied when the next event starts
 
     def service(self, op: str) -> str:
@@ -407,6 +408,50 @@ def pick(d: dict, *names, default=None):
         if d.get(n) not in (None, ""):
             return d[n]
     return default
+
+
+def _under(data, names: str) -> list:
+    """Every (key, value) of the answer whose key is of this kind, at any depth."""
+    out = []
+    if isinstance(data, dict):
+        for k, v in data.items():
+            out += ([(str(k), v)] if re.fullmatch(names, str(k), re.I) else []) + _under(v, names)
+    elif isinstance(data, list):
+        for v in data:
+            out += _under(v, names)
+    return out
+
+
+def personas_in(view) -> list[dict]:
+    """Whom the world's `view` lists as people we can contact: its `personas`, or, if it has no list of that name, everybody it shows with a name."""
+    lists = [v for _k, v in _under(view, "personas")]
+    if not lists:
+        return people_in(view)
+    out = {p["person_id"]: p for x in lists if isinstance(x, list) for p in people_in(x) if p["person_id"] != "None"}
+    for d in (d for x in lists for d in (x if isinstance(x, list) else [{"persona_id": k, **(v if isinstance(v, dict) else {"name": str(v)})} for k, v in x.items()] if isinstance(x, dict) else [])):
+        pid = d if isinstance(d, str) else str(pick(d, "persona_id", "person_id", "id") or "") if isinstance(d, dict) else ""
+        if pid and pid not in out:  # an id alone, or without a name
+            d = d if isinstance(d, dict) else {}
+            out[pid] = {"person_id": pid, "email": pick(d, "email"), "name": pick(d, "name", "display_name", default=pid), "company": pick(d, "company"), "role": pick(d, "role", "title"), "profile": ""}
+    return list(out.values())
+
+
+def channels_in(view) -> list[dict]:
+    """The channels `view` lists, if it does: as records, as names, or as a name for each purpose. Each comes out with a channel_id and what it is for (kind)."""
+    out = []
+    for key, x in _under(view, r"(?:\w+_)?channels?"):
+        for k, v in x.items() if isinstance(x, dict) and not pick(x, "channel_id", "id", "name") else [(key, x)]:
+            for c in v if isinstance(v, list) else [v]:
+                if isinstance(c, dict) and pick(c, "channel_id", "id", "name"):
+                    out.append({**c, "channel_id": str(pick(c, "channel_id", "id", "name")).lstrip("#"), "kind": " ".join(str(c[f]) for f in ("kind", "type", "purpose", "service", "name") if c.get(f)) or k})
+                elif isinstance(c, str) and c:
+                    out.append({"channel_id": c.lstrip("#"), "kind": k})
+    return list({c["channel_id"]: c for c in out}.values())
+
+
+def leads_in(view) -> list[dict]:
+    """The leads `view` lists, if it does."""
+    return [d for _k, x in _under(view, "leads") for d in dicts(x) if d.get("lead_id")]
 
 
 def people_in(data) -> list[dict]:

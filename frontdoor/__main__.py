@@ -63,7 +63,7 @@ def main() -> None:
 
     loop = OperatorLoop(settings.workdir, os.environ.get("OPERATOR_TRACES", "traces"))
     log.info(startup_line(loop.model))
-    app = create_app(on_event=loop.on_event, store=Store(settings.db_path))
+    app = create_app(on_event=loop.on_event, on_session=loop.on_session, store=Store(settings.db_path))
     tools = app.state.tools
 
     @contextlib.asynccontextmanager

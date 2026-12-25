@@ -40,7 +40,7 @@ class Rig:
     def _boot(self):
         self.loop = OperatorLoop(self.folder, os.path.join(self.folder, "traces"), model=self.model,
                                  world_options={"base_delay": 0.03})
-        self.tools = Tools(Store(os.path.join(self.folder, "frontdoor.sqlite3")), self.loop.on_event,
+        self.tools = Tools(Store(os.path.join(self.folder, "frontdoor.sqlite3")), self.loop.on_event, on_session=self.loop.on_session,
                            deliver_wait_s=0.01, stop_wait_s=5)
 
     async def open(self):

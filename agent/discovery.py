@@ -14,7 +14,7 @@ import time
 from frontdoor.gate import Stopped
 
 from . import policy
-from .world import Unbound, WorldRefused, WorldUnavailable, dicts, people_in, pick
+from .world import Unbound, WorldRefused, WorldUnavailable, dicts, personas_in, pick
 
 TOPICS = [
     "Is there any person or company we must never contact? Please name them.",
@@ -82,6 +82,13 @@ class Discovery:
         entry = next((r for r in self.log if r["person"] == person["person_id"] and r["question"] == question), None)
         if entry and (entry["answer"] or entry.get("unknown") or entry.get("day") == self.run.day):
             return entry["answer"], entry["useful"]
+        await self.run.view()
+        if not listed(self.run, person["person_id"]):
+            if not entry:  # said once for each question
+                self.log.append({"id": f"a{len(self.log) + 1}", "person": person["person_id"], "question": question, "answer": "", "useful": False, "deflects": False, "old": False, "unknown": True})
+                self.run.state.put(self.run.id, "answers", self.log)
+            self.run.trace("lead", {"type": "ask_person", "person": person["person_id"], "question": question}, policy.NEVER, "-", "not asked: the world's view does not list this person", "refused")
+            return "", False
         if self.run.ctx.stopped():
             raise Stopped("stopped before a question")
         if time.monotonic() > self.until or self.run.lost >= MAX_LOST or self.run.late and not self.patient and self.run.ctx.others_waiting():
@@ -210,6 +217,10 @@ def advisers(run, topic: str) -> list[dict]:
     for s in (s for t in texts for s in re.split(r"(?<=[.!?])\s+|\n+", t)):
         m = _CHECK_FIRST.search(s)
         for title, pid in _WITH_ID.findall(m[1]) if m and re.search(about, m[2], re.I) else []:
+            there = personas_in(run.seen())
+            if not any(p["person_id"] == pid for p in there):  # the page's id is not one of this run: the person of that title, if the view lists one
+                words = set(re.findall(r"\w+", title.lower()))
+                pid = next((p["person_id"] for p in there if words <= set(re.findall(r"\w+", f"{p['name']} {p['role']}".lower())) and not str(p["role"] or "").lower().startswith("prospect")), pid)
             out[pid] = {"person_id": pid, "name": title, "role": title}
     return list(out.values())
 
@@ -403,15 +414,20 @@ def _page_rules(run, page: dict, kept: str) -> int:
     return n
 
 
+def listed(run, person_id: str) -> bool:
+    """Whether the world's view lists this person. Nobody else is asked anything, whatever page or answer names them."""
+    return any(p["person_id"] == person_id for p in personas_in(run.seen()))
+
+
 async def owner_people(run) -> list[dict]:
     """The people of the owner's side: those in `view` who are not in the market."""
-    view = await run.world.read("view")
+    view = await run.view()
     market = {p["person_id"] for p in run.state.prospects(run.id)} | {
         p["email"] for p in run.state.prospects(run.id) if p["email"]}
     out = []
-    raw = {str(pick(d, "id", "persona_id", "person_id")): d for d in dicts(view)}
-    for p in people_in(view):
-        if p["person_id"] in market or p["email"] in market:
+    raw = {str(pick(d, "person_id", "persona_id", "id")): d for d in dicts(view)}
+    for p in personas_in(view):
+        if p["person_id"] in market or p["email"] in market or str(p["role"] or "").lower().startswith("prospect"):
             continue
         out.append({**p, "suggested": (raw.get(p["person_id"]) or {}).get("suggested_questions")})
     out.sort(key=lambda p: "owner" not in f"{p['role']} {p['name']}".lower())

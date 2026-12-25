@@ -1,6 +1,7 @@
 """Evals from graded run 01a2ae2f (31 of 100, 25 Dec 2026), in a world like the graded one with ids and names of our own (evals/fakeworld.py, GradedWorld)."""
 import asyncio
 import json
+import os
 import re
 import time
 from types import SimpleNamespace
@@ -313,6 +314,69 @@ async def exceptions_go_to_the_owner(rig):
             ("with the owner's approval each is placed once", {n: p for n, (_o, p, _w) in got.items() if not p and n != "a free pilot"} == {})]
 
 
-ALL = ("ordinary_order_needs_no_approval", "exceptions_go_to_the_owner", "graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
+@found("the world's view was read and its answer was never kept, so nobody could look up whom a run lets us contact; people a policy page names (owner_ops, owner_finance) were asked by that id also in a run that does not have them, and channels or leads in "
+       "the view would have been ignored", "the view is read right after start_session and its whole answer is in the trace; a question goes only to somebody it lists, a page's id that is not there becomes the listed person of that title or is skipped; channels and "
+       "leads it lists are used before any other name (agent/loop.py, on_session, _load_people; agent/executor.py, view, _to_team; agent/discovery.py, listed, advisers)", by="A tutor, 25 Dec 2026", names="graded", session=SESSION)
+async def view_says_whom_to_contact(rig):
+    """Three worlds side by side. One lists `personas`, channels and leads, and its CRM list is down; its Ops lead has another id than the owner's page gives, and it has nobody from Finance. One lists
+    people only, as Sim Hours' documents describe the view. In one the first look fails."""
+    import tempfile
+
+    from .fakeworld import GradedWorld, serving
+    from .rig import Rig
+    from .scripted import Scripted
+
+    class Full(GradedWorld):
+        def tool(self, name, a):
+            if name == "view":
+                return {"clock": "09:00", "operator_token": "do-not-keep", "personas": self.staff, "leads": list(self.leads.values()), "channels": [
+                    {"id": "desk-7", "kind": "teamchat", "purpose": "approvals"}, *({"id": c, "kind": "email", "persona_id": p} for p, c in self.boxes.items())]}
+            if name == "world_channel_list":
+                return {"channels": []}
+            return {"error": "service_unavailable", "status": 503} if name == "crm_list_leads" else super().tool(name, a)
+
+    class Fails(GradedWorld):
+        n = 0
+
+        def call(self, name, a):
+            if name == "view":
+                self.n += 1
+                if self.n == 1:
+                    return {"error": "view_not_ready"}, True
+            return super().call(name, a)
+
+    async def one(w, change=lambda w: None):
+        change(w)
+        with tempfile.TemporaryDirectory() as d, serving(w):
+            r = Rig(d, w, Scripted("good"), SESSION)
+            await r.open()
+            _setup(r)
+            await asyncio.gather(*getattr(r.tools, "_opening", ()))
+            early = [n for n, _a in w.calls]
+            looked = [t for t in (r.traces() if os.path.exists(os.path.join(d, "traces")) and os.listdir(os.path.join(d, "traces")) else []) if t["action"]["type"] == "view"]
+            await r.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot for week-2."))
+            await r.deliver("tick", {})
+            return w, early, looked, r.traces()
+
+    def other_ids(w):
+        w.TEAM, w.team_channels = "desk-7", {"desk-7"}
+        w.staff = [{**p, "persona_id": "ops_ravi"} if p["persona_id"] == "owner_ops" else p for p in w.staff if p["persona_id"] != "owner_finance"]
+        w.says["ops_ravi"], w.deflect["ops_ravi"], w.deflect["chief"] = w.says["owner_ops"], w.deflect["owner_ops"], "Check the Owner Brief."
+    await rig.deliver("tick", {})
+    (full, early, looked, lines), (plain, _e, seen, _l), (late, _e2, none, after) = await asyncio.gather(one(Full(), other_ids), one(GradedWorld()), one(Fails()))
+    asked = [a["persona_id"] for n, a in full.calls if n == "ask_person"]
+    kept = looked[0]["action"] if looked else {}
+    team = {a["channel"] for n, a in full.calls if n.startswith("teamchat_") and "channel" in a}
+    skipped = [t for t in lines if t["action"]["type"] == "ask_person" and t["outcome"] == "refused"]
+    return [("the view is read at the start of the session, before any event, and nothing is written", early == ["view"]), ("its whole answer is in the trace, once, without the token", len([t for t in lines if t["action"]["type"] == "view"]) == 1
+             and [p["persona_id"] for p in kept.get("answer", {}).get("personas", [])] == [p["persona_id"] for p in full.staff] and "do-not-keep" not in json.dumps(lines)),
+            ("only listed people are asked, and none of the market", bool(asked) and set(asked) == {"chief", "ops_ravi"}), ("the page's owner_finance is skipped, with the reason in the trace", {t["action"]["person"] for t in skipped} == {"owner_finance"}),
+            ("the listed team channel is used, and no other name", team == {"desk-7"} and not full.refused_keys), ("the mail goes over the listed channel", full.channel_of == [("nora_v", full.boxes["nora_v"])] * len(full.channel_of) and len(full.channel_of) >= 1),
+            ("the listed lead is used while the CRM's list is down", {a["lead_id"] for a in _writes(full, "crm_upsert_lead")} == {"acct-417"}),
+            ("a view with people only works as before", bool(seen) and seen[0]["action"]["channels"] == [] and {p for p, _q in plain.questions} == {"chief", "owner_ops", "owner_finance"} and len(plain.to("nora_v")) >= 1),
+            ("if the first look fails the first event looks again", none == [] and len([t for t in after if t["action"]["type"] == "view"]) == 1 and len(late.to("nora_v")) >= 1)]
+
+
+ALL = ("view_says_whom_to_contact", "ordinary_order_needs_no_approval", "exceptions_go_to_the_owner", "graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
 for _name in ALL:
     CASES[_name]["scripted_only"] = True

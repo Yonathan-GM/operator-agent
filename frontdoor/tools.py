@@ -61,10 +61,15 @@ class EventContext:
 EventHandler = Callable[[EventContext], Awaitable[dict | None]]
 
 
+FIRST_LOOK_S = 10  # so that a world that does not answer does not hold up the first event
+
+
 class Tools:
     def __init__(self, store: Store, on_event: EventHandler | None = None, *,
-                 deliver_wait_s: float | None = None, stop_wait_s: float | None = None):
-        self.store, self.on_event = store, on_event
+                 deliver_wait_s: float | None = None, stop_wait_s: float | None = None,
+                 on_session: Callable[[EventContext], Awaitable[None]] | None = None):
+        self.store, self.on_event, self.on_session = store, on_event, on_session
+        self._opening: set[asyncio.Task] = set()
         self.deliver_wait_s = settings.deliver_wait_s if deliver_wait_s is None else deliver_wait_s
         self.stop_wait_s = settings.stop_wait_s if stop_wait_s is None else stop_wait_s
         self.gate = WorldGate(store)
@@ -88,8 +93,8 @@ class Tools:
         return out
 
     async def start_session(self, args: dict) -> dict:
-        """Records the session and accepts it. Nothing in it is refused and the world is not
-        contacted: the operator loop connects when it first needs the world, and a missing token
+        """Records the session and accepts it. Nothing in it is refused, and the answer does not wait
+        for the world: the operator loop looks at it right afterwards (on_session), and a missing token
         or a bad URL shows up there."""
         world = args.get("world") if isinstance(args.get("world"), dict) else {}
         missing = [k for k in ("mcp_url", "operator_token", "expires_at") if not world.get(k)]
@@ -105,7 +110,22 @@ class Tools:
             digest = hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()[:12]
             args = {**args, "run_id": f"no-run-id-{digest}"}
         args = {**args, "run_id": str(args["run_id"])}
-        return self.store.start_session(args, {"accepted": True, "message": "session accepted"})
+        new = self.store.get_session(args["run_id"]) is None
+        answer = self.store.start_session(args, {"accepted": True, "message": "session accepted"})
+        if new and self.on_session:  # a repeat does nothing new
+            task = asyncio.create_task(self._look_around(self.store.get_session(args["run_id"]), args.get("virtual_now")))
+            self._opening.add(task)
+            task.add_done_callback(self._opening.discard)
+        return answer
+
+    async def _look_around(self, session: dict, now) -> None:
+        """The first look at the world. The first event waits for it; if it fails, the event looks itself."""
+        ctx = EventContext(session, {"event_id": "start_session", "kind": "session.started", "virtual_now": now, "payload": {}}, self.gate)
+        try:
+            async with self._one_at_a_time:
+                await asyncio.wait_for(self.on_session(ctx), FIRST_LOOK_S)
+        except Exception as e:
+            log.warning("the first look at the world failed: %s", type(e).__name__)
 
     async def deliver(self, args: dict) -> dict:
         session = self.store.current_session()

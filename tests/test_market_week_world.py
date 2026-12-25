@@ -2,6 +2,7 @@
 import pytest
 
 from agent import claims, policy
+from agent.world import channels_in, leads_in, personas_in
 
 START = "2026-12-22T09:00:00Z"
 
@@ -66,3 +67,20 @@ def test_an_answer_keeps_only_what_the_contract_allows():
     assert fit_output("deliver", {**good, "ack": "call booked", "note": 1, "usage": "none"}) == good
     assert fit_output("deliver", {**good, "summary": "x" * 2001}) == {"event_id": "e", "status": "handled"}
     assert fit_output("stop", {"stopped": True, "open_actions": 0}) == {"stopped": True, "open_actions": 0}
+
+
+def test_whom_the_view_lists():
+    ids = lambda view: [p["person_id"] for p in personas_in(view)]  # noqa: E731
+    assert ids({"personas": [{"persona_id": "owner_ceo", "display_name": "Dana", "role": "CEO"}, {"id": "x1", "name": "Ravi"}, "x2"], "people": [{"persona_id": "no", "name": "No"}]}) == ["owner_ceo", "x1", "x2"]
+    assert ids({"scenario": {"personas": {"x3": {"name": "Ida", "role": "Ops"}, "x4": "Greta"}}}) == ["x3", "x4"]
+    assert ids({"people": [{"persona_id": "chief", "display_name": "Ida", "role": "CEO"}]}) == ["chief"]
+    assert ids({"personas": []}) == [] and ids({}) == []
+
+
+def test_which_channels_and_leads_the_view_lists():
+    ids = lambda view: {c["channel_id"]: c["kind"] for c in channels_in(view)}  # noqa: E731
+    assert ids({"channels": [{"channel_id": "nora_email", "kind": "comms/email"}, "#owner-approvals"]}) == {"nora_email": "comms/email", "owner-approvals": "channels"}
+    assert ids({"channels": {"mail": ["a", "b"], "approvals": "#desk"}}) == {"a": "mail", "b": "mail", "desk": "approvals"}
+    assert ids({"teamchat": {"approval_channel": "desk"}}) == {"desk": "approval_channel"}
+    assert ids({"people": [{"name": "Ida"}]}) == {}
+    assert [d["lead_id"] for d in leads_in({"leads": [{"lead_id": "c1", "company": "Halden"}]})] == ["c1"] and leads_in({}) == []

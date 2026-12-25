@@ -38,7 +38,7 @@ class MarketRig(Rig):
 
     def _boot(self):
         self.loop = OperatorLoop(self.folder, self.trace_dir, model=self.model, world_options={"base_delay": 0.05})
-        self.tools = Tools(Store(os.path.join(self.folder, "frontdoor.sqlite3")), self.loop.on_event,
+        self.tools = Tools(Store(os.path.join(self.folder, "frontdoor.sqlite3")), self.loop.on_event, on_session=self.loop.on_session,
                            deliver_wait_s=0.01, stop_wait_s=5)
 
     def now(self):

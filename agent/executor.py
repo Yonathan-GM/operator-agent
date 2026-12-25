@@ -13,7 +13,7 @@ from . import claims, context, policy
 from .discovery import advisers, ask_for_channel
 from .model import ModelFailed
 from .registry import PricesUnknown, render
-from .world import Unbound, WorldRefused, WorldUnavailable, dicts, pick
+from .world import Unbound, WorldRefused, WorldUnavailable, channels_in, dicts, leads_in, personas_in, pick
 
 NO_MODEL = {"model": "none", "lane": "none", "paid": False, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0,
             "price_note": "no model call"}
@@ -45,6 +45,13 @@ class RunBudget:
 
     def settle(self, row: int, usd: float) -> None:
         self.state.settle_paid(row, usd)
+
+
+def _no_secrets(data):
+    """The answer without anything called a token, key or secret: traces are committed."""
+    if isinstance(data, dict):
+        return {k: "[removed]" if re.search(r"token|secret|password|api_?key", str(k), re.I) else _no_secrets(v) for k, v in data.items()}
+    return [_no_secrets(x) for x in data] if isinstance(data, list) else data
 
 
 class Run:
@@ -500,14 +507,51 @@ class Run:
         listed = {e["id"]: e["claim"] for p in products.values() for e in p.get("evidence", []) if e.get("page")}
         return [i for i, claim in listed.items() if i in (args.get("evidence") or []) or claims.says(args["rendered"], claim)]
 
+    async def view(self) -> dict:
+        """What the world's `view` answers: whom we can contact, and channels and leads if it lists them. Read at the start of the session and once a virtual day; the whole
+        answer goes into the trace, and again when anything but its clock has changed. Kept in the process only, so nothing about a person stays behind when they are erased."""
+        if self.world.seen is None or self.world.seen[0] != self.day:
+            data = await self.world.read("view")
+            people, channels, leads = personas_in(data), channels_in(data), leads_in(data)
+            self.world.seen = (self.day, data)
+            digest = hashlib.sha256(json.dumps([people, channels, leads], sort_keys=True, default=str).encode()).hexdigest()
+            if self.state.get(self.id, "view_digest") != digest:
+                self.state.put(self.id, "view_digest", digest)
+                gone = [p["person_id"] for p in people if self.erased(p)]  # nobody who asked to be forgotten is written down again
+                people, data = [p for p in people if p["person_id"] not in gone], "left out: it names somebody we erased" if gone else data
+                self.trace("executor", {"type": "view", "personas": [p["person_id"] for p in people], "channels": [c["channel_id"] for c in channels], "leads": [d["lead_id"] for d in leads], "answer": _no_secrets(data)},
+                           policy.ACT, "-", f"the world lists {len(people)} people we can contact, {len(channels)} channels and {len(leads)} leads", "done")
+        return self.world.seen[1]
+
+    def seen(self) -> dict:
+        """The last answer of `view`; empty if it was not read yet."""
+        return self.world.seen[1] if self.world.seen else {}
+
     async def _list_channels(self) -> list[dict]:
+        """The channels of the world's channel list and of its view, one record for each."""
         if self._listed is None:
-            self._listed = dicts(await self.world.read("list_channels"))
+            found = {c["channel_id"]: c for c in channels_in(await self._viewed())}
+            if self.world.has("list_channels"):
+                try:
+                    for c in dicts(await self.world.read("list_channels")):
+                        cid = str(pick(c, "channel_id", "id") or "")
+                        found[cid or f"-{len(found)}"] = {**found.get(cid, {}), **c}
+                except (WorldRefused, WorldUnavailable):
+                    if not found:
+                        raise
+            self._listed = list(found.values())
         return self._listed
+
+    async def _viewed(self) -> dict:
+        """The view for whoever can do without it."""
+        try:
+            return await self.view() if self.world.has("view") else {}
+        except (WorldRefused, WorldUnavailable):
+            return self.seen()
 
     async def _channel(self, person: dict) -> str | None:
         """The mail channel for this person: the one their mail came in on, their own, or one that belongs to nobody. Never another person's."""
-        if not self.world.has("list_channels"):
+        if not self.world.has("list_channels") and not channels_in(await self._viewed()):
             return None
         mails = [str(pick(c, "channel_id", "id")) for c in await self._list_channels() if pick(c, "channel_id", "id")
                  and "mail" in json.dumps([c.get("kind"), c.get("type"), pick(c, "channel_id", "id")]).lower()]
@@ -586,24 +630,30 @@ class Run:
         return [i for i in ids if not any(p in i.lower() for p in prospects)]
 
     async def _to_team(self, op: str, key: str, **ours):
-        """A write to the owner's team chat. The world lists none of its channels: the name that works comes first, then what the owner's side said or wrote (note_channel). If nobody
+        """A write to the owner's team chat. If the world's view lists its channels, one of those is used and no other name is tried. Else: the name that works comes first, then what the owner's side said or wrote (note_channel). If nobody
         named one, the owner is asked, after the answer to the event; only then the names in Sim Hours' contract document are tried. Channels of the world's own list are
         not of the team chat. Every channel has its own key, because the world answers a refused key from memory, whatever channel comes with it."""
         if not self.world.takes(op, "channel"):
             return await self.world.write(self.ctx, op, key, **ours)
 
+        listed = [c["channel_id"] for c in sorted(channels_in(await self._viewed()), key=lambda c: "approv" not in f"{c['channel_id']} {c['kind']}".lower())
+                  if re.search(r"team[ _-]?chat|approv", f"{c['channel_id']} {c['kind']}", re.I)]
+
+        first = [c for c in listed if "approv" in c.lower()] if op == "request_approval" else []
+
         def names():
             unknown = self.state.get(self.id, "chat_unknown") or []
-            return [x for x in dict.fromkeys((self.state.get(self.id, f"team_key:{key}"), self.state.get(self.id, "chat_channel"), self.state.get(self.id, "approval_channel"))) if x and x not in unknown]
-        if not names() and self.asking is not None and self.late:
+            said = (self.state.get(self.id, f"team_key:{key}"), self.state.get(self.id, "chat_channel"), self.state.get(self.id, "approval_channel"))
+            return [x for x in dict.fromkeys((*first, *(x for x in said if x in listed), *listed, *said) if listed else said) if x and x not in unknown]
+        if not names() and not listed and self.asking is not None and self.late:
             await asyncio.wait([self.asking])
-        if not names():
+        if not names() and not listed:
             if not self.late:
                 raise Unbound("no team chat channel is known yet: the owner is asked after the answer to this event")
             if self.world.has("ask_person") and self.world.has("view"):
                 await ask_for_channel(self)
         tried = []
-        while channel := next((x for x in (*names(), *TEAM_CHANNELS) if x not in (self.state.get(self.id, "chat_unknown") or [])), None):
+        while channel := next((x for x in (*names(), *(() if listed else TEAM_CHANNELS)) if x not in (self.state.get(self.id, "chat_unknown") or [])), None):
             self.state.put(self.id, f"team_key:{key}", channel)  # if the outcome stays unknown, the same channel and key come again
             try:
                 result = await self.world.write(self.ctx, op, f"{key[:140]}:{channel}"[:200], channel=channel, **ours)
