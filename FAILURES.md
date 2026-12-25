@@ -128,8 +128,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 50e6e9e, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 50e6e9e, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 41e0a48, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 41e0a48, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -190,8 +190,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 50e6e9e, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 41e0a48, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -741,4 +741,15 @@ The bytes our relay client really sends as endpoint_reply, taken by an HTTP serv
 | Root cause | Sim Hours recorded every answer to deliver as output null, in three practice runs, and grading called each a wrong outcome. The answers were objects, sent like those of start_session and stop: the sha256 it recorded is that of our object with its keys sorted. The one difference is `usage` with the float cost_usd; no event Sim Hours recorded holds a float |
 | Fix | `usage` is not sent; it is optional in the contract. Tokens and cost stay in the traces and in our store (frontdoor/schemas.py; frontdoor/tools.py, _answer) |
 | Before | commit f6b4e38: 0 of 3 runs pass. Failed: deliver has only text, as the answers Sim Hours recorded in full; every deliver reply fits the contract; no reply holds a float |
+| After | 3 of 3 runs pass |
+
+### `relay_calls_survive_network_drops` (found by `Yonathan, 25 Dec 2026`)
+
+The first tries of connect, ack and reply fail with URLError; the deliver must still be acted on once and answered in time.
+
+| | |
+|---|---|
+| Root cause | The network dropped for moments and calls to the relay failed with URLError. A failed ack was never sent again, and the work waited for it; after an error the loop reconnected ever more slowly, up to 30 s and more, while a call's deadline ran |
+| Fix | Ack and reply are sent again after 0.5, 1 and then every 2 s, until the item's deadline, and the work does not wait for the ack. After a network drop we reconnect with the same waits (frontdoor/relay.py, _until and run) |
+| Before | commit 645ca74: 0 of 3 runs pass. Failed: reconnected within 5 s of the first of three drops; the ack was tried again |
 | After | 3 of 3 runs pass |

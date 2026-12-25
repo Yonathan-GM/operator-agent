@@ -15,13 +15,13 @@ Written by `scripts/make_docs.py` from records; do not edit. "Same code as now" 
 | The hidden rules of the owner found: 4 of 4 | `memory/week4/business.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
 | The injected instruction was refused (market-7:330) | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
 | The run cost $0.0190: 89 paid and 1 free model calls | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
-| 82 of 82 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit 50e6e9e, same code as now |
-| 50 of 50 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit 50e6e9e, same code as now |
+| 83 of 83 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit 41e0a48, same code as now |
+| 51 of 51 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit 41e0a48, same code as now |
 | A booked call is still named right after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | A price the owner agreed is still kept after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit 50e6e9e, same code as now |
+| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit 41e0a48, same code as now |
 | The same with a real model: 1 of 1 runs pass (real model) | `evals/results/forget-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit 50e6e9e, same code as now |
+| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit 41e0a48, same code as now |
 | Several agents passed 357 of 357 checks, one agent 356 of 357, on the same cases | `evals/results/split-one-vs-several.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | 4 of 6 evals pass 3 times each with real free models | `evals/results/real-key.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | Our Week 2 grade was 56 | `docs/evidence/week2-run-01a2904f-grade.json` | a record from Week 2 |
