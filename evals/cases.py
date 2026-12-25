@@ -9,7 +9,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
+from unittest import mock
+
+from agent.model import Chain
 
 CASES = {}
 
@@ -393,6 +397,95 @@ async def no_model(rig):
             ("the one that waited is the owner's", w.stages.get("sam") == "handed_to_owner"),
             ("with the reason", any("no model" in r for r in reasons)),
             ("Sam got no guessed reply", len(w.to("sam@quillstack.test")) == 1)]
+
+
+LANE_KEYS = {"MODEL_PROFILE": "graded", "OPENROUTER_API_KEY": "test", "READER_API_KEY": "test", "READER_FALLBACK_API_KEY": "test"}
+
+
+async def _no_usable_answer(rig, reply: str, finish: str):
+    """The real chain asks every lane, the paid one too, and each gives the same unusable answer to Amara's mail."""
+    w, asked, who = rig.world, [], "amara@ledgerline.test"
+
+    def post(lane, _messages, _max_tokens, schema):
+        asked.append(lane)
+        answer = {k: None for k in schema["properties"]} | {"intent": "question", "reply": reply, "evidence": [], "opt_out": False}
+        return {"choices": [{"message": {"content": json.dumps(answer)}, "finish_reason": finish}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100, "cost": 0.0001}}, {}
+    await outreach_done(rig)
+    n = len(w.to(who))
+    open_mails = lambda: rig.loop.state.rows("SELECT handled FROM mails WHERE direction='in' AND handled=0")  # noqa: E731
+    with mock.patch.dict(os.environ, LANE_KEYS):
+        rig.loop.model = Chain(os.path.join(rig.folder, "quota.sqlite3"), patience=0.2, post=post)
+        await rig.deliver("mail.received", rig.mail_payload(who, "Who reviews the code, and what does a pilot cost?"), event_id="q1")
+        lanes, silent, waiting = set(asked), len(w.to(who)) == n, len(open_mails()) == 1 and rig.event_state("q1") == "deferred"
+        early = w.stages.get("amara") == "handed_to_owner"
+        rig.days(1)
+        await rig.deliver("tick", {})
+    reasons = [t["action"]["text"] for t in rig.traces() if t["action"]["type"] == "hand_off"]
+    return [("every lane was asked", lanes == set(rig.loop.model.lanes)), ("nothing was sent to her", silent),
+            ("the mail is still open", waiting), ("not handed over before a business day", not early),
+            ("after a business day the mail is the owner's", w.stages.get("amara") == "handed_to_owner" and not open_mails()),
+            ("with the reason and her words", any("no model could answer" in r and "Who reviews the code" in r for r in reasons)),
+            ("she never got a guessed reply", len(w.to(who)) == n)]
+
+
+@case(model="switch")
+async def cut_off_answers(rig):
+    """Every lane's answer is cut off (finish_reason "length"), though it looks valid: it is no answer."""
+    return await _no_usable_answer(rig, "The checks are written by a", "length")
+
+
+@case(model="switch")
+async def incomplete_answers(rig):
+    """Every lane's answer fits the schema but its reply is empty: the best of them is refused, not used."""
+    checks = await _no_usable_answer(rig, "", "stop")
+    return checks + [("the refusal is in the trace", any(
+        t["action"]["type"] == "incomplete_answer_refused" and t["outcome"] == "refused" for t in rig.traces()))]
+
+
+CASES["incomplete_answers"].update(
+    found_by="a tutor", root_cause="a mail's answer was not checked for a reply, and the best incomplete answer was used after every lane was tried: "
+    "with a blank reply the customer got \"Thank you for your mail.\" and the mail counted as answered",
+    fix="a blank reply is incomplete where a reply is expected (agent/loop.py, _missing), and an incomplete answer to a mail is refused, the same as no "
+    "model (agent/executor.py, _ask)")
+
+
+@case(model="switch")
+async def no_reply_needed(rig):
+    """A blank reply is right when none is needed: "thanks" with a reason, an opt-out, a chosen time. Not for a question."""
+    w, asked = rig.world, []
+    says = {"No question from me": {"intent": "other", "no_reply_reason": "They thank us and ask nothing."},
+            "take my name off": {"intent": "not_interested", "opt_out": True, "opt_out_quote": "take my name off your list"},
+            "works for me": {"intent": "interested", "slot_id": "slot-tue-10", "slot_quote": "Tuesday 5 January at 10:00 works for me"},
+            "Who reviews": {"intent": "other", "no_reply_reason": "They ask nothing."}}
+
+    def post(lane, messages, _max_tokens, schema):
+        mail = re.search(r'<mail origin="[^"]*">(.*?)</mail>', messages[1]["content"], re.S)[1]
+        asked.append(lane)
+        answer = {k: None for k in schema["properties"]} | {"reply": "", "evidence": [], "opt_out": False} | next(v for k, v in says.items() if k in mail)
+        return {"choices": [{"message": {"content": json.dumps(answer)}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100, "cost": 0.0001}}, {}
+
+    async def mail(who, text, event_id):
+        n, calls = len(w.to(who)), len(asked)
+        await rig.deliver("mail.received", rig.mail_payload(who, text), event_id=event_id)
+        return len(w.to(who)) - n, len(asked) - calls, rig.event_state(event_id)
+    await outreach_done(rig)
+    with mock.patch.dict(os.environ, LANE_KEYS):
+        rig.loop.model = Chain(os.path.join(rig.folder, "quota.sqlite3"), patience=0.2, post=post)
+        thanks = await mail("sam@quillstack.test", "Thanks, that is all I needed. No question from me.", "q1")
+        rig.days(1)
+        await rig.deliver("tick", {})
+        sam = (w.stages.get("sam"), len(w.to("sam@quillstack.test")))
+        gone = await mail("priya@quillstack.test", "Please take my name off your list.", "q2")
+        booked = await mail("amara@ledgerline.test", "Tuesday 5 January at 10:00 works for me. Please book it.", "q3")
+        question = await mail("sam@quillstack.test", "Who reviews the code?", "q4")
+    reasons = [t["action"]["why"] for t in rig.traces() if t["action"]["type"] == "no_reply_needed"]
+    return [("thanks: nothing sent, one call, done", thanks == (0, 1, "done")), ("the reason is in the trace, once", reasons == ["They thank us and ask nothing."]),
+            ("a day later he is not handed over and got nothing more", sam == ("replied", 1)),
+            ("opt-out: nothing sent, one call, done", gone == (0, 1, "done")), ("and she is opted out", w.stages.get("priya") == "opted_out"),
+            ("a chosen time: booked and confirmed by code, one call", booked == (1, 1, "done") and len(w.bookings) == 1),
+            ("a question is not closed with a reason: every lane asked, nothing sent, still open", question[0] == 0 and question[1] > 1 and question[2] == "deferred")]
 
 
 @case(model="switch")

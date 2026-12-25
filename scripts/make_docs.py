@@ -454,6 +454,10 @@ def claims(r: Records) -> str:
         "**Capacity is unknown:** the owner has not said how many pilots can run at once.",
         f"**The spending limits were never reached in a market run.** The eval stands in for the providers. The run's cap (${r.models['paid_usd_per_run']:g}) is lower than the day's (${r.owner['limits']['model_usd_per_virtual_day']:g}), so in one run it comes first.",
     ]
+    gaps.append("**Incomplete answers are refused only for mail.** If no model gives a complete answer to the lead or the outreach agent, the best incomplete one is still used: code keeps a missed rule whole and writes a plain opening. A missed name of somebody we must never contact would then stand only in the rule's text (`agent/discovery.py`, `agent/executor.py`).")
+    gaps.append("**A mail is checked for a missing reply only,** not for a reply that leaves out part of the answer. After \"no reply needed\" no follow-up goes to that person until they write again.")
+    if "UNVERIFIED" in here:
+        gaps.append(f"**No market run on the present code.** Run {r.name} ran on {r.run['commit']}; the agent has changed since, so its figures are not proof for this version.")
     first = load("evals/results/real-key-first.json")
     lost_first = [f"{n} ({'; '.join(c['runs'][0]['failed_checks'])})" for n, c in first["cases"].items() if not c["pass^k"]]
     if lost_first:

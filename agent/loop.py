@@ -497,7 +497,7 @@ class OperatorLoop:
             sources["task"]["prices"] = ("They changed after we quoted them to this person. The older price does not hold any "
                                          "more. A sentence that says so is added to your reply.")
         try:
-            out = await run.ask_agent("conversation", sources, f"mail:{mid}")
+            out = await run.ask_agent("conversation", sources, f"mail:{mid}", _missing(mail))
         except ModelFailed as e:
             return await self._no_model(run, p, mail, e, handled)
         out["evidence"] = claims.cited(out["evidence"], products)
@@ -536,9 +536,12 @@ class OperatorLoop:
             product, ask_price = waits, True
         slot, missed = self._chosen(run, p, mail, out, open_now, injected)
         no_times = not slot and not open_now and not run.calls_booked(p["person_id"]) and (missed or policy.asks_for_times(mail["text"]))
+        ask = None if injected else _verbatim(out.get("discount_ask"), mail["text"])
         # Where their order stands decides what may be said about it.
         placed = any(a["type"] == "submit_order" and a["person_id"] == p["person_id"] for a in self.state.actions(run.id, "done"))
         passed = not injected and self._goes_to_owner(run, p, products, product, mail, bool(pilot), bool(ended), bool(ask_price or waits), bool(number))
+        # Nothing to answer, says the model with a reason, and code has nothing to tell them either.
+        quiet = None if (slot or missed or no_times or pilot or ask or number or injected or again or waits or passed or moved or out.get("handoff")) else _no_reply_needed(out, mail)
         out = self._correct(run, out, products, product, placed, passed)
         # With the price when it is a yes to one: so two orders passed on are not told in the same words.
         add = [passed and PASSED_ON, notice or ((ask_price or passed and not pilot and not terms) and product["price_line"]), again and "The owner will answer you about your order."]
@@ -546,7 +549,7 @@ class OperatorLoop:
             add.append("Do you want to order at this price? Your order goes to the owner when you reply with a yes.")
         if (by_order or waits) and not run.purchase_order(p["person_id"]) and self._wants_purchase_order(run, product):
             add.append("Before the owner can confirm your order we need your purchase order number. Please send it in your reply.")
-        if not (missed or no_times or pilot or injected or no or out.get("handoff") or out.get("discount_ask") or number or self._open_order(run, p)) and p["stage"] not in (
+        if not (quiet or missed or no_times or pilot or injected or no or out.get("handoff") or out.get("discount_ask") or number or self._open_order(run, p)) and p["stage"] not in (
                 "pilot_ordered", "handed_to_owner"):
             add.append(self._question(run, p, product, f"mail:{mid}"))
         reply["add"] = "\n\n".join(x for x in add if x)
@@ -568,9 +571,10 @@ class OperatorLoop:
         elif missed and not booked:
             answered = await self._missed(run, p, mail, missed, open_now, reply)
 
-        ask = None if injected else _verbatim(out.get("discount_ask"), mail["text"])
-        sent = answered or None
-        if not answered and self._sayable(run, out, products, mail, injected, slots):
+        if quiet:
+            run.trace("conversation", {"type": "no_reply_needed", "mail": mid, "why": quiet}, policy.ACT, "-", quiet, "done")
+        sent = answered or bool(quiet) or None
+        if not sent and self._sayable(run, out, products, mail, injected, slots):
             text, evidence = self._complete(mail, out, products, product, slots)
             sent = await self._say(run, f"reply:{mid}", p["person_id"], text=text, **{**reply, "evidence": evidence, "why": f"They wrote: {mail['text'][:300]}"})
         if sent is None:
@@ -778,7 +782,8 @@ class OperatorLoop:
         mid = mail["message_id"]
         out = await run.ask_agent("conversation", {**sources, "task": {
             **sources["task"], "your_last_draft_was_refused": f"Reason: {first.get('problem')}. Write prices only as tokens, only list open "
-            "times, and say you will ask the owner only when you fill discount_ask, pilot_quote or handoff."}}, f"mail:{mid}:second")
+            "times, and say you will ask the owner only when you fill discount_ask, pilot_quote or handoff."}}, f"mail:{mid}:second",
+            lambda o: None if o["reply"].strip() else "no reply")
         # The first answer decides what happens next, so only its promises may be made.
         out = {**out, "evidence": claims.cited(out["evidence"], products), **{k: first.get(k) for k in ("discount_ask", "pilot_quote", "handoff")}}
         out = self._correct(run, out, products, product, first["placed"], first["passed"])
@@ -1128,6 +1133,22 @@ class OperatorLoop:
 
 
 # ---- helpers -----------------------------------------------------------------------------------------
+def _missing(mail: dict):
+    """What is missing from an answer to this mail, for the model chain: a blank reply counts only where a reply is expected."""
+    def missing(out: dict) -> str | None:
+        times, decided = policy.chosen_times(mail["text"])
+        by_code = out["opt_out"] or times and decided or _verbatim(out.get("slot_quote"), mail["text"])  # code answers these itself
+        return None if out["reply"].strip() or by_code or _no_reply_needed(out, mail) else "no reply, and no reason why none is needed"
+    return missing
+
+
+def _no_reply_needed(out: dict, mail: dict) -> str | None:
+    """The model's reason to send nothing. It does not count for a mail that asks something: that one gets an answer."""
+    asked = policy.new_text(mail["text"])
+    expected = "?" in asked or out["intent"] == "question" or policy.orders(mail["text"]) or policy.asks_for_times(mail["text"])
+    return None if out["reply"].strip() or expected else (out.get("no_reply_reason") or "").strip() or None
+
+
 def _fill(text: str, slots: dict) -> str:
     return re.sub(r"(?<!\{)\{([a-z_]+)\}(?!\})", lambda m: str(slots[m[1]]), text)
 

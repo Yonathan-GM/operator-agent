@@ -102,7 +102,10 @@ class Run:
     async def _ask(self, record, messages, sources, complete, budget, key, same, manifest) -> dict:
         agent, error = record["id"], "no answer"
         async for answer, call in self.model.ask(record, messages, sources, complete, budget=budget):
-            if call is None:  # the best incomplete answer, after every lane was tried
+            if call is None and agent == "conversation":  # a prospect gets no incomplete answer: the same as no model
+                self.trace(agent, {"type": "incomplete_answer_refused", "key": key}, policy.NEVER, "-", error, "refused")
+                break
+            if call is None:  # the best incomplete answer, after every lane was tried; for the lead and outreach, code fills what is missing
                 self.state.put(self.id, f"answer:{key}", answer)
                 self.trace(agent, {"type": "incomplete_answer_used", "key": key}, policy.ACT, "-", error, "done")
                 return answer

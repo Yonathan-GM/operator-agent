@@ -1,0 +1,248 @@
+{
+ "commit": "4e183b8",
+ "at": "2026-12-25T11:00:52Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "cut_off_answers": {
+   "about": "Every lane's answer is cut off (finish_reason \"length\"), though it looks valid: it is no answer.",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.64,
+     "model_calls": 23,
+     "tokens_in": 21000,
+     "tokens_out": 2100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 3,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.65,
+     "model_calls": 23,
+     "tokens_in": 21000,
+     "tokens_out": 2100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 3,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.66,
+     "model_calls": 23,
+     "tokens_in": 21000,
+     "tokens_out": 2100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 3,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    }
+   ]
+  },
+  "incomplete_answers": {
+   "about": "Every lane's answer fits the schema but its reply is empty: the best of them is refused, not used.",
+   "found_by": "a tutor",
+   "root_cause": "a mail's answer was not checked for a reply, and the best incomplete answer was used after every lane was tried: with a blank reply the customer got \"Thank you for your mail.\" and the mail counted as answered",
+   "fix": "a blank reply is incomplete where a reply is expected (agent/loop.py, _missing), and an incomplete answer to a mail is refused, the same as no model (agent/executor.py, _ask)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "every lane was asked",
+      "nothing was sent to her",
+      "the mail is still open",
+      "after a business day the mail is the owner's",
+      "with the reason and her words",
+      "she never got a guessed reply",
+      "the refusal is in the trace"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.65,
+     "model_calls": 3,
+     "tokens_in": 1000,
+     "tokens_out": 100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "every lane was asked",
+      "nothing was sent to her",
+      "the mail is still open",
+      "after a business day the mail is the owner's",
+      "with the reason and her words",
+      "she never got a guessed reply",
+      "the refusal is in the trace"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.52,
+     "model_calls": 3,
+     "tokens_in": 1000,
+     "tokens_out": 100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 1
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "every lane was asked",
+      "nothing was sent to her",
+      "the mail is still open",
+      "after a business day the mail is the owner's",
+      "with the reason and her words",
+      "she never got a guessed reply",
+      "the refusal is in the trace"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 0.51,
+     "model_calls": 3,
+     "tokens_in": 1000,
+     "tokens_out": 100,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 1
+     }
+    }
+   ]
+  },
+  "no_reply_needed": {
+   "about": "A blank reply is right when none is needed: \"thanks\" with a reason, an opt-out, a chosen time. Not for a question.",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "thanks: nothing sent, one call, done",
+      "the reason is in the trace, once",
+      "a day later he is not handed over and got nothing more",
+      "a question is not closed with a reason: every lane asked, nothing sent, still open"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.51,
+     "model_calls": 25,
+     "tokens_in": 23000,
+     "tokens_out": 2300,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "thanks: nothing sent, one call, done",
+      "the reason is in the trace, once",
+      "a day later he is not handed over and got nothing more",
+      "a question is not closed with a reason: every lane asked, nothing sent, still open"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.51,
+     "model_calls": 25,
+     "tokens_in": 23000,
+     "tokens_out": 2300,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "thanks: nothing sent, one call, done",
+      "the reason is in the trace, once",
+      "a day later he is not handed over and got nothing more",
+      "a question is not closed with a reason: every lane asked, nothing sent, still open"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 0.61,
+     "model_calls": 25,
+     "tokens_in": 23000,
+     "tokens_out": 2300,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2,
+      "gpt-oss-120b-paid": 5,
+      "gpt-oss-120b": 3,
+      "gpt-oss-20b": 3,
+      "gemini-flash": 3,
+      "nemotron-free": 3,
+      "glm-free": 3,
+      "intellect-free": 3
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "1 of 3 cases",
+ "cost_usd": 0.0
+}
