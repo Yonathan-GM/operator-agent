@@ -195,8 +195,8 @@ def test_event_is_on_disk_before_the_work_and_the_answer(db):
         return await call(tools, "deliver", event(a=1))
     out = asyncio.run(go())
     assert seen == [[("e1", '{"a": 1}')]]
-    assert out == {"event_id": "e1", "status": "handled", "summary": "done",
-                   "usage": {"tokens_in": 10, "tokens_out": 5, "cost_usd": 0.25}}
+    assert out == {"event_id": "e1", "status": "handled", "summary": "done"}
+    assert json.loads(rows(db, "SELECT result FROM events")[0][0])["usage"] == {"tokens_in": 10, "tokens_out": 5, "cost_usd": 0.25}
 
 
 def test_duplicate_event_id_acts_once_same_answer(db):
@@ -235,7 +235,7 @@ def test_deferred_while_work_continues_and_repeat_keeps_that_answer(db):
         await call(tools, "start_session", session())
         first = await call(tools, "deliver", event())
         assert first["status"] == "deferred"
-        assert first["usage"] == {"tokens_in": 7, "tokens_out": 0, "cost_usd": 0.5}
+        assert "usage" not in first
         release.set()
         await tools._work[("run-1", "e1")][0]
         row = store.get_event("run-1", "e1")

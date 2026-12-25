@@ -2,7 +2,7 @@
 
 Source: docs/operator-contract-v1.pdf. A field with "?" in the contract is optional here
 and is left out of an answer rather than sent as null. Where the contract names a field
-but not its type (measure, products, in_flight items, usage, ...), the schema has no type and
+but not its type (measure, products, in_flight items, ...), the schema has no type and
 says so, so that a guess of ours never refuses a call.
 
 Inputs allow unknown extra fields; outputs do not.
@@ -64,11 +64,6 @@ INPUT = {
     "stop": _obj({"stop_id": _ID, "reason": _STR, "virtual_now": _VIRTUAL_NOW}, extra=True),
 }
 
-# usage is an object of ours: the contract names it without its fields.
-USAGE = _obj({"tokens_in": {"type": "integer", "minimum": 0},
-              "tokens_out": {"type": "integer", "minimum": 0},
-              "cost_usd": {"type": "number", "minimum": 0}}, extra=False)
-
 OUTPUT = {
     "describe": _obj(
         {"contract": {"type": "string", "const": CONTRACT},
@@ -83,8 +78,9 @@ OUTPUT = {
     "deliver": _obj(
         {"event_id": _ID, "status": {"type": "string", "enum": list(DELIVER_STATUSES)}},
         # `ack?` is never sent: the contract does not give its type, and Sim Hours' check refused text in it (25 Dec 2026).
-        {"summary": {"type": "string", "maxLength": SUMMARY_MAX},
-         "usage": USAGE},
+        # `usage?` is never sent: ours held a float (cost_usd), and Sim Hours recorded every answer with it as output null
+        # (practice runs of 25 Dec 2026). Tokens and cost stand in traces/ and in the event's result in our store.
+        {"summary": {"type": "string", "maxLength": SUMMARY_MAX}},
         extra=False),
     "status": _obj(
         {"state": {"type": "string", "enum": list(STATES)}},

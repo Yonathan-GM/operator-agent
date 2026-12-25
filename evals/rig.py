@@ -16,11 +16,11 @@ from frontdoor.tools import Tools
 
 RUN = "eval-run"
 # deliver's answer as docs/operator-contract-v1.pdf gives it, written down apart from frontdoor/schemas.py. `ack?` has no type there and Sim Hours
-# refused text in it, so it may not be sent.
+# refused text in it; `usage?` held a float and Sim Hours recorded such answers as null. So neither may be sent.
 DELIVER_ANSWER = Draft202012Validator({
     "type": "object", "required": ["event_id", "status"], "additionalProperties": False, "properties": {
         "event_id": {"type": "string", "minLength": 1}, "status": {"enum": ["handled", "deferred", "ignored", "accepted"]},
-        "summary": {"type": "string", "maxLength": 2000}, "usage": {"type": "object"}}})
+        "summary": {"type": "string", "maxLength": 2000}}})
 
 
 class Deferred(Exception):

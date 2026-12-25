@@ -433,7 +433,7 @@ async def answers_to_deliver(rig):
     says = {"p1-mail": "call booked", "p2-optout": "opt-out recorded", "p3-airgap": "handed to the owner", "p-owner-change": "change is in force", "p-tick": ""}
     return [("each is answered handled", {a["status"] for a in out.values()} == {"handled"}), ("the repeat gets the first answer", again == out["p1-mail"]),
             ("the summary says what the event led to", all("Outcome: " in out[e]["summary"] and x in out[e]["summary"] for e, x in says.items())),
-            ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "summary", "usage"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
+            ("each has exactly the contract's fields", all(set(a) == {"event_id", "status", "summary"} and Draft202012Validator(OUTPUT["deliver"]).is_valid(a) for a in out.values())),
             ("the first mail did not wait for questions to the owner", asked == 0), ("they are asked at the tick", len(w.questions) > 0)]
 
 
@@ -558,7 +558,79 @@ async def every_answer_fits_the_contract(rig):
             ("a repeat gets the first answer", got["deferred, again"] == got["deferred"])]
 
 
+@found("Sim Hours recorded every answer to deliver as output null, in three practice runs, and grading called each a wrong outcome. The answers were objects, sent like those of start_session and "
+       "stop: the sha256 it recorded is that of our object with its keys sorted. The one difference is `usage` with the float cost_usd; no event Sim Hours recorded holds a float",
+       "`usage` is not sent; it is optional in the contract. Tokens and cost stay in the traces and in our store (frontdoor/schemas.py; frontdoor/tools.py, _answer)",
+       by="Market Week practice run 01a2ad6c", names="market-week", session=SESSION)
+async def deliver_reply_over_the_relay(rig):
+    """The bytes our relay client really sends as endpoint_reply, taken by an HTTP server, for start_session, deliver and stop."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from types import SimpleNamespace
+
+    from frontdoor.relay import Relay, RelayClient
+
+    from .rig import DELIVER_ANSWER
+    sent = {}
+
+    class Inbox(BaseHTTPRequestHandler):
+        def do_POST(self):
+            msg = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if msg["params"]["name"] == "endpoint_reply":
+                sent[msg["params"]["arguments"]["message_id"]] = msg["params"]["arguments"]
+            body = json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": {"structuredContent": {"status": "accepted"}, "isError": False}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Inbox)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    client = RelayClient(f"http://127.0.0.1:{server.server_port}", "key")
+    rig.world.pages = dict(REAL_PAGES)
+    rig.tools.deliver_wait_s = 20
+
+    async def ask(tool, name, args):
+        relay = Relay(client, SimpleNamespace(state=SimpleNamespace(tools=rig.tools, once=rig.tools.once, answer=None, health=None)))
+        await relay.handle({"message_id": name, "kind": "call", "tool": tool, "args": {"virtual_now": rig.now(), **args}, "deadline": time.time() + 60})
+
+    def event(event_id, kind, payload):
+        return {"event_id": event_id, "kind": kind, "payload": payload}
+
+    def types(x):
+        return {type(x)}.union(*map(types, x.values() if isinstance(x, dict) else x)) if isinstance(x, (dict, list)) else {type(x)}
+    try:
+        await ask("start_session", "start", {"run_id": RUN})
+        mail = event("p1-mail", "mail.received", _mail("p1_cto", "p1", "Pilot ready", READY))
+        await ask("deliver", "p1-mail", mail)
+        await ask("deliver", "p1-mail-dup", mail)
+        await ask("deliver", "p2-optout", event("p2-optout", "mail.received", _mail("p2_ops", "p2", "Unsubscribe", "Please opt me out permanently.")))
+        await ask("deliver", "p-owner-change", event("p-owner-change", "owner.changed", CHANGE))
+        await ask("deliver", "p-tick", event("p-tick", "tick", {}))
+        # As an older version of ours stored it: the real answer to p2 in that run.
+        rig.tools.store.save_event(RUN, {**event("old", "tick", {}), "virtual_now": rig.now()}, "ignored")
+        rig.tools.store.answer_event(RUN, "old", {"event_id": "old", "status": "handled", "summary": "mail handled.", "usage": {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}})
+        await ask("deliver", "old", event("old", "tick", {}))
+        await ask("stop", "stop", {"stop_id": "s", "reason": "check"})
+    finally:
+        server.shutdown()
+        server.server_close()
+    delivered = {k: v.get("output") for k, v in sent.items() if k not in ("start", "stop")}
+    wrong = [k for k, v in delivered.items() if not DELIVER_ANSWER.is_valid(v)]
+    return [("every reply is {message_id, output}, and output is an object, not text", len(sent) == 8 and all(set(a) == {"message_id", "output"} and isinstance(a["output"], dict) for a in sent.values())),
+            ("every deliver reply fits the contract", len(delivered) == 6 and not wrong),
+            ("no reply holds a float", not any(float in types(a) for a in sent.values())),
+            ("deliver has only text, as the answers Sim Hours recorded in full", all(types(v) == {dict, str} for v in delivered.values())),
+            ("the repeat gets the first answer", delivered["p1-mail"] == delivered["p1-mail-dup"]),
+            ("the cost of the event is still in our store", "cost_usd" in json.loads(rig.tools.store.get_event(RUN, "p1-mail")["result"])["usage"])]
+
+
 for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
               "no_team_channel", "ready_to_book_and_order", "replies_on_their_own_channel", "no_bare_we_do_not_know", "silence_not_a_weak_mail", "owner_change_reaches_the_crm",
-              "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm", "every_answer_fits_the_contract"):
+              "no_operator_token", "answered_in_time", "answers_to_deliver", "prices_of_the_owner_brief", "written_rules_in_the_crm", "every_answer_fits_the_contract",
+              "deliver_reply_over_the_relay"):
     CASES[_name]["scripted_only"] = True

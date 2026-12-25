@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import PRACTICE, SECOND, SPLIT, THIRD, THIRD_TRACE, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
+from .make_results import FOURTH, FOURTH_TRACE, PRACTICE, SECOND, SPLIT, THIRD, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -438,14 +438,14 @@ def claims(r: Records) -> str:
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
-    practice, second, third, practice_commit = load(PRACTICE), load(SECOND), load(THIRD), json.loads(open(THIRD_TRACE).readline())["commit"]
+    practice, second, third, fourth, practice_commit = load(PRACTICE), load(SECOND), load(THIRD), load(FOURTH), json.loads(open(FOURTH_TRACE).readline())["commit"]
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No graded run of the market week of Sim Hours is in this repository.",
-        f"**Our practice runs of Market Week scored {practice['composite']}, {second['composite']} and {third['composite']} of 100** (`{PRACTICE}`, `{SECOND}`, `{THIRD}`), below the {third['baseline']} of a run without an agent; the last on {practice_commit}. The causes we could see are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown. Why grading calls the opt-out a wrong outcome is not proven: our record shows it handled and in the CRM. The `ack` field that the contract names for an answer is never sent: its type is not given, and Sim Hours refused text in it. If grading wants it, we do not know in what form.",
+        f"**Our practice runs of Market Week scored {practice['composite']}, {second['composite']}, {third['composite']} and {fourth['composite']} of 100** (`{PRACTICE}`, `{SECOND}`, `{THIRD}`, `{FOURTH}`), below the {third['baseline']} of a run without an agent; the last on {practice_commit}. The causes we could see are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown. Grading called the opt-out a wrong outcome although it was handled and in the CRM: Sim Hours had recorded our answers to deliver as null. We conclude from its record that the float in `usage` was the reason and no longer send `usage`; Sim Hours has not confirmed this. The `ack` field that the contract names for an answer is never sent: its type is not given, and Sim Hours refused text in it. If grading wants it, we do not know in what form.",
         "**The world of Market Week is only partly covered.** We do not record quotes or discount requests in its CRM (`crm_create_quote`, `crm_request_discount`). A change of the owner is written there (`crm_apply_owner_policy`) only when the smallest company size for a free pilot is known too; else the owner is asked for it. Its open slots are bare ids such as `p-d1-1000`: that this means day 1 is confirmed by the world's own day numbers, that it means 10:00 is read from the id alone. A prospect without a mail channel gets no mail, and the owner gets theirs.",
         "**The Owner Brief asks for a check with the Ops Lead and the Finance Controller** before a discount or a start date. In the practice world neither exists; we ask the owner's approval instead, and that both would be found in the graded world is not shown.",
         "**Questions to the owner wait for the first tick** when the first event is a mail and the owner's pages were read (`agent/loop.py`, `_get_ready`). A rule that stands only in the owner's head can then come after the first answer to a customer.",
-        "**What an approval and the order tool of Market Week answer has never been seen.** No request for approval has ever reached the owner: every name of a team channel we tried was refused as unknown. In the evals these answers are our guess (`evals/fakeworld.py`), also the form of a start week (`week-2`, or the Monday as a date) and the name of the team channel.",
+        "**What an approval and the order tool of Market Week answer has never been seen.** No request for approval has ever reached the owner: every name of a team channel we tried was refused as unknown, and no page or tool description gives the right one. Until the owner names it, no pilot order can be approved, so none is placed. In the evals these answers are our guess (`evals/fakeworld.py`), also the form of a start week (`week-2`, or the Monday as a date) and the name of the team channel.",
         "**A head of a company may order when no record says who decides** (`agent/policy.py`, `may_order`): the title is taken as a sign, and the owner, who approves every order, is told so.",
         "**An owner who does not answer leaves hidden rules hidden.** We go on with the defaults (`agent/discovery.py`). An owner who answers slowly gets a few questions per tick, so a rule can be found days after the first message.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",

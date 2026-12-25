@@ -380,6 +380,32 @@ SECOND, SECOND_TRACE = "docs/evidence/market-week-practice-01a2ad0d.json", "trac
 THIRD, THIRD_TRACE = "docs/evidence/market-week-practice-01a2ad40.json", "traces/01a2ad40-8e85-75f0-91a4-d0ad0af24829.jsonl"
 
 
+FOURTH, FOURTH_TRACE = "docs/evidence/market-week-practice-01a2ad6c.json", "traces/01a2ad6c-7fab-74c6-b6f8-30a0f916dcda.jsonl"
+
+
+def fourth_practice() -> str:
+    run, lines = json.load(open(FOURTH)), [json.loads(x) for x in open(FOURTH_TRACE)]
+    f, replies, asked = Figures(), run["replies"], run["approval_requests"]
+    null = lambda some: f"{sum(r['recorded_output'] is None for r in some)} / {len(some)}"  # noqa: E731
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", FOURTH)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), FOURTH)
+    f.add("Replies with a float: recorded as null / sent, in three runs", null([r for r in replies if r["sent_has_a_float"]]), FOURTH)
+    f.add("Replies without a float: recorded as null / sent, in three runs", null([r for r in replies if not r["sent_has_a_float"]]), FOURTH)
+    f.add("Replies whose recorded sha256 is that of the object we sent", f"{sum(r['output_sha256'] == r['sha256_of_what_we_sent_keys_sorted'] for r in replies)} / {len(replies)}", FOURTH)
+    f.add("Requests for approval / refused as channel_unknown", f"{len(asked)} / {sum(c['answer'] == 'channel_unknown' for c in asked)} ({', '.join(c['channel'] for c in asked)})", FOURTH)
+    f.add("Cost of model calls", f"${sum(t['cost_usd'] for t in lines):.6f}", FOURTH_TRACE)
+    return f"""## The fourth practice run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {lines[0]['commit']}. Sim Hours received our answers to deliver, but its record holds null in their place. They arrived as objects: its sha256 is that of what we sent. What sets them apart from the recorded ones is `usage` with a float in it. That the float is the cause is our conclusion from this record; Sim Hours has not confirmed it, and that the grade moves without `usage` is not shown until the next practice run.
+
+{f.table()}
+
+The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals is still unknown: no page, tool description or answer of the owner gives it.
+
+"""
+
+
 def third_practice() -> str:
     run, lines = json.load(open(THIRD)), [json.loads(x) for x in open(THIRD_TRACE)]
     f = Figures()
@@ -493,6 +519,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
+{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

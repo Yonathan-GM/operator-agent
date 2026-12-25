@@ -119,7 +119,7 @@ class Tools:
         if work:
             # The work goes on after the wait; its result is saved when it ends.
             await asyncio.wait([work[0]], timeout=self.deliver_wait_s)
-        answer = self._answer(run_id, event_id, work[1].usage if work else None, refused)
+        answer = self._answer(run_id, event_id, refused)
         return self.store.answer_event(run_id, event_id, answer)
 
     async def status(self, _args: dict) -> dict:
@@ -147,7 +147,7 @@ class Tools:
             "stopped": True, "open_actions": self.store.open_writes(run_id)})
 
     # ---- the work behind deliver ----------------------------------------
-    def _answer(self, run_id: str, event_id: str, usage: dict | None, refused: str | None) -> dict:
+    def _answer(self, run_id: str, event_id: str, refused: str | None) -> dict:
         row = self.store.get_event(run_id, event_id)
         result = json.loads(row["result"]) if row["result"] else {}
         state = row["state"]
@@ -165,9 +165,7 @@ class Tools:
             status, summary = "deferred", "saved; work continues"
         else:
             status, summary = "accepted", "saved; no operator loop is connected"
-        usage = usage or {"tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
-        return {"event_id": event_id, "status": status,
-                "summary": str(summary)[:SUMMARY_MAX], "usage": dict(usage)}
+        return {"event_id": event_id, "status": status, "summary": str(summary)[:SUMMARY_MAX]}
 
     def _start_work(self, session: dict, row: dict) -> None:
         if not self.on_event:
