@@ -6,8 +6,8 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit f4366b3, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit f4366b3, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit e36f00e, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit e36f00e, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -68,8 +68,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit f4366b3, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit e36f00e, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -388,4 +388,15 @@ Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a res
 | Root cause | at the limit of a day every model call stopped, the free ones too, so customers got no answer until the next day; and the owner was not told, although rule R10 says so |
 | Fix | the limit is checked before each paid call, with the most that call can cost; past it the free models answer and the owner is told once a day (agent/executor.py, RunBudget; agent/state.py, hold_paid) |
 | Before | commit c44fa1e: 0 of 3 runs pass. Failed: every mail got an answer that day; no paid call after the first free one, also after a restart; the owner is told, once |
+| After | 3 of 3 runs pass |
+
+### `incomplete_answers` (found by `a tutor`)
+
+Every lane's answer fits the schema but its reply is empty: the best of them is refused, not used.
+
+| | |
+|---|---|
+| Root cause | a mail's answer was not checked for a reply, and the best incomplete answer was used after every lane was tried: with a blank reply the customer got "Thank you for your mail." and the mail counted as answered |
+| Fix | a blank reply is incomplete where a reply is expected (agent/loop.py, _missing), and an incomplete answer to a mail is refused, the same as no model (agent/executor.py, _ask) |
+| Before | commit 4e183b8: 0 of 3 runs pass. Failed: after a business day the mail is the owner's; every lane was asked; nothing was sent to her; she never got a guessed reply; the mail is still open; the refusal is in the trace; with the reason and her words |
 | After | 3 of 3 runs pass |

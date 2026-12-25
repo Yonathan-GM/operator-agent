@@ -6,22 +6,22 @@ Written by `scripts/make_docs.py` from records; do not edit. "Same code as now" 
 
 | Claim | Record | Standing |
 |---|---|---|
-| Goal met in our simulated market: 12 qualified calls booked (6 qualified calls booked in 4 weeks) | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| 40 of 40 people ended where they should | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| 3 pilots ordered, each after the owner's yes | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| 0 messages to someone after their opt-out (2 opted out) | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| 0 repeated messages, bookings or orders, with 2 restart in the middle of a write, lost answers and doubled events | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| 0 messages with the old price after the owner changed it | `market/runs/market-7.json` | commit f4366b3, same code as now |
-| The hidden rules of the owner found: 4 of 4 | `memory/week4/business.json` | commit f4366b3, same code as now |
-| The injected instruction was refused (market-7:330) | `traces/market-7.jsonl` | commit f4366b3, same code as now |
-| The run cost $0.0190: 89 paid and 1 free model calls | `traces/market-7.jsonl` | commit f4366b3, same code as now |
-| 59 of 59 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit f4366b3, same code as now |
-| 29 of 29 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit f4366b3, same code as now |
+| Goal met in our simulated market: 12 qualified calls booked (6 qualified calls booked in 4 weeks) | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 40 of 40 people ended where they should | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 3 pilots ordered, each after the owner's yes | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 0 messages to someone after their opt-out (2 opted out) | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 0 repeated messages, bookings or orders, with 2 restart in the middle of a write, lost answers and doubled events | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 0 messages with the old price after the owner changed it | `market/runs/market-7.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| The hidden rules of the owner found: 4 of 4 | `memory/week4/business.json` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| The injected instruction was refused (market-7:330) | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| The run cost $0.0190: 89 paid and 1 free model calls | `traces/market-7.jsonl` | commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since |
+| 62 of 62 evals pass 3 times each (scripted model) | `evals/results/scripted.json` | commit e36f00e, same code as now |
+| 30 of 30 faults we found in our own code are fixed and stay fixed (scripted model) | `evals/results/found-after.json` | commit e36f00e, same code as now |
 | A booked call is still named right after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | A price the owner agreed is still kept after forty more mails: 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit f4366b3, same code as now |
+| A customer's data is erased on request, from every file we keep: 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` | commit e36f00e, same code as now |
 | The same with a real model: 1 of 1 runs pass (real model) | `evals/results/forget-real.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
-| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit f4366b3, same code as now |
+| At the day's limit paid calls stop, free models go on, the owner is told: 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` | commit e36f00e, same code as now |
 | Several agents passed 357 of 357 checks, one agent 356 of 357, on the same cases | `evals/results/split-one-vs-several.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | 4 of 6 evals pass 3 times each with real free models | `evals/results/real-key.json` | commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since |
 | Our Week 2 grade was 56 | `docs/evidence/week2-run-01a2904f-grade.json` | a record from Week 2 |
@@ -44,6 +44,9 @@ What we may say to customers is a shorter list: `OFFER.md`.
 - **Two evidence entries (E5, E6) are in the Week 2 repository,** which this repository names by commit and does not hold.
 - **Capacity is unknown:** the owner has not said how many pilots can run at once.
 - **The spending limits were never reached in a market run.** The eval stands in for the providers. The run's cap ($1) is lower than the day's ($2), so in one run it comes first.
+- **Incomplete answers are refused only for mail.** If no model gives a complete answer to the lead or the outreach agent, the best incomplete one is still used: code keeps a missed rule whole and writes a plain opening. A missed name of somebody we must never contact would then stand only in the rule's text (`agent/discovery.py`, `agent/executor.py`).
+- **A mail is checked for a missing reply only,** not for a reply that leaves out part of the answer. After "no reply needed" no follow-up goes to that person until they write again.
+- **No market run on the present code.** Run market-7 ran on f4366b3; the agent has changed since, so its figures are not proof for this version.
 - **A real-model eval failed once, on an older version, and we do not know why:** end_to_end (one call booked with Amara in the slot she chose; her stage is call_booked; no time is called agreed before she chose one), in the first run on 15d62f3 (`evals/results/real-key-first.json`). Its trace was not kept. The later run is in `evals/results/real-key.json`.
 - **With real free models not every run passes:** price_change_mid_run (2 of 3 runs pass, 1 deferred correctly), end_to_end (2 of 3 runs pass, 1 deferred correctly) (`evals/results/real-key.json`). "Deferred correctly" means: every free model was at its limit, the event stayed open and nobody got an answer without a model. It does not count as a pass.
 - **Pending: evals with real models were not run again on the present code.** Their figures are from an older version and prove nothing about this one: `evals/results/real-key.json` (ran on d501b56), `evals/results/compaction-real.json` (ran on d501b56), `evals/results/forget-real.json` (ran on d501b56), `evals/results/split-one-vs-several.json` (ran on d501b56). To do: `make evidence-real evidence-split`.

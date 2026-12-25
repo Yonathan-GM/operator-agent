@@ -1,6 +1,6 @@
 {
- "commit": "f4366b3",
- "at": "2026-12-24T14:02:50Z",
+ "commit": "e36f00e",
+ "at": "2026-12-25T11:03:22Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -16,12 +16,12 @@
    "evidence": {
     "mails_in_the_thread": 85,
     "thread_tokens": 4308,
-    "context_tokens": 2991,
+    "context_tokens": 2997,
     "budget": 3000,
     "left_out": [
      {
       "source": "said",
-      "why": "size budget: 147 oldest entries"
+      "why": "size budget: 150 oldest entries"
      }
     ],
     "promise_made": "Your call is booked for Tuesday 5 January 2027 at 10:00.",
@@ -33,7 +33,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.01,
+     "seconds": 14.97,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -47,7 +47,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 6.58,
+     "seconds": 15.15,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -61,7 +61,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.0,
+     "seconds": 16.78,
      "model_calls": 44,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -83,12 +83,12 @@
    "evidence": {
     "mails_in_the_thread": 86,
     "thread_tokens": 4307,
-    "context_tokens": 2991,
+    "context_tokens": 2989,
     "budget": 3000,
     "left_out": [
      {
       "source": "said",
-      "why": "size budget: 150 oldest entries"
+      "why": "size budget: 154 oldest entries"
      }
     ],
     "promise_made": "The owner has agreed to what you asked: \"We're tiny, can you do $50 per change?\".",
@@ -100,7 +100,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 7.28,
+     "seconds": 16.2,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -114,7 +114,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 4.39,
+     "seconds": 14.94,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -128,7 +128,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 15,
-     "seconds": 4.09,
+     "seconds": 13.6,
      "model_calls": 46,
      "tokens_in": 0,
      "tokens_out": 0,
