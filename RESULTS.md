@@ -117,17 +117,17 @@ Per agent (`traces/market-7.jsonl`):
 
 | Figure | Value | Source |
 |---|---|---|
-| Evals, commit 4b7f204, same code as now | 77 of 77 cases pass all 3 runs (scripted model) | `evals/results/scripted.json` |
-| Evals, commit 4b7f204, same code as now | 5 of 5 cases pass all 3 runs (scripted model) | `evals/results/scenarios-after.json` |
-| Evals, commit 4b7f204, same code as now | 45 of 45 cases pass all 3 runs (scripted model) | `evals/results/found-after.json` |
+| Evals, commit 45d2550, same code as now | 80 of 80 cases pass all 3 runs (scripted model) | `evals/results/scripted.json` |
+| Evals, commit 45d2550, same code as now | 5 of 5 cases pass all 3 runs (scripted model) | `evals/results/scenarios-after.json` |
+| Evals, commit 45d2550, same code as now | 48 of 48 cases pass all 3 runs (scripted model) | `evals/results/found-after.json` |
 | Evals, commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 4 of 6 cases pass all 3 runs (real model) | `evals/results/real-key.json` |
-| Context: A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is. commit 4b7f204, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/compaction-scripted.json` |
-| Context: The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same. commit 4b7f204, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/compaction-scripted.json` |
+| Context: A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is. commit 45d2550, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/compaction-scripted.json` |
+| Context: The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same. commit 45d2550, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/compaction-scripted.json` |
 | Context: A call is booked on day 1. Forty mails later the first mails are out of the context; Amara asks when the call is. commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` |
 | Context: The owner agrees to $50 a change for Sam. Forty mails later Sam asks what was agreed; then Amara asks for the same. commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 1 of 1 runs pass (real model) | `evals/results/compaction-real.json` |
-| Memory & persistence: Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays. commit 4b7f204, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` |
+| Memory & persistence: Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays. commit 45d2550, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/forget-scripted.json` |
 | Memory & persistence: Amara tells us something, then asks us to delete her data. Nothing of hers is left with us or used again; Sam's data stays. commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 1 of 1 runs pass (real model) | `evals/results/forget-real.json` |
-| Control & truth: Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day. commit 4b7f204, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` |
+| Control & truth: Paid models are allowed, with $0.02 for a day. Eight mails at $0.005 each, a restart in between, then the next day. commit 45d2550, same code as now | 3 of 3 runs pass (scripted model) | `evals/results/spend-limit-scripted.json` |
 | Architecture: several agents, nvidia/nemotron-3.5-super-vl:free, commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 357 of 357 checks pass, 87 calls, 99187 tokens | `evals/results/split-one-vs-several.json` |
 | Architecture: one agent, nvidia/nemotron-3.5-super-vl:free, commit d501b56: UNVERIFIED, PENDING a new run: the code has changed since | 356 of 357 checks pass, 90 calls, 254170 tokens | `evals/results/split-one-vs-several.json` |
 

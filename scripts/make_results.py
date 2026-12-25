@@ -386,7 +386,7 @@ def third_practice() -> str:
     f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", THIRD)
     for a in run["axes"]:
         f.add(f"Axis {a['axis']}", cell(a["detail"]), THIRD)
-    f.add("Changes of a pipeline stage the world refused", sum(t["action"]["type"] == "set_stage" and t["outcome"] == "failed" for t in lines), THIRD_TRACE)
+    f.add("Changes of a pipeline stage that did not reach the world's CRM", sum(t["action"]["type"] == "set_stage" and "only in our own records" in t["reason"] for t in lines), THIRD_TRACE)
     f.add("Cost of model calls", f"${sum(t['cost_usd'] for t in lines):.6f}", THIRD_TRACE)
     answers = "\n".join(f"| {a['event_id']} | `{a['status']}` | {cell(a['ack']) if a['ack'] else 'not sent'} | {cell(a['summary'])} | {a['repeats']} |" for a in run["answers"])
     missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
