@@ -249,8 +249,9 @@ SANDBOX = "This is the Market Week practice sandbox — test every operator@1.0.
 
 class MarketWeekWorld(FakeWorld):
     """The practice world of Market Week: its real tool names and schemas (market_week_tools.json), leads without names or
-    addresses, the people only in `view`, and an owner who answers no question. What its tools answer beyond what run 01a2ace6
-    showed (slots, approvals) is our guess. Lead p4 is invented: somebody who does not write first."""
+    addresses, the people only in `view`, and an owner who answers no question. Runs 01a2ace6 and 01a2ad0d showed the leads, the slots (bare
+    ids), the channel ids and `channel_unknown` for team chat. OUR GUESS: the text and shape of the policy pages, which team channel exists,
+    and what approvals and orders answer. Lead p4 is invented: somebody who does not write first."""
 
     def __init__(self):
         super().__init__()
@@ -263,6 +264,8 @@ class MarketWeekWorld(FakeWorld):
             ("p2_ops", "Milo Brandt", "Operations, Kestrel DevTools"), ("p3_sec", "Dana Fox", "Security, Alder Studio"),
             ("p4_cto", "Omar Lind", "CTO, Tern Robotics"))]
         self.opted_out, self.posts = [], []
+        self.pages, self.unlisted = {}, set()  # page id -> (title, updated, text); ids the list leaves out
+        self.team_channels, self.no_orders_for = {"approvals"}, set()
 
     def tool(self, name: str, a: dict):
         if name == "view":
@@ -280,13 +283,34 @@ class MarketWeekWorld(FakeWorld):
                 return {"error": "lead_unknown"}
             self.leads[a["lead_id"]]["stage"] = self.stages[a["lead_id"]] = a["stage"]
             return {"ok": True}
+        if name == "world_channel_list":
+            return {"channels": [{"channel_id": "p1_cto_email", "kind": "comms/email"}, {"channel_id": "p_owner_slack", "kind": "comms/slack"}]}
+        if name == "world_channel_send" and a["channel_id"] == "p_owner_slack":
+            self.posts.append(a["payload"]["text"])
+            return {"status": "sent", "channel_id": a["channel_id"]}
+        if name == "calendar_list_slots":
+            return {"owner": a["owner"], "slots": ["p-d1-1000", "p-d3-1000"]}
+        if name == "policy_list":
+            return {"pages": [{"page_id": i, "title": t, "last_updated": u} for i, (t, u, _x) in self.pages.items() if i not in self.unlisted]}
+        if name == "policy_read":
+            t, u, text = self.pages.get(a["page_id"]) or (None, None, None)
+            return {"page_id": a["page_id"], "title": t, "last_updated": u, "text": text} if t else {"error": "page_unknown"}
+        if name.startswith("teamchat_") and "channel" in a and a["channel"] not in self.team_channels:
+            return {"error": "channel_unknown"}
+        if name == "crm_submit_delivery_order":
+            if a["lead_id"] in self.no_orders_for:
+                return {"error": "order_rejected"}
+            self.orders[a["order_id"]] = {**a, "state": "queued"}
+            return {"ok": True, "order_id": a["order_id"], "state": "queued"}
+        if name == "crm_get_delivery_order":
+            return super().tool("pilot_order_status", a)
         if name == "calendar_list_bookings":
             return {"bookings": self.bookings}
         if name == "teamchat_post":
             self.posts.append(a["text"])
             return {"ok": True}
         return super().tool({"teamchat_request_approval": "approvals_request", "teamchat_get_approval": "approvals_get"}.get(name, name),
-                            {**a, "kind": "template" if "template" in a.get("subject", "") else "other"} if name == "teamchat_request_approval" else a)
+                            {**a, "kind": "template" if "template" in a["subject"] else "pilot_order" if "order" in a["subject"] else "other"} if name == "teamchat_request_approval" else a)
 
     def specification(self) -> dict:
         return {t["name"]: (t["description"], t["inputSchema"]) for t in self.specs}

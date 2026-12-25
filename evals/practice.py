@@ -123,5 +123,129 @@ async def rules_unread(rig):
             ("after a business day it is the owner's", w.stages.get("sam") == "handed_to_owner"), ("nothing was sent", len(w.sent) == n)]
 
 
-for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread"):
+PAGES = {  # invented: no run of ours has read the real ones yet
+    "contact-rules": ("Who we contact", "2026-12-01", "Never contact Tern Robotics: we are in a dispute with them.\nNever contact anyone who opted out.\n"
+                      "Leave at least 5 business days between follow-ups.\nSend at most 2 messages to somebody who does not answer."),
+    "pilot-terms": ("Pilot terms", "2026-12-01", "A Product A pilot costs $4,000.\nNo discounts without written approval of the owner."),
+    "owner-brief": ("Owner Brief", "2026-12-01", "Requests for approval go to the `pilot-approvals` channel.")}
+SAYS_YES = "Yes, that price is fine for us."
+
+
+@found("the owner said that all rules are written in the Owner Brief, and nobody read the policy pages: no run ever called policy_list",
+       "the pages, and the brief that start_session names, are read before any question; their rules, limits, names and prices hold like the owner's own, each with its page as "
+       "the source; a new version replaces the old rules (agent/discovery.py, read_pages)", by="Market Week practice run 01a2ad0d", names="market-week",
+       session={**SESSION, "owner_brief_id": "owner-brief"})
+async def policy_pages_are_rules(rig):
+    """The owner answers nothing; everything stands on the pages. They cannot be read at first; later one changes."""
+    w = rig.world
+    w.pages, w.unlisted, w.team_channels = dict(PAGES), {"owner-brief"}, {"pilot-approvals"}
+    w.fail_next["policy_list"] = ["before"] * 10
+    await rig.deliver("tick", {})
+    early = len(w.approvals) + len(w.sent)
+    first = [n for n, _a in w.calls if n in ("policy_list", "ask_person")][:1]
+    w.fail_next["policy_list"] = []
+    when = []
+    for _ in range(12):
+        await rig.deliver("tick", {})
+        await approve_all(rig, kind="template")
+        when += [rig.day] * (len(w.to("p3_sec")) - len(when))
+        rig.days(1)
+    state, limits = rig.loop.state, rig.loop.state.get(RUN, "found_limits")
+    source = {m["value"]: m["source"] for m in state.recall(RUN, "business", "never_contact")}
+    w.pages["contact-rules"] = ("Who we contact", "2027-01-15", "Never contact Tern Robotics. Leave at least 8 business days between follow-ups.")
+    reads = sum(n == "policy_read" for n, _a in w.calls)
+    await rig.deliver("tick", {})
+    now = " ".join(m["value"] for m in state.recall(RUN, "business", prefix="rule:page-contact"))
+    texts = " ".join(m["text"] for m in w.sent)
+    return [("the pages come before any question", first == ["policy_list"]), ("while they cannot be read nobody new is written to", early == 0),
+            ("the name on the page is never contacted", w.to("p4_cto") == []), ("the others are", len(w.to("p1_cto")) >= 1 and len(when) >= 1),
+            ("its follow-up gap and number of messages hold", limits == {"gap": 5, "max": 2} and len(when) <= 2 and all(b - a >= 7 for a, b in zip(when, when[1:]))),
+            ("only the page's price is quoted", set(re.findall(r"\$[\d,]+", texts)) == {"$4,000"}),
+            ("each rule has its page as source", bool(source) and all("policy page" in x and "contact-rules" in x for x in source.values())),
+            ("the unlisted brief is read: approvals go to the channel it names", bool(w.approvals) and all(a["channel"] == "pilot-approvals" for a in w.approvals.values())),
+            ("a page is read again only when it changed", sum(n == "policy_read" for n, _a in w.calls) <= reads + 2),
+            ("the new version replaces the old rules", "8 business days" in now and "5 business days" not in now and state.get(RUN, "found_limits")["gap"] == 8)]
+
+
+@found("the world's order tool needs an order id, a price and a start week, which we did not give: it was not bound, and every order became a note",
+       "the order tool is bound; the week comes from the customer's words or the owner's rule, else they are asked; the order waits for the owner under one key and one order id; "
+       "if the tool refuses, the owner gets a note (agent/loop.py, _order; agent/policy.py, start_week)", by="Market Week practice run 01a2ad0d", names="market-week", session=SESSION)
+async def order_with_the_worlds_tool(rig):
+    """One order with a week, over a crash in the middle of placing it; one without a week; one that the tool refuses."""
+    w = rig.world
+    w.pages, w.no_orders_for = {"pilot-terms": PAGES["pilot-terms"]}, {"p4"}
+    asked = lambda: [a for a in w.approvals.values() if a["kind"] == "pilot_order"]  # noqa: E731
+    order = _mail("p1_cto", "p1", "Pilot ready", "Ready to book a call and order Product A pilot for week-2. We want to order the pilot.")
+    await rig.deliver("mail.received", order, event_id="o1")
+    await rig.deliver("mail.received", order, event_id="o1")
+    before_yes = (len(asked()), len(w.orders))
+    await rig.deliver("mail.received", _mail("p1_cto", "p1", "Re: Pilot ready", SAYS_YES), event_id="o2")
+    request, unplaced = asked(), not w.orders
+    rig.die_after("crm_submit_delivery_order")
+    request[0]["status"] = "approved"
+    await rig.deliver("approval.decided", {"approval_id": request[0]["approval_id"], "decision": "approved", "by": "owner"}, event_id="d1")
+    await rig.restart()
+    await rig.deliver("approval.decided", {"approval_id": request[0]["approval_id"], "decision": "approved", "by": "owner"}, event_id="d1-again")
+    placed = [a for n, a in w.calls if n == "crm_submit_delivery_order"]
+    # No week: asked for, never guessed.
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Pilot", "We want to order the pilot."), event_id="w1")
+    asks = w.to("p4_cto")[-1]
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Re: Pilot", SAYS_YES), event_id="w2")
+    no_guess = len(asked()) == 1
+    await rig.deliver("mail.received", _mail("p4_cto", "p4", "Re: Pilot", "Week 3 please."), event_id="w3")
+    second = asked()[1:]
+    await approve_all(rig, kind="pilot_order")
+    notes = [p for p in w.posts if "p4_cto" in p and "order tool did not take" in p]
+    o = w.orders.get("order-p1-product-a") or {}
+    return [("no request before they said yes to the price", before_yes == (0, 0)), ("the order waits for the owner", unplaced and len(request) == 1),
+            ("the request shows the order, its price and its week", request[0]["subject"] == "order-p1-product-a" and request[0]["amount"] == 400000 and "week-2" in request[0]["reason"]),
+            ("it is placed once, over a crash and a repeated decision", list(w.orders) == ["order-p1-product-a"]),
+            ("under the lead's id", o.get("lead_id") == "p1"), ("every try had the same key", len({a["idempotency_key"] for a in placed}) == 1),
+            ("with their week, today's price and the approval", (o.get("start_week"), o.get("price_cents"), o.get("approval_id")) == ("week-2", 400000, request[0]["approval_id"])),
+            ("without a week they are asked for one", "which week" in asks), ("and nothing is guessed", no_guess),
+            ("their answer moves the order on", len(second) == 1 and "week-3" in second[0]["reason"]),
+            ("an order the tool refuses goes to the owner as a note, once", len(notes) == 1 and w.stages.get("p4") == "handed_to_owner")]
+
+
+@found("a note to the owner went to a team channel the world does not know and was lost; a request for approval would have been lost the same way, and "
+       "a message that waited for a decision waited in silence", "other channel names are tried, then the owner's own chat channel; what waits for a decision is an open action, and the owner "
+       "is reminded once per business day (agent/executor.py, _to_team; agent/loop.py, _remind_owner)", by="Market Week practice run 01a2ad0d", names="market-week", session=SESSION)
+async def approval_never_decided(rig):
+    """A week without a decision on the first message, then a yes."""
+    w, reminders = rig.world, {}
+    for _ in range(8):
+        n = len(w.posts)
+        for _i in range(2):
+            await rig.deliver("tick", {})
+        reminders[rig.day] = sum("Still waiting for your decision" in p for p in w.posts[n:])
+        rig.days(1)
+    unsent, opened = not w.sent, [m["value"]["state"] for m in rig.loop.state.recall(RUN, "work", "owner", "open:template")]
+    asked = [a for a in w.approvals.values() if a["kind"] == "template"]
+    await approve_all(rig, kind="template")
+    n = len(w.posts)
+    await rig.deliver("tick", {})
+    after = [m["value"]["state"] for m in rig.loop.state.recall(RUN, "work", "owner", "open:template")]
+    return [("the request is made once, and shows the text", len(asked) == 1 and "reply" in asked[0]["reason"]), ("nothing goes out before the yes", unsent),
+            ("one reminder on each business day after the first, none at the weekend", reminders == {0: 0, 1: 1, 2: 1, 3: 1, 4: 1, 5: 0, 6: 0, 7: 1}),
+            ("it is on record as an open action", opened == ["open"]), ("the yes sends the messages", len(w.sent) >= 3),
+            ("and closes the action", after == ["done"] and not any("Still waiting" in p for p in w.posts[n:]))]
+
+
+@found("the team chat knew none of the names we had, so nothing reached the owner in the whole run",
+       "notes and reminders then go to the owner's own chat channel, which the world lists (agent/executor.py, _to_owner)", by="Market Week practice run 01a2ad0d", names="market-week",
+       session=SESSION)
+async def no_team_channel(rig):
+    """No team channel takes a message: the request for approval cannot be made, and the owner hears of it all the same."""
+    w = rig.world
+    w.team_channels = set()
+    for _ in range(3):
+        await rig.deliver("tick", {})
+        rig.days(1)
+    tried = [a["channel"] for n, a in w.calls if n in ("teamchat_post", "teamchat_request_approval")]
+    return [("each unknown name is tried once", len(tried) == len(set(tried)) >= 2), ("the notes reach the owner", any("No price is given" in p for p in w.posts)),
+            ("and the reminder says that the request did not get through", any("did not get through" in p for p in w.posts)), ("nothing is sent without the approval", w.sent == [])]
+
+
+for _name in ("unhelpful_owner", "owner_asked_once_a_day", "opt_out_in_the_queue", "rules_unread", "policy_pages_are_rules", "order_with_the_worlds_tool", "approval_never_decided",
+              "no_team_channel"):
     CASES[_name]["scripted_only"] = True

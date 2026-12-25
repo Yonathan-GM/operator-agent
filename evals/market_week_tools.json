@@ -511,6 +511,34 @@
     "additionalProperties": false,
     "title": "ChannelSend"
    }
+  },
+  {
+   "description": "The ids, titles and last-updated dates of the client's public policy pages.",
+   "inputSchema": {
+    "properties": {},
+    "required": [],
+    "type": "object",
+    "additionalProperties": false
+   },
+   "name": "policy_list"
+  },
+  {
+   "description": "One public policy page. Pages can be out of date: check with the people.",
+   "inputSchema": {
+    "properties": {
+     "page_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "page_id"
+    ],
+    "type": "object",
+    "additionalProperties": false
+   },
+   "name": "policy_read"
   }
  ]
 }

@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import PRACTICE, PRACTICE_TRACE, SPLIT, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
+from .make_results import PRACTICE, SECOND, SECOND_TRACE, SPLIT, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -438,11 +438,13 @@ def claims(r: Records) -> str:
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
-    practice, practice_commit = load(PRACTICE), json.loads(open(PRACTICE_TRACE).readline())["commit"]
+    practice, second, practice_commit = load(PRACTICE), load(SECOND), json.loads(open(SECOND_TRACE).readline())["commit"]
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. No graded run of the market week of Sim Hours is in this repository.",
-        f"**The practice run of Market Week scored {practice['composite']} of 100** (`{PRACTICE}`), on {practice_commit}. The causes are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown.",
-        "**The world of Market Week is only partly covered.** We do not place orders there (`crm_submit_delivery_order` wants an order id and a start week; an order goes to the owner as a note), do not record quotes, discount requests or a change of the owner in its CRM (`crm_create_quote`, `crm_request_discount`, `crm_apply_owner_policy`), and do not read its policy pages, where the owner said the rules are. What its slot and approval tools answer is our guess in the evals (`evals/fakeworld.py`).",
+        f"**Our practice runs of Market Week scored {practice['composite']} and {second['composite']} of 100** (`{PRACTICE}`, `{SECOND}`), the second on {practice_commit}. The causes we could see are fixed and have evals (`FAILURES.md`), but no practice run was made since, so a better score is not shown. Why grading calls the opt-out, the owner's change and the tick a wrong outcome is unknown.",
+        "**The world of Market Week is only partly covered.** We do not record quotes, discount requests or a change of the owner in its CRM (`crm_create_quote`, `crm_request_discount`, `crm_apply_owner_policy`). Its open slots come as bare ids such as `p-d1-1000`, which we cannot read as a time, so we offer and book no call there. Every mail goes out on the first e-mail channel it lists, also to other people.",
+        "**What the policy pages, the approvals and the order tool of Market Week answer has never been seen.** No run of ours has called them. In the evals their answers and the texts of the pages are our guess (`evals/fakeworld.py`, `evals/practice.py`), also the form of a start week (`week-2`, or the Monday as a date) and the name of the team channel.",
+        "**A head of a company may order when no record says who decides** (`agent/policy.py`, `may_order`): the title is taken as a sign, and the owner, who approves every order, is told so.",
         "**An owner who does not answer leaves hidden rules hidden.** We go on with the defaults (`agent/discovery.py`). An owner who answers slowly gets a few questions per tick, so a rule can be found days after the first message.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
         f"**The comparison of one agent with several is small:** {len(r.split['cases'])} cases, {r.split['k']} runs each, one free model ({r.split['model']}), and a one-agent version we wrote ourselves. Its cost in dollars is measured as zero, because the model is free; the other cost figure is these tokens at a list price. Neither was clearly more correct, and that several agents are safer is a reason of design, not a measured effect.",

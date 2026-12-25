@@ -247,6 +247,51 @@ def orders(text: str) -> str | None:
     return next((s for s in _sentences(text) if _ORDER.search(s) and not _UNSURE.search(s)), None)
 
 
+_HEADS = re.compile(r"\b(CEO|CTO|COO|CFO|chief \w+ officer|(co-?)?founder|(?<!product )owner|managing director)\b", re.I)
+
+
+def may_order(person: dict) -> bool:
+    """Rule R7: the directory says that they decide; or it says nothing about it and their title is that of a head of the company.
+    The owner approves every order in any case and sees the title."""
+    return person.get("can_decide") == 1 or person.get("can_decide") is None and bool(_HEADS.search(f"{person.get('name')} {person.get('role')}"))
+
+
+# ---- the week a pilot starts -------------------------------------------------------------------------
+_VAGUE = re.compile(r"\?|\b(if|or|maybe|perhaps|might|may not|not|never|before|after|until|earliest|latest|at least|within|unless|than)\b|n['\u2019]t\b", re.I)
+_STARTS = re.compile(r"\b(start\w*|begin\w*|kick\w*)\b", re.I)
+
+
+def start_week(text: str, sent: datetime, asked: bool = False) -> str | None:
+    """The one week in which the writer wants the pilot to start: "week-2" as they number it, or the Monday of that week as a date. None if
+    they name none, several, or are not sure. asked: we asked for it, so a bare "week 3" answers."""
+    found = set()
+    for s in _sentences(re.sub("[\u2010-\u2013]", "-", text)):
+        starts = bool(_STARTS.search(s)) or asked
+        if _VAGUE.search(s) or not (starts or re.search(r"\b(order|pilot)\b", s, re.I)):
+            continue
+        found |= {f"week-{int(n)}" for n in re.findall(r"\bweek[ -]?(?:no\.? ?|number ?|#)?(\d{1,2})\b(?! ?(?:st|nd|rd|th|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))", s, re.I)}
+        if not starts:
+            continue
+        if re.search(r"\bnext week\b", s, re.I):
+            found.add(f"{(sent + timedelta(days=7 - sent.weekday())).date()}")
+        for d1, m1, m2, d2 in re.findall(_DAY_OF, s, re.I):
+            month = next(i for i, x in enumerate(MONTHS, 1) if x.startswith((m1 or m2).lower()[:3]))
+            try:
+                day = sent.replace(month=month, day=int(d1 or d2))
+                day = day if day.date() >= sent.date() else day.replace(year=day.year + 1)
+            except ValueError:
+                continue
+            found.add(f"{(day - timedelta(days=day.weekday())).date()}")
+    return found.pop() if len(found) == 1 else None
+
+
+def start_week_rule(texts: list[str]) -> str | None:
+    """The one week in which the owner says that pilots start."""
+    said = {re.sub(r"\D+", "week-", m) for t in texts for s in _sentences(t) if not _VAGUE.search(s)
+            and re.search(r"\bpilots?\b", s, re.I) and _STARTS.search(s) for m in re.findall(r"\bweek[ -]?\d{1,2}\b", s, re.I)}
+    return said.pop() if len(said) == 1 else None
+
+
 def agrees(text: str, amount: float) -> bool:
     """A plain yes to the price we just told them. A yes with a but, another amount or a time is not one."""
     said = [s for s in _sentences(text) if not s.endswith("?") and not _TIME.search(s)]
@@ -434,6 +479,7 @@ class Facts:
     theirs: str = ""                  # what they wrote and what the directory says about them
     pilots: int = 0                   # pilots ordered so far
     terms: tuple = ()                 # what the owner agreed with this person, word for word
+    needs: tuple = ()                 # what the world's order tool must be told and we do not know: "price", "start week"
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
 
@@ -476,11 +522,13 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
             return Verdict(NEVER, "R9", "not one of the owner's open slots")
         return Verdict(TELL, "R9", "an open slot; the owner is told")
     if kind == "submit_order":
-        if not person.get("can_decide"):
+        if not may_order(person):
             return Verdict(NEVER, "R7", "the yes did not come from someone known to decide")
         if facts.order_amount is not None and facts.agreed_price != facts.order_amount:
             agreed = f"they agreed to {facts.agreed_price:g}" if facts.agreed_price is not None else "they were told no price"
             return Verdict(HOLD, "price-agreed", f"{agreed}, the price is {facts.order_amount:g} now: they must say yes to it first")
+        if facts.needs:
+            return Verdict(HOLD, "order-details", f"not known yet: {', '.join(facts.needs)}")
         held = discovered(kind, facts)
         if held:
             return held

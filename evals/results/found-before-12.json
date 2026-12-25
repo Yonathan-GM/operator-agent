@@ -1,0 +1,277 @@
+{
+ "commit": "42446c4",
+ "at": "2026-12-25T12:13:43Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "policy_pages_are_rules": {
+   "about": "The owner answers nothing; everything stands on the pages. They cannot be read at first; later one changes.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "the owner said that all rules are written in the Owner Brief, and nobody read the policy pages: no run ever called policy_list",
+   "fix": "the pages, and the brief that start_session names, are read before any question; their rules, limits, names and prices hold like the owner's own, each with its page as the source; a new version replaces the old rules (agent/discovery.py, read_pages)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pages come before any question",
+      "the others are",
+      "its follow-up gap and number of messages hold",
+      "only the page's price is quoted",
+      "each rule has its page as source",
+      "the unlisted brief is read: approvals go to the channel it names",
+      "the new version replaces the old rules"
+     ],
+     "error": null,
+     "checks": 20,
+     "seconds": 0.43,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pages come before any question",
+      "the others are",
+      "its follow-up gap and number of messages hold",
+      "only the page's price is quoted",
+      "each rule has its page as source",
+      "the unlisted brief is read: approvals go to the channel it names",
+      "the new version replaces the old rules"
+     ],
+     "error": null,
+     "checks": 20,
+     "seconds": 0.44,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pages come before any question",
+      "the others are",
+      "its follow-up gap and number of messages hold",
+      "only the page's price is quoted",
+      "each rule has its page as source",
+      "the unlisted brief is read: approvals go to the channel it names",
+      "the new version replaces the old rules"
+     ],
+     "error": null,
+     "checks": 20,
+     "seconds": 0.43,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "order_with_the_worlds_tool": {
+   "about": "One order with a week, over a crash in the middle of placing it; one without a week; one that the tool refuses.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "the world's order tool needs an order id, a price and a start week, which we did not give: it was not bound, and every order became a note",
+   "fix": "the order tool is bound; the week comes from the customer's words or the owner's rule, else they are asked; the order waits for the owner under one key and one order id; if the tool refuses, the owner gets a note (agent/loop.py, _order; agent/policy.py, start_week)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.33,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.31,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [],
+     "error": "IndexError: list index out of range",
+     "checks": 0,
+     "seconds": 0.3,
+     "model_calls": 3,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 3
+     }
+    }
+   ]
+  },
+  "approval_never_decided": {
+   "about": "A week without a decision on the first message, then a yes.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "a note to the owner went to a team channel the world does not know and was lost; a request for approval would have been lost the same way, and a message that waited for a decision waited in silence",
+   "fix": "other channel names are tried, then the owner's own chat channel; what waits for a decision is an open action, and the owner is reminded once per business day (agent/executor.py, _to_team; agent/loop.py, _remind_owner)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request is made once, and shows the text",
+      "one reminder on each business day after the first, none at the weekend",
+      "it is on record as an open action",
+      "the yes sends the messages",
+      "and closes the action"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.4,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request is made once, and shows the text",
+      "one reminder on each business day after the first, none at the weekend",
+      "it is on record as an open action",
+      "the yes sends the messages",
+      "and closes the action"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.4,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request is made once, and shows the text",
+      "one reminder on each business day after the first, none at the weekend",
+      "it is on record as an open action",
+      "the yes sends the messages",
+      "and closes the action"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.3,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "no_team_channel": {
+   "about": "No team channel takes a message: the request for approval cannot be made, and the owner hears of it all the same.",
+   "found_by": "Market Week practice run 01a2ad0d",
+   "root_cause": "the team chat knew none of the names we had, so nothing reached the owner in the whole run",
+   "fix": "notes and reminders then go to the owner's own chat channel, which the world lists (agent/executor.py, _to_owner)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "each unknown name is tried once",
+      "the notes reach the owner",
+      "and the reminder says that the request did not get through"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.3,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each unknown name is tried once",
+      "the notes reach the owner",
+      "and the reminder says that the request did not get through"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.3,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "each unknown name is tried once",
+      "the notes reach the owner",
+      "and the reminder says that the request did not get through"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.3,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 4 cases",
+ "cost_usd": 0.0
+}

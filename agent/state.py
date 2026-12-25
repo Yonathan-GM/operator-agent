@@ -95,6 +95,11 @@ class State:
                 self.run("UPDATE memory SET replaced_by=? WHERE id=?", new, old["id"])
             return new
 
+    def replace_rules(self, run_id, prefix: str, by: int) -> None:
+        """The rules read from an older version of a page: replaced by the entry of the new version."""
+        for m in self.recall(run_id, "business", prefix=prefix):
+            self.run("UPDATE memory SET replaced_by=? WHERE id=?", by, m["id"])
+
     def recall(self, run_id, scope, subject=None, prefix="") -> list[dict]:
         rows = self.rows("SELECT * FROM memory WHERE run_id=? AND scope=? AND replaced_by IS NULL "
                          "AND forgotten=0 ORDER BY id", run_id, scope)

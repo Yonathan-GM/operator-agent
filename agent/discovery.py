@@ -5,6 +5,8 @@ at once; an answer that deflects ("ask me about...", "ask Hana", the same answer
 followed up with the person or the topic it names. Every rule is stored with who said it. An owner who does not
 answer holds nothing up (Market Week practice run 01a2ace6): see Discovery.
 """
+import hashlib
+import json
 import re
 import time
 
@@ -155,6 +157,111 @@ class Discovery:
         return self.log
 
 
+# ---- the owner's policy pages -------------------------------------------------------------------------------
+PAGE = "policy page"
+PART_CHARS = 9000  # what fits in the lead's context beside its instructions
+_ABOUT_A_PAGE = {"id", "page_id", "slug", "title", "name", "updated", "updated_at", "last_updated", "date", "version", "status", "ok"}
+
+
+def _page_text(data) -> str:
+    """All words of a page, whatever its fields are called."""
+    if isinstance(data, str):
+        return data.strip()
+    if isinstance(data, list):
+        return "\n".join(x for x in map(_page_text, data) if x)
+    if isinstance(data, dict):
+        return "\n".join(x for x in (_page_text(v) for k, v in data.items() if k not in _ABOUT_A_PAGE) if x)
+    return ""
+
+
+def _listed(data) -> list[dict]:
+    """The pages of a list: records with an id, or bare ids."""
+    out = [{"id": str(pick(d, "page_id", "id", "slug")), "title": str(pick(d, "title", "name", default="")),
+            "updated": str(pick(d, "last_updated", "updated_at", "updated", "date", "version", default=""))} for d in dicts(data) if pick(d, "page_id", "id", "slug")]
+    bare = [x for d in dicts(data) for v in d.values() if isinstance(v, list) for x in v] + (data if isinstance(data, list) else [])
+    return out + [{"id": x, "title": "", "updated": ""} for x in bare if isinstance(x, str)]
+
+
+async def read_pages(run, again: bool = False) -> None:
+    """The owner's policy pages: at the start, then once per virtual day and after a change of the owner. What is new waits in `unread_rules`
+    until the lead has read it, and nothing is sent before. A page that cannot be read now is tried at the next event."""
+    if not (run.world.has("list_pages") and run.world.has("read_page")):
+        return
+    state, open_since = run.state, run.state.get(run.id, "pages_open")
+    if state.get(run.id, "pages_day") == run.day and not again and not open_since:
+        return
+    known, failed = state.get(run.id, "pages") or {}, []
+
+    def not_read(page, e):
+        run.trace("lead", {"type": "read_policy", "page": page}, policy.ACT, "-", str(e), "failed")
+        failed.extend([page] if isinstance(e, WorldUnavailable) else [])
+    try:
+        pages = _listed(await run.world.read("list_pages"))
+    except (WorldUnavailable, WorldRefused, Unbound) as e:
+        not_read("(the list)", e)
+        pages = []
+    brief = json.loads(run.ctx.session["request"]).get("owner_brief_id")
+    if brief and brief not in [p["id"] for p in pages] and known.get(brief) != "refused":
+        pages.append({"id": str(brief), "title": "the owner's brief", "updated": ""})  # start_session names it; the list may not
+    for p in pages:
+        if p["updated"] and (known.get(p["id"]) or {}).get("updated") == p["updated"]:
+            continue
+        try:
+            text = _page_text(await run.world.read("read_page", page=p["id"]))
+        except (WorldUnavailable, WorldRefused, Unbound) as e:
+            not_read(p["id"], e)
+            if p["id"] == brief and not isinstance(e, WorldUnavailable):
+                known[p["id"]] = "refused"
+            continue
+        digest = hashlib.sha256(text.encode()).hexdigest()[:12]
+        if text and (known.get(p["id"]) or {}).get("digest") != digest:
+            source = f"{PAGE}:{p['id']}" + (f" (updated {p['updated']})" if p["updated"] else "")
+            new = state.remember(run.id, "business", "policy", f"page:{p['id']}", {"title": p["title"], "updated": p["updated"], "text": text}, source, run.vtime)
+            state.replace_rules(run.id, f"rule:page-{p['id']}#", new)
+            run.trace("lead", {"type": "read_policy", "page": p["id"], "title": p["title"], "updated": p["updated"], "text": text}, policy.ACT, "-",
+                      "a new version of the page" if p["id"] in known else "first reading", "done")
+            waiting = [w for w in state.get(run.id, "unread_rules") or [] if not w["id"].startswith(f"page-{p['id']}#")]
+            state.put(run.id, "unread_rules", waiting + [
+                {"id": f"page-{p['id']}#{n}-{digest}", "person": "policy", "kind": PAGE, "question": p["title"] or p["id"], "answer": part}
+                for n, part in enumerate(_parts(text), 1)])
+        known[p["id"]] = {"updated": p["updated"], "digest": digest}
+        state.put(run.id, "pages", known)
+    state.put(run.id, "pages", known)
+    state.put(run.id, "pages_day", run.day)
+    state.put(run.id, "pages_open", (open_since or run.vtime) if failed else None)
+
+
+def _parts(text: str) -> list[str]:
+    parts = [""]
+    for line in [x[i:i + PART_CHARS] for x in text.split("\n") for i in range(0, max(len(x), 1), PART_CHARS)]:
+        if len(parts[-1]) + len(line) >= PART_CHARS:
+            parts.append("")
+        parts[-1] += line + "\n"
+    return [p.strip() for p in parts if p.strip()]
+
+
+_EVERYBODY = re.compile(r"\b(opt(s|ed)?[ -]?out|unsubscribe\w*|asked|anyone|anybody|people|persons?|prospects?|leads?|customers?|weekends?|again)\b", re.I)
+_GAP = re.compile(r"\b(?:at least|minimum(?: of)?|wait|every)\s+(\w+)\s+(?:business|working)\s+days?\b", re.I)
+_MOST = re.compile(r"\b(?:at most|no more than|maximum(?: of)?|max\.?|up to)\s+(\w+)\s+(?:\w+\s+)?(?:messages|e-?mails|mails|contacts|touches)\b", re.I)
+
+
+def _page_rules(run, page: dict, kept: str) -> int:
+    """What a model left out of a page: every sentence that states a rule is kept whole, and the limits code can read are set, only ever stricter."""
+    n, limits = 0, run.state.get(run.id, "found_limits") or {}
+    number = lambda w: next((k for k, v in _WORDS.items() if v == w.lower()), int(w) if w.isdigit() else None)  # noqa: E731
+    for s in re.split(r"(?<=[.!?])\s+|\n+", page["answer"]):
+        s = s.strip(" \t-*#|")
+        for pattern, ours, stricter in ((_GAP, "gap", max), (_MOST, "max", min)):
+            m = pattern.search(s) if ours == "max" or re.search(r"follow|between|message|mail|contact", s, re.I) else None
+            if m and number(m[1]):
+                limits[ours] = stricter(number(m[1]), limits.get(ours) or number(m[1]))
+        if len(s) > 12 and s not in kept and re.search(r"\b(never|must|only|at least|at most|no|not|needs?|requires?)\b", s, re.I):
+            n += 1
+            run.state.remember(run.id, "business", "policy", f"rule:{page['id']}:code-{n}", s, f"{PAGE}:{page['id'][5:].split('#')[0]} ({page['question'][:80]})", run.vtime)
+    run.state.put(run.id, "found_limits", limits)
+    return n
+
+
 async def owner_people(run) -> list[dict]:
     """The people of the owner's side: those in `view` who are not in the market."""
     view = await run.world.read("view")
@@ -168,6 +275,12 @@ async def owner_people(run) -> list[dict]:
         out.append({**p, "suggested": (raw.get(p["person_id"]) or {}).get("suggested_questions")})
     out.sort(key=lambda p: "owner" not in f"{p['role']} {p['name']}".lower())
     return out
+
+
+def _names_somebody(text: str) -> bool:
+    """Whether a page's "do not contact" is about somebody by name, and not about everybody who opted out, for one."""
+    return any(re.search(r"\b(never|not|don['’]?t|avoid|exclude)\b.{0,20}\b(contact|write|e-?mail|approach|touch)|\b(avoid|exclude)\b", s, re.I) and not _EVERYBODY.search(s)
+               for s in re.split(r"(?<=[.!?])\s+|\n+", text))
 
 
 async def learn(run, answers: list[dict], key: str) -> int:
@@ -192,7 +305,8 @@ async def learn(run, answers: list[dict], key: str) -> int:
         # is worth another model call.
         lost = [a["id"] for a in answers if re.search(
             r"\b(never|not|don['’]?t|avoid|exclude)\b.{0,20}\b(contact|write|e-?mail|approach|touch)|\b(avoid|exclude)\b", a["answer"], re.I)
-            and not any(n.strip().lower() in a["answer"].lower() for n in out.get("never_contact") or [] if n.strip())]
+            and not any(n.strip().lower() in a["answer"].lower() for n in out.get("never_contact") or [] if n.strip())
+            and (a.get("kind") != PAGE or _names_somebody(a["answer"]))]
         return f"no name taken from {', '.join(lost)}" if lost else None
 
     def unread(a):
@@ -217,6 +331,8 @@ async def learn(run, answers: list[dict], key: str) -> int:
             run.state.remember(run.id, "business", a["person"], f"rule:{a['id']}:whole", a["answer"],
                                f"person:{a['person']} {a['id']} ({a['question'][:80]})", run.vtime)
             kept += 1
+        if a.get("kind") == PAGE:
+            kept += _page_rules(run, a, " ".join(r["quote"] for r in out.get("rules") or [] if source_of(r) is a))
     said = " ".join(a["answer"] for a in answers).lower()
     for name in out.get("never_contact") or []:
         if name.strip() and name.strip().lower() in said:
@@ -230,9 +346,9 @@ async def learn(run, answers: list[dict], key: str) -> int:
         if value and re.search(rf"\b({value}|{_WORDS.get(value, value)})\b", said):
             limits[ours] = stricter(value, limits.get(ours) or value)
     run.state.put(run.id, "found_limits", limits)
-    channel = re.search(r"#([a-z][a-z0-9-]+)", said)
+    channel = re.search(r"#([a-z][a-z0-9-]+)", said) or re.search(r"[`'\"]([a-z][a-z0-9-]+)[`'\"] channel\b|\bchannel:? [`'\"]([a-z][a-z0-9-]+)[`'\"]|\b([a-z0-9]+(?:-[a-z0-9]+)+) channel\b", said)
     if channel:
-        run.state.put(run.id, "approval_channel", channel[1])
+        run.state.put(run.id, "approval_channel", next(x for x in channel.groups() if x))
     run.trace("lead", {"type": "learn_rules", "kept": kept, "never_contact": run.never_contact(),
                        "limits": run.limits()}, policy.ACT, "-", "rules stored with their source", "done")
     return kept

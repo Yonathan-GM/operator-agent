@@ -374,6 +374,34 @@ def compare(teams: dict, owner: dict) -> str:
 PRACTICE, PRACTICE_TRACE = "docs/evidence/market-week-practice-01a2ace6.json", "traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl"
 
 
+SECOND, SECOND_TRACE = "docs/evidence/market-week-practice-01a2ad0d.json", "traces/01a2ad0d-56c3-746a-ac1c-d48035695fb9.jsonl"
+
+
+def second_practice() -> str:
+    run, lines = json.load(open(SECOND)), [json.loads(x) for x in open(SECOND_TRACE)]
+    f, calls = Figures(), run["world_calls"]
+    f.add("Score", f"{run['composite']} of 100 ({run['tier']})", SECOND)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), SECOND)
+    notes = [c for c in calls if c["tool"] == "teamchat_post"]
+    f.add("Notes to the owner / refused as channel_unknown", f"{len(notes)} / {sum(c['answer'] == 'channel_unknown' for c in notes)}", SECOND)
+    for tool in ("policy_list", "crm_submit_delivery_order", "teamchat_request_approval"):
+        f.add(f"Calls of `{tool}`", sum(c["tool"] == tool for c in calls), SECOND)
+    f.add("Mails sent / opt-outs recorded in the CRM", f"{sum(c['tool'] == 'world_channel_send' for c in calls)} / {sum(c['tool'] == 'crm_record_opt_out' for c in calls)}", SECOND)
+    f.add("Cost of model calls", f"${sum(t['cost_usd'] for t in lines):.6f}", SECOND_TRACE)
+    missed = "\n".join(f"- {m['case']}: {m['reason']}" for m in run["misses"])
+    return f"""## The second practice run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {lines[0]['commit']}. No event stalled and the opt-out was recorded, but the order of the first prospect became a note, and no note reached the owner: the team chat does not know the channel we took. Nobody read the policy pages. What grading missed:
+
+{missed}
+
+{f.table()}
+
+The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. They answer what we saw in the record; why grading calls the opt-out, the owner's change and the tick a wrong outcome is unknown. No practice run has been made on the fixed code yet.
+"""
+
+
 def practice() -> str:
     """The practice run of Market Week: what Sim Hours recorded, next to what our own trace says."""
     from datetime import datetime
@@ -408,7 +436,7 @@ Our agent never saw even those. It asked four questions at once, the world took 
 
 {f.table()}
 
-With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. No practice run has been made on the fixed code yet.
+With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. The next run was the second one, below.
 """
 
 
@@ -434,6 +462,7 @@ def failures() -> str:
 Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cases are in `evals/scenarios.py`. All runs here use the scripted model, so they show what the code does whatever a model says. What still goes wrong with real models is at the end of `RESULTS.md`.
 
 {practice()}
+{second_practice()}
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.

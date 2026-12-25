@@ -185,8 +185,11 @@ OPS = {
                        args={"id": ("approval_id", "id")}),
     "list_products": Op(verbs=_s("list get read"),
                         nouns=_s("products product prices pricing registry catalog offer")),
-    "submit_order": Op(verbs=_s("submit place create"), nouns=_s("order pilot"), write=True,
-                       args={"product": ("product_id", "product"), "to": ("customer", "customer_email", *_PERSON, "email"),
+    "list_pages": Op(exact=("policy_list",)),
+    "read_page": Op(exact=("policy_read",), args={"page": ("page_id",)}),
+    "submit_order": Op(exact=("crm_submit_delivery_order",), verbs=_s("submit place create"), nouns=_s("order pilot"), write=True,
+                       args={"order": ("order_id",), "lead": ("lead_id",), "price_cents": ("price_cents",), "start_week": ("start_week",),
+                             "approval": ("approval_id",), "product": ("product_id", "product"), "to": ("customer", "customer_email", *_PERSON, "email"),
                              "client": ("client_name", "company", "customer_name"),
                              "text": ("notes", "request_text", "text", "description", "scope"),
                              "key": _KEY}),
@@ -293,6 +296,13 @@ class World:
 
     def has(self, op: str) -> bool:
         return op in self.bound
+
+    def needs(self, op: str, name: str) -> bool:
+        """Whether the bound tool cannot be called without this argument of ours."""
+        return op in self.bound and any(n in _schema(self.bound[op]).get("required", []) for n in OPS[op].args[name])
+
+    def takes(self, op: str, name: str) -> bool:
+        return op in self.bound and any(n in _schema(self.bound[op]).get("properties", {}) for n in OPS[op].args[name])
 
     async def _retry(self, fn, *args, stopped=lambda: False):
         for attempt in range(self.attempts):

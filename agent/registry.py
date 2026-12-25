@@ -144,6 +144,9 @@ def new_amounts(text: str) -> list[float]:
     return kept or money_in(text)
 
 
+_NOT_THE_PRICE = re.compile(r"\b(minimum|floor|lowest|at most|maximum|discount\w*|example|competitors?|approv\w+)\b|\d ?%", re.I)
+
+
 class Prices:
     """The products of one run, with a version that grows with every change."""
 
@@ -217,7 +220,23 @@ class Prices:
             about = about or (list(out.values()) if len(out) == 1 else [])
             if len(about) == 1:
                 about[0]["prices"] = {**prices_in_text(text), **about[0]["prices"]}
-        return out
+        return self._from_pages(out)
+
+    def _from_pages(self, products: dict) -> dict:
+        """Prices the owner's policy pages give for these products. They only fill gaps: the session and the brief come first, and two pages
+        with different amounts for one thing give none."""
+        said: dict = {}
+        for page in self.state.recall(self.run_id, "business", "policy", "page:"):
+            for text in re.split(r"(?<=[.!?])\s+|\n+", page["value"]["text"]):
+                about = [p for p in products.values() if re.search(rf"\b{re.escape(p['name'])}\b", text, re.I)]
+                about = about or (list(products.values()) if len(products) == 1 else [])
+                if len(about) == 1 and not _NOT_THE_PRICE.search(text) and not _OLD_PRICE.search(text):
+                    for key, amount in prices_in_text(text).items():
+                        said.setdefault((about[0]["id"], key), set()).add(amount)
+        for (pid, key), amounts in said.items():
+            if len(amounts) == 1:
+                products[pid]["prices"].setdefault(key, min(amounts))
+        return products
 
     async def owner_changed(self, payload: dict, source: str, vtime: str) -> str:
         """Applies the owner's change. Returns what was understood, for the trace."""
