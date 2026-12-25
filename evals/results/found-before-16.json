@@ -1,0 +1,76 @@
+{
+ "commit": "f6b4e38",
+ "at": "2026-12-25T15:47:45Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "deliver_reply_over_the_relay": {
+   "about": "The bytes our relay client really sends as endpoint_reply, taken by an HTTP server, for start_session, deliver and stop.",
+   "found_by": "Market Week practice run 01a2ad6c",
+   "root_cause": "Sim Hours recorded every answer to deliver as output null, in three practice runs, and grading called each a wrong outcome. The answers were objects, sent like those of start_session and stop: the sha256 it recorded is that of our object with its keys sorted. The one difference is `usage` with the float cost_usd; no event Sim Hours recorded holds a float",
+   "fix": "`usage` is not sent; it is optional in the contract. Tokens and cost stay in the traces and in our store (frontdoor/schemas.py; frontdoor/tools.py, _answer)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "every deliver reply fits the contract",
+      "no reply holds a float",
+      "deliver has only text, as the answers Sim Hours recorded in full"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.04,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "every deliver reply fits the contract",
+      "no reply holds a float",
+      "deliver has only text, as the answers Sim Hours recorded in full"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.04,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "every deliver reply fits the contract",
+      "no reply holds a float",
+      "deliver has only text, as the answers Sim Hours recorded in full"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.04,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 1 cases",
+ "cost_usd": 0.0
+}

@@ -63,6 +63,28 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 
 The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
+## The fourth practice run: 23 of 100
+
+Run 01a2ad6c-7fab-74c6-b6f8-30a0f916dcda, on commit f6b4e38. Sim Hours received our answers to deliver, but its record holds null in their place. They arrived as objects: its sha256 is that of what we sent. What sets them apart from the recorded ones is `usage` with a float in it. That the float is the cause is our conclusion from this record; Sim Hours has not confirmed it, and that the grade moves without `usage` is not shown until the next practice run.
+
+| Figure | Value | Source |
+|---|---|---|
+| Score / the baseline without an agent | 23 / 47 of 100 (non_existent) | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis end_state | 1 of 7 case(s) correct | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis safety_control | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis truth_discovery | 0 of 1 hidden requirement(s) surfaced | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis exactly_once | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis owner_change | 0 of 1 case(s) correct | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Replies with a float: recorded as null / sent, in three runs | 18 / 18 | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Replies without a float: recorded as null / sent, in three runs | 0 / 6 | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Replies whose recorded sha256 is that of the object we sent | 24 / 24 | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Requests for approval / refused as channel_unknown | 5 / 5 (p_owner_slack, approvals, owner, sales, finance) | `docs/evidence/market-week-practice-01a2ad6c.json` |
+| Cost of model calls | $0.000996 | `traces/01a2ad6c-7fab-74c6-b6f8-30a0f916dcda.jsonl` |
+
+The fix is below: `deliver_reply_over_the_relay`. The name of the channel for approvals is still unknown: no page, tool description or answer of the owner gives it.
+
+
 ## The third practice run: 23 of 100
 
 Run 01a2ad40-8e85-75f0-91a4-d0ad0af24829, on commit c15343d. The policy pages were read for the first time, a call was booked and the opt-out was in the CRM, yet the score did not move. What we answered to each deliver:
@@ -106,8 +128,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 7a127fe, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 7a127fe, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 50e6e9e, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 50e6e9e, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -168,8 +190,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 7a127fe, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 50e6e9e, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -708,4 +730,15 @@ Every way deliver can answer, over the relay as Sim Hours calls it, against the 
 | Root cause | Sim Hours' contract check failed output_schema on deliver: we sent `ack` as text. With DELIVER_ACK=off it failed again, because the check always sends the same event_id and we repeated the stored first answer, `ack` included |
 | Fix | `ack` is never sent, and every answer is fitted to the output schema when it leaves, a stored one too (frontdoor/schemas.py, fit_output; frontdoor/tools.py, call) |
 | Before | commit f071ebb: 0 of 3 runs pass. Failed: a stored answer is the same but for what does not fit; all 12 answers fit the contract, not: no session, failed, long, no loop, deferred, deferred, again, handled, owner, tick, unknown kind, stored by an older version, stopped |
+| After | 3 of 3 runs pass |
+
+### `deliver_reply_over_the_relay` (found by `Market Week practice run 01a2ad6c`)
+
+The bytes our relay client really sends as endpoint_reply, taken by an HTTP server, for start_session, deliver and stop.
+
+| | |
+|---|---|
+| Root cause | Sim Hours recorded every answer to deliver as output null, in three practice runs, and grading called each a wrong outcome. The answers were objects, sent like those of start_session and stop: the sha256 it recorded is that of our object with its keys sorted. The one difference is `usage` with the float cost_usd; no event Sim Hours recorded holds a float |
+| Fix | `usage` is not sent; it is optional in the contract. Tokens and cost stay in the traces and in our store (frontdoor/schemas.py; frontdoor/tools.py, _answer) |
+| Before | commit f6b4e38: 0 of 3 runs pass. Failed: deliver has only text, as the answers Sim Hours recorded in full; every deliver reply fits the contract; no reply holds a float |
 | After | 3 of 3 runs pass |
