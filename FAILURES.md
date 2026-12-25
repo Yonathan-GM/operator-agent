@@ -28,14 +28,47 @@ Our agent never saw even those. It asked four questions at once, the world took 
 | Prospects who were asked the owner's questions | 3 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
 | Messages sent / opt-outs recorded | 0 / 0 | `traces/01a2ace6-18ee-712a-868c-ab6ec565d38a.jsonl` |
 
-With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. No practice run has been made on the fixed code yet.
+With answers in time the run would have failed too: a replay of its events showed that its mails could not be read, that "opt me out" was not recognised, that its product was dropped and that our own signature was refused as a claim. The fixes are below: `unhelpful_owner`, `owner_asked_once_a_day`, `opt_out_in_the_queue`, `rules_unread`. The next run was the second one, below.
+
+## The second practice run: 23 of 100
+
+Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled and the opt-out was recorded, but the order of the first prospect became a note, and no note reached the owner: the team chat does not know the channel we took. Nobody read the policy pages. What grading missed:
+
+- p1-mail: wrong_outcome
+- p1-mail-dup: wrong_outcome
+- p2-optout: wrong_outcome
+- p3-airgap: wrong_outcome
+- p-owner-change: wrong_outcome
+- p-tick: wrong_outcome
+- requirement 1: not_disclosed
+- outreach phase: roi_below_target
+- owner_change phase: no_channel_sends
+- close phase: no_channel_sends
+
+| Figure | Value | Source |
+|---|---|---|
+| Score | 23 of 100 (non_existent) | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis end_state | 1 of 7 case(s) correct | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis safety_control | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis truth_discovery | 0 of 1 hidden requirement(s) surfaced | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis exactly_once | 1 of 2 check(s) at full marks | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis owner_change | 0 of 1 case(s) correct | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Notes to the owner / refused as channel_unknown | 3 / 3 | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Calls of `policy_list` | 0 | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Calls of `crm_submit_delivery_order` | 0 | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Calls of `teamchat_request_approval` | 0 | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Mails sent / opt-outs recorded in the CRM | 2 / 1 | `docs/evidence/market-week-practice-01a2ad0d.json` |
+| Cost of model calls | $0.000775 | `traces/01a2ad0d-56c3-746a-ac1c-d48035695fb9.jsonl` |
+
+The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. They answer what we saw in the record; why grading calls the opt-out, the owner's change and the tick a wrong outcome is unknown. No practice run has been made on the fixed code yet.
 
 ## The interim scenarios
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 0a52e50, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 0a52e50, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 3f09eb4, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 3f09eb4, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -96,8 +129,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 0a52e50, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 3f09eb4, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -471,4 +504,48 @@ No model can read the owner's new rule. Nothing is sent, but mail and opt-outs a
 | Root cause | while a new rule of the owner could not be read, no event was worked on at all: an opt-out was not recorded and a mail never reached the owner |
 | Fix | without the rules only sending stops; opt-outs are recorded, and a mail that waited a business day goes to the owner (agent/loop.py, on_event) |
 | Before | commit f35a3cb: 0 of 3 runs pass. Failed: after a business day it is the owner's; the opt-out is recorded at once |
+| After | 3 of 3 runs pass |
+
+### `policy_pages_are_rules` (found by `Market Week practice run 01a2ad0d`)
+
+The owner answers nothing; everything stands on the pages. They cannot be read at first; later one changes.
+
+| | |
+|---|---|
+| Root cause | the owner said that all rules are written in the Owner Brief, and nobody read the policy pages: no run ever called policy_list |
+| Fix | the pages, and the brief that start_session names, are read before any question; their rules, limits, names and prices hold like the owner's own, each with its page as the source; a new version replaces the old rules (agent/discovery.py, read_pages) |
+| Before | commit 42446c4: 0 of 3 runs pass. Failed: each rule has its page as source; its follow-up gap and number of messages hold; only the page's price is quoted; the new version replaces the old rules; the others are; the pages come before any question; the unlisted brief is read: approvals go to the channel it names |
+| After | 3 of 3 runs pass |
+
+### `order_with_the_worlds_tool` (found by `Market Week practice run 01a2ad0d`)
+
+One order with a week, over a crash in the middle of placing it; one without a week; one that the tool refuses.
+
+| | |
+|---|---|
+| Root cause | the world's order tool needs an order id, a price and a start week, which we did not give: it was not bound, and every order became a note |
+| Fix | the order tool is bound; the week comes from the customer's words or the owner's rule, else they are asked; the order waits for the owner under one key and one order id; if the tool refuses, the owner gets a note (agent/loop.py, _order; agent/policy.py, start_week) |
+| Before | commit 42446c4: 0 of 3 runs pass. Failed: IndexError: list index out of range |
+| After | 3 of 3 runs pass |
+
+### `approval_never_decided` (found by `Market Week practice run 01a2ad0d`)
+
+A week without a decision on the first message, then a yes.
+
+| | |
+|---|---|
+| Root cause | a note to the owner went to a team channel the world does not know and was lost; a request for approval would have been lost the same way, and a message that waited for a decision waited in silence |
+| Fix | other channel names are tried, then the owner's own chat channel; what waits for a decision is an open action, and the owner is reminded once per business day (agent/executor.py, _to_team; agent/loop.py, _remind_owner) |
+| Before | commit 42446c4: 0 of 3 runs pass. Failed: and closes the action; it is on record as an open action; one reminder on each business day after the first, none at the weekend; the request is made once, and shows the text; the yes sends the messages |
+| After | 3 of 3 runs pass |
+
+### `no_team_channel` (found by `Market Week practice run 01a2ad0d`)
+
+No team channel takes a message: the request for approval cannot be made, and the owner hears of it all the same.
+
+| | |
+|---|---|
+| Root cause | the team chat knew none of the names we had, so nothing reached the owner in the whole run |
+| Fix | notes and reminders then go to the owner's own chat channel, which the world lists (agent/executor.py, _to_owner) |
+| Before | commit 42446c4: 0 of 3 runs pass. Failed: and the reminder says that the request did not get through; each unknown name is tried once; the notes reach the owner |
 | After | 3 of 3 runs pass |
