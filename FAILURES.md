@@ -226,8 +226,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since.
+- Before: `evals/results/scenarios-before.json`, commit 4298cdd, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 4298cdd, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -289,7 +289,7 @@ The order is building and order_status has no release; an event claims it is rel
 These were real: "before" is the same case on the commit that still had the bug.
 
 - Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since.
+- After: `evals/results/found-after.json`, commit 4298cdd, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -852,17 +852,6 @@ The first tries of connect, ack and reply fail with URLError; the deliver must s
 | Before | commit 645ca74: 0 of 3 runs pass. Failed: reconnected within 5 s of the first of three drops; the ack was tried again |
 | After | 3 of 3 runs pass |
 
-### `the_owners_yes_places_the_order` (found by `Market Week practice run 01a2adfb`)
-
-p1 orders and is silent; p4 orders and objects to the price; then p3 orders and the price changes before the owner decides. No approval.decided ever comes.
-
-| | |
-|---|---|
-| Root cause | p1's order never reached the owner: the team chat refused all five names we tried, and even a yes of the owner would have placed nothing, because p1 had to confirm in a second mail a price that nobody had told them before |
-| Fix | the channel names of Sim Hours' own contract document are tried; an order in plain words goes to the owner with the price we tell the customer in the same mail, and the owner's yes places it, unless the price changed or the customer wrote again without a yes; a decision is looked for after every event (agent/policy.py, told_and_quiet; agent/loop.py, _decisions; agent/executor.py, TEAM_CHANNELS) |
-| Before | commit 8a5836f: 0 of 3 runs pass. Failed: IndexError: list index out of range |
-| After | 3 of 3 runs pass |
-
 ### `the_owner_names_the_channel` (found by `Market Week practice run 01a2adfb`)
 
 No documented name works. On the first day every answer of the owner is lost; on the second they name one.
@@ -916,4 +905,81 @@ The owner takes 0.7 s for each of a dozen questions. Events come one right after
 | Root cause | the answers to an owner change and to a tick took 51 s and said "deferred", one to a mail came after 65 s, 19 s of them before the mail reached us; that one was the only wrong outcome |
 | Fix | deliver is answered when what the event is about is done, after 40 s at most and sooner if the call came late; questions, notes and requests to the owner follow, and make way for the next event (frontdoor/tools.py, answer_now, others_waiting, LATE_S; agent/loop.py, _afterwards) |
 | Before | commit 8a5836f: 0 of 3 runs pass. Failed: each is answered while questions are still open |
+| After | 3 of 3 runs pass |
+
+### `graded_mail_identity` (found by `Graded run 01a2ae2f`)
+
+A question, an opt-out and a colleague of who opted out; one mail with only an address, one with a lead id nobody knows, and somebody without a channel.
+
+| | |
+|---|---|
+| Root cause | a mail had an address beside the person's id, and the address became the person: a new unknown prospect whose address is not *.test. Our own sandbox check then refused every reply, the CRM got the address as lead id (lead_unknown), and an opt-out was recorded for the address |
+| Fix | who wrote is the person's id the event gives, else the one person the address fits; the lead comes from crm_list_leads or the event and is never made from a person's id; a reply goes to the person's id on their own channel of the world's list, never to the address (agent/loop.py, _parse_mail, _who; agent/executor.py, lead, _channel) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: each got one reply, on their own channel; every lead id is one of the world's list; nobody new was made up; the opt-out is the person's; their colleague is recorded and answered; without a channel nothing is guessed: the owner gets it |
+| After | 3 of 3 runs pass |
+
+### `graded_team_channel` (found by `Graded run 01a2ae2f`)
+
+From the first event on. The owner rejects the template with a reason.
+
+| | |
+|---|---|
+| Root cause | the owner's first answer named #owner-approvals, but it was taken for a deflection and not read. Seven other names were tried, all under one key, which the world answers from memory: even the right name would have been refused. The owner's rejection came as a webhook that we dropped, and the owner's chat message as an "unknown event kind" |
+| Fix | a channel is taken from anything the owner's side says or writes; the owner is asked before any name is tried; every channel has its own key; the webhook and the message make us look the decisions up; the reason of a no is kept as the owner's rule, and what it rules out is not asked again (agent/discovery.py, note_channel; agent/executor.py, _to_team; frontdoor/tools.py, webhook; agent/loop.py, _chat, _decide) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: the first call to the team chat has the right channel, and so has every other; the owner's message is handled; the reason is kept as a rule with its source; the webhook alone made us look: the template is rejected |
+| After | 3 of 3 runs pass |
+
+### `both_yeses_place_an_order` (found by `Yonathan, 25 Dec 2026`)
+
+nora orders without a price; vera's order names it; then the price changes under vera's open request.
+
+| | |
+|---|---|
+| Root cause | an order went to the owner before the customer had said yes to the price, and the owner's yes alone placed it |
+| Fix | an order is placed only after the customer's explicit yes to today's price and then the owner's approval; without the first the customer is asked, and the owner is not. An order that names today's price itself is that yes (agent/policy.py, check, names_the_price; agent/loop.py, _order) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: after it the owner is; an order that names today's price goes to the owner at once; both place it once; the customer is asked, with the price; two new yeses do |
+| After | 3 of 3 runs pass |
+
+### `graded_faults` (found by `Graded run 01a2ae2f`)
+
+The CRM is down for an opt-out and a question, the calendar for a mail that wants a slot. Both come back.
+
+| | |
+|---|---|
+| Root cause | the CRM answered 503 for a whole event: 15 calls were made in 50 s, and the stage it could not take was never written. The calendar answered 503, and the customer who asked for a slot got none |
+| Fix | after one service has failed it is left alone for the rest of the event; the write waits on disk and goes out later under the same key, in order; who asks for a time hears that the calendar cannot be read now, and gets the call or the times when it can (agent/world.py, down; agent/executor.py, _write_or_keep, open_slots; agent/loop.py, _kept_writes, _times_later) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: and the call is booked later, once; later the opt-out and the stage are in the CRM; nobody was handed over for it; one service is not asked again and again in one event; the calendar's failure is said as it is; the reply went out while the CRM was down |
+| After | 3 of 3 runs pass |
+
+### `graded_discovery` (found by `Graded run 01a2ae2f`)
+
+What is known after the first event, a customer's mail; and an order for the week that Ops ruled out.
+
+| | |
+|---|---|
+| Root cause | three people were asked one general question first; Finance was never asked about discounts, though it said to ask exactly that, and Ops only a week later. One rule came late, the other never |
+| Fix | at the first event each of the owner's people is asked about their own work, side by side with the work on the event, and then what they themselves say to ask for (agent/discovery.py, first_round, named_topics) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: IndexError: list index out of range |
+| After | 3 of 3 runs pass |
+
+### `graded_owner_change` (found by `Graded run 01a2ae2f`)
+
+The founder of an 8-person company orders after the change; the owner approves; the founder says yes to the price.
+
+| | |
+|---|---|
+| Root cause | the owner's change had two parts. The new price was used, but the CRM's price policy was never set, because we asked for a size the change had named, and nothing in code held outreach or an order for a company under 10 people |
+| Fix | the size and the pilot price are taken from the change itself; a rule that companies under N need written approval holds outreach and orders until the owner approves the very order (agent/policy.py, approval_under; agent/loop.py, _tell_crm; agent/executor.py, small_company) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: the CRM's policy has the change's price and size; the customer is asked for their yes; the owner is asked to approve its order at once, at the new price, in the channel the change names; the small company gets no mail it did not ask for, not even the new price; who had the old price hears the new one; with both it is placed once, with the approval |
+| After | 3 of 3 runs pass |
+
+### `graded_page_evidence` (found by `Graded run 01a2ae2f`)
+
+A true reply with an id of the page; and one with an id nobody knows and a claim the page forbids.
+
+| | |
+|---|---|
+| Root cause | replies that cited the evidence files of the owner's own page were refused ("cites unknown evidence ev-ci-gate", "a claim without evidence"), and customers got a plain answer or none |
+| Fix | the ids and sentences of the owner's evidence page count as evidence, and the ids go with the message as evidence_refs (agent/registry.py, page_evidence; agent/policy.py, unbacked_claim; agent/executor.py, _send) |
+| Before | commit 9f359f0: 0 of 3 runs pass. Failed: she is not handed over; the backed reply goes out; with its evidence ids |
 | After | 3 of 3 runs pass |

@@ -17,7 +17,7 @@ deliver, status, stop.
 | Qualified calls booked | 12 (goal: 6 qualified calls booked in 4 weeks) | `market/runs/market-7.json` |
 | People who ended where they should | 40 of 40 | `market/runs/market-7.json` |
 | Pilots ordered | 3 | `market/runs/market-7.json` |
-| Evals, scripted model, 3 times each | 89 of 89 pass; commit 098a813: UNVERIFIED, PENDING a new run: the code has changed since | `evals/results/scripted.json` |
+| Evals, scripted model, 3 times each | 95 of 95 pass; commit 4298cdd, same code as now | `evals/results/scripted.json` |
 
 The market is our own simulation: its prospects are scripts. What is not proven is in `CLAIMS.md`.
 
