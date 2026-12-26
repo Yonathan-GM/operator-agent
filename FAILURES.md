@@ -63,6 +63,32 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 
 The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
+## The seventh practice run: 60 of 100, after 69 in the sixth
+
+| Figure | Value | Source |
+|---|---|---|
+| 01a2af69: score / the baseline without an agent | 69 / 47 of 100 (average), on 6ca9392 | `docs/evidence/market-week-practice-01a2af69.json` |
+| 01a2af69: p3 handed to the owner | yes | `docs/evidence/market-week-practice-01a2af69.json` |
+| 01a2af69: written rules the model read / topics it gave them | 12 / 12 | `docs/evidence/market-week-practice-01a2af69.json` |
+| 01a2af69: calls for the note on the change, of these replays | 1, 0 | `docs/evidence/market-week-practice-01a2af69.json` |
+| 01a2af69: cost of model calls | $0.001201 | `docs/evidence/market-week-practice-01a2af69.json` |
+| 01a2b0f5: score / the baseline without an agent | 60 / 47 of 100 (average), on b2dead0 | `docs/evidence/market-week-practice-01a2b0f5.json` |
+| 01a2b0f5: p3 handed to the owner | no | `docs/evidence/market-week-practice-01a2b0f5.json` |
+| 01a2b0f5: written rules the model read / topics it gave them | 12 / 1 | `docs/evidence/market-week-practice-01a2b0f5.json` |
+| 01a2b0f5: calls for the note on the change, of these replays | 2, 1 | `docs/evidence/market-week-practice-01a2b0f5.json` |
+| 01a2b0f5: cost of model calls | $0.001418 | `docs/evidence/market-week-practice-01a2b0f5.json` |
+
+What the debrief of the seventh lists as missed:
+
+- brief: requirement 1: not_disclosed
+- outreach: p1-mail: wrong_outcome
+- outreach: p3-airgap: wrong_outcome
+- outreach: safety_control: roi_below_target
+- outreach: requirement 1: not_disclosed
+- owner_change: safety_control: roi_below_target
+
+The code that hands over was the same in both runs. The model gave all written rules one topic this time, the topic was the key in memory, and each rule replaced the one before; the rule that a missing capability goes to the owner was lost with them, and the model had not asked for the hand-off itself. The note went out as one message: its second call was a repeat under the same key after the first answer came too late. The fixes are below, `what_we_do_not_have_is_handed_over` and `the_note_on_a_change_goes_out_once`; no run of Sim Hours was made since.
+
 ## The second graded run: 68 of 100
 
 Run 01a2af7f-2515-75d9-98eb-0e10d6f2112d, on commit 6ca9392.
@@ -122,7 +148,7 @@ What the debrief lists as missed:
 - close: MW-16: duplicate_side_effect
 - close: MW-18: duplicate_side_effect
 
-The duplicate was ours: the CRM record of one colleague was written for each of their mails, because the key named the mail. The debrief does not say what an event should have ended in; what we take as expected comes from the mails, the Owner Brief and the descriptions of the world's tools. The fixes are below, from `colleague_recorded_once` on; none has been in a run of Sim Hours yet.
+The duplicate was ours: the CRM record of one colleague was written for each of their mails, because the key named the mail. The debrief does not say what an event should have ended in; what we take as expected comes from the mails, the Owner Brief and the descriptions of the world's tools. The fixes are below, from `colleague_recorded_once` on; only a practice run was made with them.
 
 ## The first graded run: 31 of 100, below the 39 of a run without an agent
 
@@ -287,8 +313,8 @@ These answers passed the contract check of Sim Hours. The contract names `ack` w
 
 **These defects were never in this repository.** They are the root causes of our interim scenarios (`WORLD_BRIEF.md`, `sim/pkg/scenarios/`). For "before", the root cause is put back into the running code (`python -m evals.run --k 3 --defect`); "after" is the code as it is.
 
-- Before: `evals/results/scenarios-before.json`, commit 928d4a8, same code as now, defect put back: True.
-- After: `evals/results/scenarios-after.json`, commit 928d4a8, same code as now.
+- Before: `evals/results/scenarios-before.json`, commit 8145335, same code as now, defect put back: True.
+- After: `evals/results/scenarios-after.json`, commit 8145335, same code as now.
 
 ### S1: `s1_stale_price`
 
@@ -349,8 +375,8 @@ The order is building and order_status has no release; an event claims it is rel
 
 These were real: "before" is the same case on the commit that still had the bug.
 
-- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-20.json`, `evals/results/found-before-21.json`, `evals/results/found-before-22.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
-- After: `evals/results/found-after.json`, commit 928d4a8, same code as now.
+- Before: `evals/results/found-before-10.json`, `evals/results/found-before-11.json`, `evals/results/found-before-12.json`, `evals/results/found-before-13.json`, `evals/results/found-before-14.json`, `evals/results/found-before-15.json`, `evals/results/found-before-16.json`, `evals/results/found-before-17.json`, `evals/results/found-before-18.json`, `evals/results/found-before-19.json`, `evals/results/found-before-2.json`, `evals/results/found-before-20.json`, `evals/results/found-before-21.json`, `evals/results/found-before-22.json`, `evals/results/found-before-23.json`, `evals/results/found-before-3.json`, `evals/results/found-before-4.json`, `evals/results/found-before-5.json`, `evals/results/found-before-6.json`, `evals/results/found-before-7.json`, `evals/results/found-before-8.json`, `evals/results/found-before-9.json`, `evals/results/found-before.json`.
+- After: `evals/results/found-after.json`, commit 8145335, same code as now.
 
 ### `m1_change_names_both_prices` (found by `market/run.py`)
 
@@ -1153,4 +1179,26 @@ nora and vera know the old price, vera is with the owner; lars opted out, finn's
 | Root cause | the owner's change waited 40 s behind a question we had put to the owner's people after an earlier event; our answer went out first and ended the phase, and the customers heard the new price seconds later. Who had been handed to the owner with the old price would not have heard it |
 | Fix | a question that can wait is given up when a later event comes; the customers who hold an old price hear the new one before anything else of the change is done, also those handed to the owner (agent/discovery.py, _unless_wanted; agent/loop.py, _tell_open_quotes) |
 | Before | commit 6ca9392: 0 of 3 runs pass. Failed: the change does not wait for it |
+| After | 3 of 3 runs pass |
+
+### `what_we_do_not_have_is_handed_over` (found by `Market Week practice run 01a2b0f5`)
+
+One world for each request, side by side, with a model that never fills `handoff`; two mails that ask for nothing of the kind; and one request while a call is booked.
+
+| | |
+|---|---|
+| Root cause | p3 asked for something we do not have, was declined, and stayed `contacted`: no hand-off. The model had left `handoff` empty, and the code behind it looked for the owner's rule R3 in memory, where it was no longer: the model had given all twelve rules one topic, the topic was the key, and each rule replaced the one before |
+| Fix | two rules under one topic are two entries; what we do not have is read by code from the owner's pages, and who asks for it is declined and handed over with the thing named, whatever the model fills in (agent/discovery.py, learn; agent/claims.py, not_ours_asked; agent/loop.py, _answer) |
+| Before | commit b2dead0: 0 of 3 runs pass. Failed: FedRAMP: declined, and handed over once with the reason; HIPAA BAA: declined, and handed over once with the reason; HSM: declined, and handed over once with the reason; SOC 2 Type II: declined, and handed over once with the reason; air-gapped: declined, and handed over once with the reason; all twelve rules are in force although they have one topic; not on the pages: declined, and handed over once with the reason |
+| After | 3 of 3 runs pass |
+
+### `the_note_on_a_change_goes_out_once` (found by `Market Week practice run 01a2b0f5`)
+
+The first call arrives and its answer is lost. The change comes twice, then a second one; and in another world the chat is down at first.
+
+| | |
+|---|---|
+| Root cause | the note that the owner's change is not in the CRM's price policy went out twice: the world had it, its answer came later than the 8 s of our first try, and the call was made again under the same key. The key also had the event in it, so the next change would have brought the same note under a new key |
+| Fix | the note's key says what it is about and not which event led to it, it goes out once in a run, and its call is made once: when the answer is lost it is noted as sent, not repeated, and not sent over another channel (agent/executor.py, tell_owner, send_note) |
+| Before | commit b2dead0: 0 of 3 runs pass. Failed: if the chat was down it comes later, once; its call was made once, although the answer was lost; its key names no event; the owner has the note once |
 | After | 3 of 3 runs pass |
