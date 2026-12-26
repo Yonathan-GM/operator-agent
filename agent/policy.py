@@ -585,6 +585,32 @@ def yes_to(text: str, amount: float | None) -> str | None:
     return named or (new_text(text)[:200] if agrees(text, amount) else None)
 
 
+_IF_SIGNED = re.compile(r"[,;]?\s*\b(?:if|once|provided(?: that)?|as long as)\s+(?P<who>[^,.;:?!]{2,60}?)\s+(?:signs? off|approves?|confirms?|is (?:happy|satisfied|ok|okay|fine))\b"
+                        r"(?:\s+(?:on|to|with|about))?(?P<what>[^,.;:?!]{0,60})[.!]?\s*$", re.I)
+_WANTS = re.compile(r"\b(?:we|I)\b(?:['\u2019]d| would| do| are| am)?(?: still)? (?:want|like|ready|happy|glad)\b[^.;?!]*\b(?:pilot|order)\b", re.I)
+_SIGNED = re.compile(r"\b(?:confirmed|approved|approve|signed off|sign off|passed|cleared|verified|satisfied|happy with)\b|\b(?:looks?|is|are) (?:\w+ )?(?:solid|good|fine|ok|okay|great)\b", re.I)
+_SMALL = frozenset("a an and as at by for in it of on our my the that this their to with its".split())
+
+
+def condition_met(answer: str, asked_week: str, amount: float, writer: str, subject: str, mail: str) -> tuple[str, str] | None:
+    """Who decides was asked with the price and the week, and wants the pilot if one named colleague signs off; that colleague is the one who wrote to us, and signs off in that very mail.
+    Yonathan decided on 26 Dec 2026 that this is a yes. Returns (their answer without the condition, the colleague's sentence); None for any other or second condition, or a sign-off with an if."""
+    said, wrote = new_text(answer).strip(), new_text(mail)
+    m = _IF_SIGNED.search(said)
+    rest = said[:m.start()] if m else ""
+    if not m or not _WANTS.search(rest) or _CONDITION.search(rest) or _NOT_YES.search(rest) or re.search(r"\b(?:month|quarter|year)\b", rest, re.I) or injected(answer) or injected(mail):
+        return None
+    if set(money_in(rest)) - {float(amount)} or {f"week-{n}" for n in re.findall(r"\bweek[ -]?(\d+)", rest, re.I)} - {asked_week}:
+        return None
+    words = lambda t: {w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in _SMALL}  # noqa: E731
+    if not words(m["who"]) or not words(m["who"]) <= words(writer) or not words(m["what"]) <= words(f"{subject} {wrote}"):
+        return None
+    if _CONDITION.search(wrote) or _NOT_YES.search(wrote) or set(money_in(wrote)) - {float(amount)}:
+        return None
+    signed = next((s for s in _sentences(mail) if _SIGNED.search(s)), None)
+    return (rest, signed) if signed else None
+
+
 _VERDICT = re.compile(r"\W*(?:(?:this|it|that) is )?(?:not |dis)?(?:approved|rejected|declined|denied)\W*", re.I)
 
 
@@ -646,6 +672,7 @@ class Facts:
     others: tuple = ()                # first names of the other people we know
     size: int | None = None           # people in their company
     pages: tuple = ()                 # the owner's pages and brief, for what they say about approvals
+    condition: tuple = ()             # they said yes on one condition that a colleague has met in writing: (their words without it, the colleague's words)
     asked_owner: bool = False         # the owner was asked about this very order before: then the owner decides
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
 
@@ -681,7 +708,9 @@ def exception(args: dict, person: dict, facts: Facts) -> str | None:
         return "the price is not clearly the one of the Owner Brief"
     if facts.terms or facts.agreed_price != price:
         return "it is not at the full price in force"
-    if not texts or not yes_to(texts[-1], price):
+    if facts.condition:  # what is left of their answer must pass every check below as it stands
+        texts = [facts.condition[0]]
+    elif not texts or not yes_to(texts[-1], price):
         return "they ordered without an explicit yes to the price"
     for t in texts:
         new = new_text(t)
@@ -751,7 +780,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
             return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
         if not facts.owner_approved:
             return Verdict(TELL, "R13", f"the owner's written rule authorised it, no separate approval: {facts.standing}. Checked: they said yes to {facts.order_amount:g}, the price of the Owner Brief, "
-                                        f"in their own words ({yes_to(facts.order_mails[-1], facts.order_amount)!r}); no discount; {args['start_week']} is open; no exception and no rule that asks for approval")
+                                        f"in their own words ({yes_to(facts.order_mails[-1], facts.order_amount) or facts.order_mails[-1]!r}"
+                                        + (f", asked with this price and week; their one condition is met, a colleague wrote: {facts.condition[1]!r}" if facts.condition else "") + f"); no discount; {args['start_week']} is open; no exception and no rule that asks for approval")
         return Verdict(TELL, "R7", "the owner approved this order")
     if kind != "send_message":
         return Verdict(NEVER, "-", f"unknown action {kind}")

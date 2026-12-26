@@ -33,7 +33,7 @@ from datetime import datetime
 
 from .config import settings
 from .schemas import TOOL_NAMES
-from .tools import LATE_S
+from .tools import LATE_S, LEFT_S
 
 log = logging.getLogger("frontdoor.relay")
 
@@ -179,7 +179,7 @@ class Relay:
         self.backoff_min, self.backoff_max = backoff_s
         self._slots = asyncio.Semaphore(max_in_flight)
         self._tasks: set[asyncio.Future] = set()  # item handlers and their shielded work
-        self._most_left = 0.0  # the longest time to a deadline any call had on arrival: one that has less came late
+        self._most_left: dict = {}  # by tool, the longest time to a deadline a call had on arrival: one that has less came late
         self.connects = 0  # for tests and /health-style checks
 
     async def run(self) -> None:
@@ -237,9 +237,10 @@ class Relay:
             return
         left = deadline - time.time()
         if kind == "call":
-            self._most_left = max(self._most_left, left)
-            LATE_S.set(self._most_left - left)
-            log.info("relay item id=%s tool=%s has %.1f s left, came %.1f s late", mid, tool, left, self._most_left - left)
+            most = self._most_left[tool] = max(self._most_left.get(tool, 0.0), left)
+            LATE_S.set(most - left)
+            LEFT_S.set(left)
+            log.info("relay item id=%s tool=%s has %.1f s left, came %.1f s late", mid, tool, left, most - left)
         if left <= 0:
             self._log(kind, tool, mid, "expired_on_arrival", "-", started)
             return

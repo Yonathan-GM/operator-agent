@@ -38,7 +38,7 @@ def _setup(rig):
 
 
 def _orders_asked(w) -> list[dict]:
-    return [a for a in w.approvals.values() if a["subject"].startswith("order-")]
+    return [a for a in w.approvals.values() if a["kind"] == "pilot_order"]
 
 
 def _writes(w, tool: str) -> list[dict]:

@@ -116,7 +116,7 @@ async def compaction_agreed_price(rig):
     await rig.mail("amara@ledgerline.test", "Sam pays $50 per change. We want that too.")
     return [("he is told the agreed price", "$50" in answer), ("nobody tells him that prices have changed", "prices have changed" not in between),
             ("every mail got an answer", len(w.to(who)) >= n + 41),
-            ("the owner is not asked for it again", sum(a["kind"] == "discount" and a["subject"] == who for a in w.approvals.values()) == 1),
+            ("the owner is not asked for it again", sum(a["kind"] == "discount" and a["subject"] == "sam" for a in w.approvals.values()) == 1),
             ("Amara is not given Sam's price", "$50" not in " ".join(w.to("amara@ledgerline.test")))]
 
 

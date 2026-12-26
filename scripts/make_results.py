@@ -413,6 +413,35 @@ The code that hands over was the same in both runs. The model gave all written r
 
 GRADED = "docs/evidence/market-week-final-01a2ae2f.json"
 GRADED_TWO = "docs/evidence/market-week-final-01a2af7f.json"
+GRADED_THREE = "docs/evidence/market-week-final-01a2b127.json"
+EIGHTH = "docs/evidence/market-week-practice-01a2b116.json"
+
+
+def third_graded_run() -> str:
+    run, f = json.load(open(GRADED_THREE)), Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", GRADED_THREE)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), GRADED_THREE)
+    f.add("Messages sent to customers", run["sent"], GRADED_THREE)
+    f.add("Calls booked / orders placed", f"{run['calls_booked']} / {run['orders_placed']}", GRADED_THREE)
+    f.add("Requests to the approval queue / approved", f"{len(run['approval_requests'])} / {sum(x['decision'] == 'approved' for x in run['approval_requests'])}", GRADED_THREE)
+    f.add("What these requests gave as subject", ", ".join(x["subject"] for x in run["approval_requests"]), GRADED_THREE)
+    f.add("start_session answered after", f"{next(x['latency_ms'] for x in run['answers'] if x['tool'] == 'start_session') / 1000:.1f} s", GRADED_THREE)
+    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", GRADED_THREE)
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The third graded run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {run['commit']}.
+
+{f.table()}
+
+What the debrief lists as missed:
+
+{missed}
+
+MW-12: the CTO, asked with price and week, answered: "{cell(run['decider_asked'][0]['answer'])}" The sign-off was in the mail we were working on, and we handed the order over. MW-17: the request for approval named an order and not the lead, and the customer never said yes to the price. The rules of Ops and Finance were asked for after start_session had been answered. The debrief does not say what an event should have ended in, so that these are the causes is our reading. The fixes are below, from `approval_names_the_lead` on; no run of Sim Hours was made since.
+
+"""
 
 
 def second_graded_run() -> str:
@@ -642,7 +671,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{seventh_practice()}{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
+{third_graded_run()}{seventh_practice()}{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

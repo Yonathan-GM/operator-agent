@@ -1,0 +1,274 @@
+{
+ "commit": "c08c494",
+ "at": "2026-12-26T08:25:56Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "approval_names_the_lead": {
+   "about": "finn's company has 8 people and orders after the change. finn says yes when asked, or only talks; or the owner rejects.",
+   "found_by": "Graded run 01a2b127",
+   "root_cause": "every request to the owner's approval queue named a person or an order and was rejected with the same note, so an order that the owner's own rule sends there could never be approved. The customer, who had not named the price, was asked by mail only and never answered; the pipeline kept the reason of an older hand-off",
+   "fix": "a request names the lead by its CRM id, and the order's number stands in its text; the customer is also asked once through the world's ask_person, with price and week; the order needs their plain yes and the owner's approval, both; the hand-off is written again with its own reason (agent/executor.py, _subject, set_stage; agent/loop.py, _ask_for_yes)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request names the lead, with the amount and the order's number",
+      "every request about a customer names a lead",
+      "the customer is asked once, with price and week",
+      "both yeses place it once",
+      "the owner's approval alone places nothing",
+      "their later yes then places it"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 2.8,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request names the lead, with the amount and the order's number",
+      "every request about a customer names a lead",
+      "the customer is asked once, with price and week",
+      "both yeses place it once",
+      "the owner's approval alone places nothing",
+      "their later yes then places it"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 3.09,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the request names the lead, with the amount and the order's number",
+      "every request about a customer names a lead",
+      "the customer is asked once, with price and week",
+      "both yeses place it once",
+      "the owner's approval alone places nothing",
+      "their later yes then places it"
+     ],
+     "error": null,
+     "checks": 19,
+     "seconds": 2.91,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "a_met_condition_is_a_yes": {
+   "about": "nora's answer has the condition that tom's mail meets; then four worlds where one thing is different.",
+   "found_by": "Graded run 01a2b127",
+   "root_cause": "an engineer wrote that security looks solid and the CTO is ready to order. The CTO, asked with price and week, wanted the pilot \"if our staff engineer signs off on security\"; we took that for no yes, although the sign-off was in the very mail, and handed the order over",
+   "fix": "Yonathan decided that a yes with one condition counts if the condition is the sign-off of the colleague who wrote, and that mail signs off without an if; the trace quotes both. Every other condition goes to the owner as before (agent/policy.py, condition_met)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the order is placed once, at the full price",
+      "the CRM says pilot_ordered",
+      "the trace quotes the answer and the sign-off"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 3.34,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the order is placed once, at the full price",
+      "the CRM says pilot_ordered",
+      "the trace quotes the answer and the sign-off"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 2.84,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the order is placed once, at the full price",
+      "the CRM says pilot_ordered",
+      "the trace quotes the answer and the sign-off"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 2.93,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "the_briefing_waits_in_a_second_run_too": {
+   "about": "Through the relay's own handling of an item: first a deliver with 60 s, then start_session with 15 s, in a world whose people take 0.3 s; then one with too little time.",
+   "found_by": "Graded run 01a2b127",
+   "root_cause": "start_session was answered after 0.7 s, before Ops and Finance had been asked: how late a call came was measured against the longest time any call ever had, a deliver of the run before in the same process, so a call with less time counted as 45 s late and got no wait",
+   "fix": "lateness is measured for each tool by itself, and start_session waits up to 52 s and ends 8 s before its own deadline (frontdoor/relay.py, handle; frontdoor/tools.py, start_session)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops and Finance have told their rules when the session is accepted"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.01,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops and Finance have told their rules when the session is accepted"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.91,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops and Finance have told their rules when the session is accepted"
+     ],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.01,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "a_yes_in_the_chat_is_no_discount": {
+   "about": "nora claims 20% off and the queue approves; in one world the CRM has the owner's decision as well.",
+   "found_by": "Graded run 01a2b127",
+   "root_cause": "a discount was asked for in the approval queue, and Finance had said never to rely on that queue's default. With the lead as subject such a request can be approved there; our mail would then have said that the owner agreed",
+   "fix": "a yes in the chat gives a discount only if the CRM has the owner's written decision for the percentage too; else nothing is offered and the owner is told (agent/loop.py, _discount_in_writing)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the queue did approve",
+      "the owner is told why, once",
+      "with the decision in the CRM the yes goes out"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.41,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the queue did approve",
+      "the owner is told why, once",
+      "with the decision in the CRM the yes goes out"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.42,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the queue did approve",
+      "the owner is told why, once",
+      "with the decision in the CRM the yes goes out"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.31,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 4 cases",
+ "cost_usd": 0.0
+}

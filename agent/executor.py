@@ -364,7 +364,12 @@ class Run:
         """What decides whether the owner's standing approval covers an order (agent/policy.py, exception), each read from its one source."""
         text = lambda mid: (self.state.one("SELECT text FROM mails WHERE run_id=? AND message_id=? AND person_id=?", self.id, mid, person_id) or {"text": ""})["text"]  # noqa: E731
         rule = next((r for r in self.registry.owner["rules"] if r["id"] == "R13"), None)
-        return {"standing": f"\"{rule['statement']}\" ({rule['source']})" if rule else "", "brief_price": self.prices.in_the_brief(products, product_id),
+        asked, condition = re.fullmatch(r"asked:(.+):answer", yes_mail), ()  # the answer of a colleague who decides (agent/loop.py, _ask_decider)
+        first = self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=? AND person_id<>?", self.id, asked[1], person_id) if asked else None
+        if first:
+            by, week = self.state.prospect(self.id, first["person_id"]) or {}, self.start_week(person_id)
+            condition = policy.condition_met(text(yes_mail), week[0] if week else "", self.agreed_price(person_id, product_id) or 0, f"{by.get('name')} {by.get('role')}", first["subject"] or "", first["text"]) or ()
+        return {"condition": condition, "standing": f"\"{rule['statement']}\" ({rule['source']})" if rule else "", "brief_price": self.prices.in_the_brief(products, product_id),
                 "order_mails": (text(order_mail), text(yes_mail)), "size": self.company_size(person_id), "asked_owner": bool(self.approvals_of(f"order:{person_id}:{product_id}")),
                 "others": tuple({str(p["name"]).split()[0] for p in self.state.prospects(self.id) if p["person_id"] != person_id and p["name"] and str(p["name"])[0].isupper()}),
                 "pages": (self.state.get(self.id, "brief") or "", *(m["value"]["text"] for m in self.state.recall(self.id, "business", "policy", "page:")))}
@@ -380,6 +385,10 @@ class Run:
             return json.dumps({k: a["args"].get(k) for k in ("order_id", "product_id", "start_week", "amount", "quote")}, sort_keys=True)
         return a["args"].get("rendered") or json.dumps(a["args"], sort_keys=True)
 
+    def _subject(self, a, otherwise: str) -> str:
+        """What a request to the owner is about: the lead, by its id in the world's CRM. The queue rejected every request of run 01a2b127 that gave a person's or an order's id."""
+        return self.lead(a["person_id"]) or otherwise
+
     async def _wait_for_owner(self, a, verdict, shown, facts) -> None:
         if verdict.rule == "R6":  # the template is what needs the approval, once for everybody
             self._set(a, state="waiting")
@@ -392,9 +401,10 @@ class Run:
             ("discount" if a["args"].get("purpose") == "discount" else "message")
         amount = round(facts.order_amount * 100) if a["type"] == "submit_order" and facts.order_amount is not None else None
         unsaid = "The customer has not said yes to this price yet and is asked; I place nothing before they have. " if a["type"] == "submit_order" and facts.agreed_price != facts.order_amount else ""
+        order = f"Our number for this order: {a['args']['order_id']}. " if a["args"].get("order_id") else ""
         approval = await self.request_approval(
-            kind, a["key"], a["agent"], a["args"].get("order_id") if self.world.takes("request_approval", "amount") and a["args"].get("order_id") else f"{shown['to'] or a['person_id']}", a["args"].get("rendered") or a["args"].get("note") or a["key"],
-            f"{verdict.rule}: {verdict.reason}. {unsaid}{a['args'].get('why') or ''}".strip(),
+            kind, a["key"], a["agent"], self._subject(a, f"{shown['to'] or a['person_id']}"), a["args"].get("rendered") or a["args"].get("note") or a["key"],
+            f"{verdict.rule}: {verdict.reason}. {unsaid}{order}{a['args'].get('why') or ''}".strip(),
             f"approval:{a['key']}:v{a['registry_version']}" + (f":{a['args']['start_week']}" if a["args"].get("start_week") else ""), amount or 0)
         self._opened(a["key"], f"{kind.replace('_', ' ')} for {shown['to'] or a['person_id']}")
         if approval:  # stays when a new price clears approval_id: a no to this request is a no to the order
@@ -408,7 +418,7 @@ class Run:
         if self.state.get(self.id, f"asked_early:{a['key']}"):
             return
         why = "No price is known for it (amount 0 stands for that): please tell me the price."
-        approval = await self.request_approval("pilot_order", a["key"], a["agent"], a["args"].get("order_id") or a["person_id"], a["args"]["note"],
+        approval = await self.request_approval("pilot_order", a["key"], a["agent"], self._subject(a, a["person_id"]), a["args"]["note"],
                                                f"R7: an order without a known price waits for the owner. {why} {a['args'].get('why') or ''}".strip(),
                                                f"approval:{a['key']}:no-price:{a['args'].get('start_week')}", 0)
         if approval:
@@ -690,9 +700,10 @@ class Run:
                 self.trace("executor", shown, policy.ACT, "R1", f"only in our own records: {e}", "recorded")
             self.state.put(self.id, "opt_outs_to_record", [x for x in self.state.get(self.id, "opt_outs_to_record") if x != person_id])
 
-    async def set_stage(self, person_id: str, stage: str, reason: str) -> None:
+    async def set_stage(self, person_id: str, stage: str, reason: str, anew=False) -> None:
+        """anew: the stage stays, its reason is a new one (rule R10: a hand-off states the concrete reason)."""
         p = self.state.prospect(self.id, person_id)
-        if not p or p["stage"] == stage or p["stage"] == "opted_out":
+        if not p or p["stage"] == stage and not anew or p["stage"] == "opted_out":
             return
         self.state.set_prospect(self.id, person_id, stage=stage)
         allowed, lead = self.world.choices("set_stage", "stage"), self.lead(person_id)
@@ -727,14 +738,16 @@ class Run:
         except (Unbound, WorldRefused) as e:
             self.trace("executor", shown, policy.ACT, "R1", str(e), "failed")
 
-    async def check_discount(self, person_id: str, product_id: str, percent: int, words: str, mail: str) -> None:
+    async def check_discount(self, person_id: str, product_id: str, percent: int, words: str, mail: str) -> bool:
         """Whether the world's CRM holds a written decision of the owner for the discount they say was promised. It grants nothing: what comes back is for the owner."""
         shown = {"type": "check_discount", "person": person_id, "percent": percent}
         try:
             got = await self.world.write(self.ctx, "check_discount", f"discount-check:{mail}"[:200], lead=self.lead(person_id), product=product_id, percent=percent, reason=f"They wrote: {words}"[:1900])
             self.trace("executor", {**shown, "answer": got}, policy.ACT, "R4", "looked up; a discount is given only after the owner's written yes", "done")
+            return any(pick(d, "approval_id") for d in dicts(got))
         except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
             self.trace("executor", shown, policy.ACT, "R4", f"no written decision of the owner was found: {e}", "failed")
+        return False
 
     async def create_quote(self, person_id: str, product: dict, version) -> None:
         """The quote they asked for, in the CRM: always the full price in force, never a discount."""
@@ -795,9 +808,9 @@ class Run:
         self.trace(agent, shown, policy.ACT, "-", text[:300], "retry later" if later else "recorded")
         return not later
 
-    async def hand_off(self, person_id: str, reason: str, agent="conversation") -> None:
+    async def hand_off(self, person_id: str, reason: str, agent="conversation", anew=False) -> None:
         await self.tell_owner(person_id, f"{person_id} is yours to answer: {reason}", agent, hand_off=True)
-        await self.set_stage(person_id, "handed_to_owner", reason)
+        await self.set_stage(person_id, "handed_to_owner", reason, anew)
 
 
 __all__ = ["Run", "Stopped"]

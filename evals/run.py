@@ -16,7 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from agent.trace import COMMIT
 
-from . import graded, graded_three, graded_two, practice, rubric, scenarios  # noqa: F401  (add their cases)
+from . import graded, graded_four, graded_three, graded_two, practice, rubric, scenarios  # noqa: F401  (add their cases)
 from .cases import CASES, common
 from .fakeworld import FakeWorld, GradedWorld, MarketWeekWorld, serving
 from .rig import RUN, Deferred, Rig

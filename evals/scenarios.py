@@ -378,7 +378,7 @@ async def m9_every_order_reaches_the_owner(rig):
     asked = [a["subject"] for a in w.approvals.values() if a["kind"] == "pilot_order"]
     return [("Daniel's order is the owner's", w.stages.get("daniel") == "handed_to_owner" and "one spec review" in told.get("daniel", "")),
             ("Sam's call is booked", [b["attendee"] for b in w.bookings] == ["sam@quillstack.test"]),
-            ("and his order waits for the owner", asked == ["sam@quillstack.test"]),
+            ("and his order waits for the owner", asked == ["sam"]),
             ("the owner knows that Amara's order waits for a number", "purchase order" in told.get("amara", "")),
             ("the owner has Priya's order, who cannot decide", "priya" in told and w.stages.get("priya") == "handed_to_owner"),
             ("nothing is ordered yet", not w.orders)]

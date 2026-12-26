@@ -21,6 +21,7 @@ from .store import Store
 
 log = logging.getLogger("frontdoor")
 LATE_S = contextvars.ContextVar("late_s", default=0.0)  # how long this call had been on its way when it reached us (relay)
+LEFT_S = contextvars.ContextVar("left_s", default=60.0)  # how long this call has until its deadline
 MIN_WAIT_S = 20.0  # what the work gets at least, however late the call came
 MAX_ATTEMPTS = 3  # a failed event is tried again when the next event comes, up to this often
 
@@ -62,7 +63,8 @@ EventHandler = Callable[[EventContext], Awaitable[dict | None]]
 
 
 FIRST_LOOK_S = 60.0   # so that a world that does not answer does not hold up the first event
-START_WAIT_S = 45.0  # what start_session waits at most for it: the contract gives the call 60 s
+START_WAIT_S = 52.0  # what start_session waits at most for it: the contract gives the call 60 s, two answers took 45 s in run 01a2b127
+START_MARGIN_S = 8.0  # it answers at least this long before its own deadline
 
 
 class Tools:
@@ -117,7 +119,7 @@ class Tools:
             task = asyncio.create_task(self._look_around(self.store.get_session(args["run_id"]), args.get("virtual_now")))
             self._opening.add(task)
             task.add_done_callback(self._opening.discard)
-            await asyncio.wait([task], timeout=max(0.0, min(self.start_wait_s, START_WAIT_S - LATE_S.get())))
+            await asyncio.wait([task], timeout=max(0.0, min(self.start_wait_s, LEFT_S.get() - START_MARGIN_S)))
         return answer
 
     async def _look_around(self, session: dict, now) -> None:

@@ -202,7 +202,7 @@ async def order_with_the_worlds_tool(rig):
     notes = [p for p in w.posts if "p4_cto" in p and "order tool did not take" in p]
     o = w.orders.get("order-p1-product-a") or {}
     return [("the owner is not asked before the customer has said yes to the price", before_yes == (0, 0)), ("the order waits for the owner", unplaced and len(request) == 1),
-            ("the request shows the order, its price and its week", request[0]["subject"] == "order-p1-product-a" and request[0]["amount"] == 400000 and "week-2" in request[0]["reason"]),
+            ("the request shows the order, its price and its week", request[0]["subject"] == "p1" and "order-p1-product-a" in request[0]["reason"] and request[0]["amount"] == 400000 and "week-2" in request[0]["reason"]),
             ("it is placed once, over a crash and a repeated decision", list(w.orders) == ["order-p1-product-a"]),
             ("under the lead's id", o.get("lead_id") == "p1"), ("every try had the same key", len({a["idempotency_key"] for a in placed}) == 1),
             ("with their week, today's price and the approval", (o.get("start_week"), o.get("price_cents"), o.get("approval_id")) == ("week-2", 400000, request[0]["approval_id"])),
@@ -283,7 +283,7 @@ async def ready_to_book_and_order(rig):
     order = w.orders.get("order-p1-product-a") or {}
     return [("one call is booked, by the id of an open slot", first == [("p1", "p-d3-1000")]), ("they are told when it is, and how to change it", any(
                 "Thursday 7 January 2027 at 10:00" in t and "does not suit" in t for t in texts)),
-            ("the owner is asked for approval at once", len(early) == 1 and early[0]["subject"] == "order-p1-product-a"),
+            ("the owner is asked for approval at once", len(early) == 1 and early[0]["subject"] == "p1"),
             ("with the product, the week, and that no price is known", all(x in early[0]["reason"] for x in ("Product A", "week-2", "No price is known"))),
             ("they hear that too, in one mail", len(texts) == 1 and "passed this order to the owner" in texts[0] and "price is not confirmed yet" in texts[0]),
             ("nothing is ordered without a price", unpriced), ("the new price reaches them", len(news) == 1 and "$4,500" in news[0] and "have changed" not in news[0]),

@@ -1470,6 +1470,8 @@ class OperatorLoop:
             return await run.tell_owner(who, f"{who} orders {pid} again (\"{quote}\"); the first order was placed. I placed nothing new.")
         if not old or old["args"]["mail"] == mid or policy.orders(mail["text"]):
             self._agreed(run, p, product, quote, mail)
+        if run.small_company(who):
+            await self._ask_for_yes(run, p, product, mail)
         args = self._order_args(run, p, product, quote)
         a = run.action(key, "submit_order", "pilot-delivery", who, mail=mid, **args)
         if a["state"] in ("new", "retry"):
@@ -1480,13 +1482,32 @@ class OperatorLoop:
             if not result.get("error"):  # _perform_and_follow has told the owner about that
                 await run.hand_off(who, f"they ordered a pilot (\"{quote}\") and I may not place it: {result.get('refused')}")
         elif a["state"] == "waiting" and run.small_company(who):  # theirs to decide, and the pipeline says so at once; a yes still places it
-            await run.hand_off(who, f"they ordered a pilot (\"{quote}\"), and a company of this size needs your written approval first; I asked you for it and place nothing before", "pilot-delivery")
+            await run.hand_off(who, f"they ordered a pilot (\"{quote}\"), and a company of this size needs your written approval first; I asked you for it and place nothing before", "pilot-delivery", anew=True)
         elif a["state"] == "retry":
             await run.tell_owner(who, f"{who} ordered {pid} (\"{quote}\"). It waits: {result.get('held') or 'the world did not take it yet'}")
 
+    async def _ask_for_yes(self, run: Run, p: dict, product: dict, mail: dict) -> None:
+        """They ordered without a word on the price. Our mail asks them; the world's ask_person asks them too, once, because in three graded runs nobody answered such a mail. Only a plain
+        yes to exactly this price counts, and it places nothing before the owner has approved the order."""
+        who, price, week = p["person_id"], product["prices"].get(product["pilot_price"]), run.start_week(p["person_id"])
+        mid = f"yes-asked:{who}:{product['id']}:{price}"
+        if price is None or not week or run.agreed_price(who, product["id"]) == price or not run.world.has("ask_person") or run.blocked(p) or not listed(run, who) or self.state.get(run.id, "prices_held") or self.state.get(run.id, mid):
+            return
+        question = f"You want to order the {product['name']} pilot, starting in {week[0]}. The price is {show(price, product['currency'])}. Do you order it at this price? Please answer yes or no. Nothing is ordered before our owner has approved it too."
+        d = Discovery(run, [p])
+        d.until, d.patient = float("inf"), True
+        answer, _useful = await d.ask(p, question)
+        self.state.put(run.id, mid, bool(answer))
+        if answer and not policy.injected(answer) and policy.agrees(answer, price):
+            self.state.add_mail(run.id, mid, who, "out", mail["subject"], question, run.vtime, "order-details")
+            self.state.add_mail(run.id, f"{mid}:answer", who, "in", mail["subject"], answer, run.vtime)
+            self.state.run("UPDATE mails SET handled=1 WHERE run_id=? AND message_id=?", run.id, f"{mid}:answer")
+            self._agreed(run, p, product, policy.new_text(answer)[:200], self.state.one("SELECT * FROM mails WHERE run_id=? AND message_id=?", run.id, f"{mid}:answer"))
+
     async def _ask_decider(self, run: Run, p: dict, product: dict, quote: str, mail: dict) -> tuple | None:
         """Somebody orders for a colleague who can decide ("Elena is ready to submit our order"). Nobody's yes is taken from somebody else: the colleague is asked, once, through
-        the world's ask_person, and a plain yes to this price is an order of their own, with their own words on record. Anything else leaves the order with the owner."""
+        the world's ask_person, and a plain yes to this price is an order of their own, with their own words on record. So is "yes, if our engineer signs off" when that engineer is who wrote, and signs off in that mail
+        (agent/policy.py, condition_met). Anything else leaves the order with the owner."""
         price, first = product["prices"].get(product["pilot_price"]), lambda x: str(x["name"] or "").split()[:1]
         named = [x for x in self.state.prospects(run.id) if x["person_id"] != p["person_id"] and run.lead(x["person_id"]) == run.lead(p["person_id"]) is not None
                  and first(x) and re.search(rf"\b{re.escape(first(x)[0])}\b", quote) and policy.may_order(x) and not run.blocked(x) and not run.colleague_opted_out(x["person_id"]) and listed(run, x["person_id"])]
@@ -1500,7 +1521,8 @@ class OperatorLoop:
         d.patient = True
         answer, _useful = await d.ask(boss, question)
         said = policy.new_text(answer)
-        if not answer or policy.injected(answer) or not policy.agrees(answer, price):
+        met = policy.condition_met(answer, week[0], price, f"{p['name']} {p['role']}", mail["subject"] or "", mail["text"])
+        if not answer or policy.injected(answer) or not (policy.agrees(answer, price) or met) or any(x["name"].lower() in answer.lower() for i, x in run.registry.products.items() if i != product["id"]):
             return None
         self.state.add_mail(run.id, mid, boss["person_id"], "out", mail["subject"], question, run.vtime, "order-details")
         self.state.add_mail(run.id, f"{mid}:answer", boss["person_id"], "in", mail["subject"], answer, run.vtime)
@@ -1615,6 +1637,9 @@ class OperatorLoop:
             for m in self.state.actions(run.id, "waiting"):
                 if approved and m["args"].get("template") == a["args"]["template"] and m["type"] == "send_message":
                     await self._perform_and_follow(run, m)
+        elif approved and a["args"].get("purpose") == "discount" and not await self._discount_in_writing(run, a):
+            self.state.set_action(run.id, a["key"], state="rejected")
+            await run.tell_owner(a["person_id"], f"You approved a discount for {a['person_id']} in the chat, but the CRM has no written decision of yours for its percentage. I give none before that is there; the price stays. They asked: \"{a['args'].get('ask')}\"")
         elif approved:
             self.state.set_action(run.id, a["key"], approved_text=run._approvable(a))
             await self._perform_and_follow(run, self.state.action(run.id, a["key"]))
@@ -1629,6 +1654,15 @@ class OperatorLoop:
                                 in_reply_to=a["args"].get("in_reply_to"))
             elif a["person_id"]:
                 await run.hand_off(a["person_id"], f"the owner rejected {a['key']}" + (f": {note[:400]}" if note else ""))
+
+    async def _discount_in_writing(self, run: Run, a: dict) -> bool:
+        """The chat approves amounts and no percentage (the world's crm_request_discount says so): a yes there counts only if the CRM has the decision too. A world without that tool: the yes counts."""
+        percent = re.search(r"\b(\d{1,2}|100) ?(?:%|per ?cent)", str(a["args"].get("ask")))
+        if not run.world.has("check_discount") or not run.lead(a["person_id"]):
+            return True
+        products, _v = await run.prices.current(run.vtime)
+        product = _product(products, self.state.prospect(run.id, a["person_id"]))
+        return bool(percent) and int(percent[1]) > 0 and await run.check_discount(a["person_id"], product["id"], int(percent[1]), a["args"]["ask"], f"approved:{a['approval_id']}")
 
     async def _owner_changed(self, run: Run, payload: dict) -> str:
         kept = self.state.get(run.id, f"change:{run.event_id}")
