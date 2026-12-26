@@ -173,7 +173,7 @@ class State:
     def set_action(self, run_id, key, **fields) -> None:
         for name in ("args", "result"):
             if name in fields:
-                fields[name] = json.dumps(fields[name])
+                fields[name] = None if fields[name] is None else json.dumps(fields[name])
         sets = ", ".join(f"{k}=?" for k in fields)
         self.run(f"UPDATE actions SET {sets} WHERE run_id=? AND key=?", *fields.values(), run_id, key)
 

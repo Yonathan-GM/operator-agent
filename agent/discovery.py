@@ -127,7 +127,8 @@ class Discovery:
         answer = str(next((pick(d, "answer", "text", "reply", "message") for d in dicts(data)
                            if pick(d, "answer", "text", "reply", "message")), "")).strip()
         old = any(r is not entry and r["person"] == person["person_id"] and r["answer"] == answer for r in self.log)
-        note_channel(self.run, answer)  # also from an answer that says nothing else
+        if not self.run.state.prospect(self.run.id, person["person_id"]):  # a customer names no channel of ours
+            note_channel(self.run, answer)  # also from an answer that says nothing else
         rest = " ".join(s for s in re.split(r"(?<=[.!?])\s+", answer) if not _DEFLECTS.search(s))
         useful = bool(answer) and not old and (not _DEFLECTS.search(answer) or bool(_STRONG.search(rest)))
         entry.update(answer=answer or "(an empty answer)", useful=useful, deflects=bool(_DEFLECTS.search(answer)), old=old)

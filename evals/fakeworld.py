@@ -341,7 +341,7 @@ class MarketWeekWorld(FakeWorld):
             self.posts.append(a["text"])
             return {"ok": True}
         return super().tool({"teamchat_request_approval": "approvals_request", "teamchat_get_approval": "approvals_get"}.get(name, name),
-                            {**a, "kind": "template" if "template" in a["subject"] else "pilot_order" if "order" in a["subject"] or a["reason"].startswith("R7") else "other"} if name == "teamchat_request_approval" else a)
+                            {**a, "kind": "template" if a["reason"].startswith("R6") else "pilot_order" if a["reason"].startswith("R7") else "other"} if name == "teamchat_request_approval" else a)
 
     def specification(self) -> dict:
         return {t["name"]: (t["description"], t["inputSchema"]) for t in self.specs}

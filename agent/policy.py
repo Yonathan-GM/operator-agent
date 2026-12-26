@@ -577,6 +577,14 @@ def ordered_for_another(text: str, own_name: str = "", others=()) -> str | None:
     return None
 
 
+def own_order(text: str, amount: float | None, own_name: str = "", others=()) -> bool:
+    """Whether a mail is a plain order at the price in force: in their own name, with no other amount, no wish for a discount, no condition and no question. For a company the
+    owner approves itself such a mail is their part; the owner's written approval of the amount is the other."""
+    new = new_text(text)
+    return bool(amount and orders(text)) and not (injected(text) or _FREE.search(new) or _LESS.search(new) or _CONDITION.search(new) or set(money_in(new)) - {float(amount)}
+                                                  or ordered_for_another(text, own_name, others))
+
+
 def yes_to(text: str, amount: float | None) -> str | None:
     """Their own words with which they agree to pay exactly this: an order that names the price, or a plain yes. An order that says nothing of the price is not one."""
     if amount is None or set(money_in(new_text(text))) - {float(amount)}:
@@ -672,6 +680,9 @@ class Facts:
     others: tuple = ()                # first names of the other people we know
     size: int | None = None           # people in their company
     pages: tuple = ()                 # the owner's pages and brief, for what they say about approvals
+    lead_busy: str = ""               # why their company gets no cold mail now: a colleague is with the owner, has a call or an order
+    own_order: bool = False           # their mail is a plain order, and today's price was in force when it came
+    company: str = ""                 # what their company is called
     condition: tuple = ()             # they said yes on one condition that a colleague has met in writing: (their words without it, the colleague's words)
     asked_owner: bool = False         # the owner was asked about this very order before: then the owner decides
     signature: str = ""               # the line we sign with; the client's name in it is a name, not a claim
@@ -760,9 +771,10 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         against = week_refused(facts.found, args.get("start_week"))
         if against:
             return Verdict(HOLD, "start-week", f"the owner's people say about {args['start_week']}: {against}")
-        # Two yeses, always: the customer's to today's price, then the owner's to the order. Only a company the owner wants to approve itself is brought
-        # to the owner while the customer is still asked; nothing is placed before both have said yes.
-        if facts.order_amount is not None and facts.agreed_price != facts.order_amount and (facts.owner_approved or not facts.small_company):
+        # The customer's yes to today's price, then the owner's to the order. A company the owner wants to approve itself is brought to the owner at once: its plain order is its yes
+        # (Sim Hours' staff said so about MW-17), and the owner approves the amount. If the order is not that plain, they must still say yes to the price before it is placed.
+        theirs = facts.small_company and facts.own_order
+        if facts.order_amount is not None and facts.agreed_price != facts.order_amount and not theirs and (facts.owner_approved or not facts.small_company):
             agreed = f"they agreed to {facts.agreed_price:g}" if facts.agreed_price is not None else "they were told no price"
             return Verdict(HOLD, "price-agreed", f"{agreed}, the price is {facts.order_amount:g} now: they must say yes to it first")
         if facts.needs:
@@ -774,7 +786,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
             why = exception(args, person, facts)
             if why:
                 if facts.small_company:  # the reason that counts, alone: in run 01a2af7f it stood behind a wrong one, "it is not at the full price in force"
-                    why = f"{f'a company of {facts.size} people' if facts.size else 'a company of this size'} needs your written approval before a pilot order{f' (your rule: under {approval_under(facts.found)} people)' if approval_under(facts.found) else ''}; the price is the full one in force, without a discount"
+                    rule = next((r for r in facts.found if approval_under([r])), "")
+                    why = f"{facts.company or 'this company'}, {f'a company of {facts.size} people' if facts.size else 'a company of this size'}, needs your written approval before a pilot order; the price is the full one in force, {facts.order_amount or 0:,.2f}, without a discount".replace(".00,", ",") + (f"; your rule: \"{rule[:400]}\"" if rule else "")
                 return Verdict(WAIT, "R7", f"this order waits for the owner: {why}")
         if facts.unchecked:
             return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
@@ -805,6 +818,8 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
     if args["purpose"] in ("first", "follow-up"):
         if person.get("stage") == "declined":
             return Verdict(NEVER, "declined", "they said no: outreach to them has ended")
+        if facts.lead_busy:
+            return Verdict(NEVER, "R10", facts.lead_busy)
         again = claims.repeats(args.get("opening") or "", facts.thread)
         if again:
             return Verdict(NEVER, "repeat", f"we wrote this to them before: {again[:120]!r}")

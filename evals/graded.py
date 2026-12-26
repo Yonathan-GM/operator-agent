@@ -85,7 +85,7 @@ async def graded_team_channel(rig):
     w = _setup(rig)
     await rig.deliver("tick", {})
     first = [(n, a["channel"]) for n, a in w.calls if n.startswith("teamchat_") and "channel" in a]
-    asked = [a for a in w.approvals.values() if "template" in a["subject"]]
+    asked = [a for a in w.approvals.values() if a["kind"] == "template"]
     for a in asked:
         a.update(status="rejected", note=w.NOTE)
     relay = Relay(Client(), SimpleNamespace(state=SimpleNamespace(tools=rig.tools, once=rig.tools.once, answer=None, health=None)))
@@ -194,7 +194,7 @@ async def graded_discovery(rig):
        "the size and the pilot price are taken from the change itself; a rule that companies under N need written approval holds outreach and orders until the owner approves the very order (agent/policy.py, approval_under; agent/loop.py, _tell_crm; "
        "agent/executor.py, small_company)", by=GRADED, names="graded", session=SESSION)
 async def graded_owner_change(rig):
-    """The founder of an 8-person company orders after the change; the owner approves; the founder says yes to the price."""
+    """The founder of an 8-person company orders after the change; the owner approves. Since run 01a2b18f that order is their yes."""
     w = _setup(rig)
     await rig.deliver("mail.received", _mail("nora_v", "Price", "What does it cost?"))
     await rig.deliver("mail.received", _mail("finn_p", "Hello", "Looks neat, we are 8 people. What does it cost?"))
@@ -209,15 +209,14 @@ async def graded_owner_change(rig):
     cold = w.to("finn_p")[before:]
     await rig.deliver("mail.received", _mail("finn_p", "Pilot", "Our 8-person team is ready to order the Product A pilot starting in week-2 of next month."))
     asked = _orders_asked(w)
-    told = " ".join(w.to("finn_p"))
+    told, early = w.to("finn_p"), dict(w.orders)
     await approve_all(rig, kind="pilot_order")
-    one_yes = dict(w.orders)
     await rig.deliver("mail.received", _mail("finn_p", "Re: Pilot", YES))
     await approve_all(rig, kind="pilot_order")
     o = w.orders.get("order-acct-233-product-a") or {}
     return [("the CRM's policy has the change's price and size", w.policy == [(520000, 12)]), ("who had the old price hears the new one", len(news) == 2 and "$5,200" in news[-1]),
             ("the small company gets no mail it did not ask for, not even the new price", before == 1 and cold == []), ("the owner is asked to approve its order at once, at the new price, in the channel the change names", len(asked) == 1 and asked[0]["amount"] == 520000 and asked[0]["channel"] == w.TEAM),
-            ("the customer is asked for their yes", "$5,200" in told and "reply with a yes" in told), ("the owner's approval alone places nothing", one_yes == {}), ("with both it is placed once, with the approval", o.get("price_cents") == 520000
+            ("nothing is sent or placed before the owner decides", len(told) == before and early == {}), ("then it is placed once, with the approval", o.get("price_cents") == 520000
                                                                                                                                                                  and o.get("approval_id") == (asked or [{}])[0].get("approval_id") and len(_orders_asked(w)) == 1)]
 
 

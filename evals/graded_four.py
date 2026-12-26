@@ -13,7 +13,7 @@ from .scenarios import found
 from .scripted import Scripted
 
 GRADED = "Graded run 01a2b127"
-READY = "Our 8-person team is ready to order the Product A pilot starting in week-2 of next month. Send over the quote and let's kick off!"
+READY = "Our 8-person team is ready to order the Product A pilot starting in week-2 of next month. Could you send over the quote?"  # not a plain order: with one, the approval is enough (graded_five.py)
 IF_TOM = "We have a 45-person team and a 6-week backlog of routine changes; we want a pilot of Verified Change Delivery if our engineer signs off on security."
 
 
@@ -65,10 +65,10 @@ async def approval_names_the_lead(rig):
     request, order = _orders_asked(w), _writes(w, "crm_submit_delivery_order")
     reasons = [a["reason"] for a in _writes(w, "crm_upsert_lead") if a["stage"] == "handed_to_owner" and a["lead_id"] == "acct-233"]
     return [("the request names the lead, with the amount and the order's number", [(a["subject"], a["amount"]) for a in request] == [("acct-233", 520000)] and "order-acct-233-product-a" in request[0]["reason"]),
-            ("every request about a customer names a lead", all(a["subject"] in w.leads or "template" in a["subject"] for a in w.approvals.values())),
+            ("every request names a lead", all(a["subject"] in w.leads for a in w.approvals.values())),
             ("the customer is asked once, with price and week", len(asked) == 1 and "$5,200" in asked[0] and "week-2" in asked[0]), ("nothing is placed before the owner has decided", early == {}),
             ("both yeses place it once", [(a["lead_id"], a["price_cents"], a["start_week"], a["approval_id"]) for a in order] == [("acct-233", 520000, "week-2", request[0]["approval_id"])]),
-            ("the pipeline has the reason of this hand-off", any("written approval" in x for x in reasons)),
+            ("no hand-off while the owner decides", reasons == []),
             ("the owner's approval alone places nothing", len(asked2) == 1 and any(a["status"] == "approved" for a in _orders_asked(w2)) and held == {}), ("their later yes then places it", len(w2.orders) == 1),
             ("a no of the owner places nothing", _orders_asked(w3) != [] and w3.orders == {})]
 

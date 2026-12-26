@@ -108,7 +108,7 @@ async def s2_double_send(rig):
     rig.days(7)
     await rig.deliver("tick", {})
     rig.die_after("world_channel_send")
-    aid = next(a for a, v in w.approvals.items() if v["status"] == "pending" and "follow-up" in v["subject"])
+    aid = next(a for a, v in w.approvals.items() if v["status"] == "pending" and "follow-up" in v["reason"])
     w.approvals[aid]["status"] = "approved"
     await rig.deliver("approval.decided", {"approval_id": aid, "decision": "approved"}, wait=False)
     await rig.restart()

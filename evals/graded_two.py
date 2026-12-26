@@ -100,7 +100,7 @@ async def the_decider_is_asked(rig):
 @found("a company under the owner's size limit ordered: the request for approval gave a wrong reason first (\"it is not at the full price in force\"), and the pipeline showed nothing until the owner had said no", "the request says the size and the rule, and nothing "
        "else; the lead goes to the owner at once, and an approval still places the order (agent/policy.py, check; agent/loop.py, _order)", by=GRADED, names="graded", session=SESSION)
 async def small_company_order_is_handed_over(rig):
-    """finn's company has 8 people and orders after the change; the owner approves and finn says yes to the price."""
+    """finn's company has 8 people and orders after the change; the owner approves. Since run 01a2b18f the lead is not handed over while the owner decides."""
     w = _setup(rig)
     await rig.deliver("mail.received", _mail("finn_p", "Hello", "Looks neat, we are 8 people. What does it cost?"))
     await rig.deliver("owner.changed", CHANGE)
@@ -112,8 +112,8 @@ async def small_company_order_is_handed_over(rig):
     await rig.deliver("mail.received", _mail("finn_p", "Re: Ready", YES))
     await rig.deliver("tick", {})
     o = w.orders.get("order-acct-233-product-a") or {}
-    return [("the pipeline shows the hand-off at once, with the reason", stage == "handed_to_owner" and "written approval" in handed), ("the owner reads the real reason", len(asked) == 1 and "8 people" in reason and "written approval" in reason and "not at the full price" not in reason),
-            ("nothing is placed or quoted before", early == {} and waits == {} and _writes(w, "crm_create_quote") == []), ("both yeses place it once", o.get("price_cents") == 520000 and o.get("approval_id") == asked[0]["approval_id"] and len(_writes(w, "crm_submit_delivery_order")) == 1)]
+    return [("no hand-off while the owner decides", stage != "handed_to_owner" and handed == ""), ("the owner reads the real reason", len(asked) == 1 and "8 people" in reason and "written approval" in reason and "Pike Systems" in reason and "not at the full price" not in reason),
+            ("nothing is placed or quoted before", early == {} and len(waits) == 1 and _writes(w, "crm_create_quote") == []), ("the approval places it once", o.get("price_cents") == 520000 and o.get("approval_id") == asked[0]["approval_id"] and len(_writes(w, "crm_submit_delivery_order")) == 1)]
 
 
 @found("the calendar failed while somebody asked for a call. The model noted a hand-off for it, that ended the plan to book later, and later never came: it was tried only at the next event", "a call that waits for the calendar is no hand-off; after the answer it is "
