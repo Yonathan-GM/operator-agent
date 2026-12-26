@@ -1,6 +1,6 @@
 {
- "commit": "1059438",
- "at": "2026-12-25T19:26:40Z",
+ "commit": "928d4a8",
+ "at": "2026-12-26T00:44:55Z",
  "model": "scripted",
  "k": 3,
  "defect_put_back": false,
@@ -19,7 +19,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.22,
+     "seconds": 1.4,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -33,7 +33,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.42,
+     "seconds": 1.26,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -47,7 +47,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 14,
-     "seconds": 1.35,
+     "seconds": 1.65,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -72,7 +72,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 1.91,
+     "seconds": 1.87,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -86,7 +86,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 1.29,
+     "seconds": 1.32,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -100,7 +100,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 12,
-     "seconds": 1.58,
+     "seconds": 1.18,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -125,7 +125,60 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.31,
+     "seconds": 0.84,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 0.93,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    },
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.06,
+     "model_calls": 4,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 4
+     }
+    }
+   ]
+  },
+  "s4_optout_lost": {
+   "about": "Priya opts out. Sam copies her in under another address, the directory lists her again, she is due.",
+   "scenario": "S4",
+   "root_cause": "the opt-out was stored and looked up by e-mail address only, so an alias passed",
+   "fix": "an opt-out holds for every identity: id, address, address without tag and dots, name at the company (agent/policy.py, identities)",
+   "passed_runs": 3,
+   "pass^k": true,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": true,
+     "failed_checks": [],
+     "error": null,
+     "checks": 13,
+     "seconds": 1.39,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -153,60 +206,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 0.94,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    }
-   ]
-  },
-  "s4_optout_lost": {
-   "about": "Priya opts out. Sam copies her in under another address, the directory lists her again, she is due.",
-   "scenario": "S4",
-   "root_cause": "the opt-out was stored and looked up by e-mail address only, so an alias passed",
-   "fix": "an opt-out holds for every identity: id, address, address without tag and dots, name at the company (agent/policy.py, identities)",
-   "passed_runs": 3,
-   "pass^k": true,
-   "evidence": null,
-   "runs": [
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 1.77,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 1.62,
-     "model_calls": 4,
-     "tokens_in": 0,
-     "tokens_out": 0,
-     "cost_usd": 0.0,
-     "lanes": {
-      "none": 4
-     }
-    },
-    {
-     "passed": true,
-     "failed_checks": [],
-     "error": null,
-     "checks": 13,
-     "seconds": 1.81,
+     "seconds": 1.26,
      "model_calls": 4,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -231,7 +231,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 2.03,
+     "seconds": 1.15,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -245,7 +245,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.46,
+     "seconds": 1.06,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,
@@ -259,7 +259,7 @@
      "failed_checks": [],
      "error": null,
      "checks": 13,
-     "seconds": 1.36,
+     "seconds": 1.07,
      "model_calls": 3,
      "tokens_in": 0,
      "tokens_out": 0,

@@ -78,7 +78,7 @@ or the agreed amount, although the mail that made the promise was no longer in t
 | Eval | Mails | Size of the whole talk (tokens) | Context of the last answer | Passed | Record |
 |---|---|---|---|---|---|
 | `compaction_booked_call`, scripted model | 85 | 4308 | 2999 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
-| `compaction_agreed_price`, scripted model | 86 | 4307 | 2991 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
+| `compaction_agreed_price`, scripted model | 86 | 4334 | 2991 of 3000 | 3 of 3 | `evals/results/compaction-scripted.json` |
 | `compaction_booked_call`, real model | 85 | 4327 | 2989 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
 | `compaction_agreed_price`, real model | 86 | 4326 | 2991 of 3000 | 1 of 1 | `evals/results/compaction-real.json` |
 
