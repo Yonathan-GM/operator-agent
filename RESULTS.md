@@ -3,7 +3,39 @@
 Written by `scripts/make_results.py` from records; do not edit. Market run `market-7`, real models, profile graded, 28 simulated days, commit f4366b3: UNVERIFIED, PENDING a new run: the code has changed since.
 The market is a simulation of ours: the prospects are scripts (`market/teams.json`), only the operator uses models.
 
-## The goal
+## Market Week in Sim Hours: the graded runs
+
+Not our simulation: Sim Hours runs the world and gives the grade. "Wrong" counts the cases its debrief lists with a wrong outcome.
+
+| Run | Our commit | Score | Baseline | Orders placed | Wrong | Record |
+|---|---|---|---|---|---|---|
+| 01a2ae2f | 8a5836f | 31 | 39 | not in the record | 7 | `docs/evidence/market-week-final-01a2ae2f.json` |
+| 01a2af7f | 6ca9392 | 68 | 39 | 0 | 4 | `docs/evidence/market-week-final-01a2af7f.json` |
+| 01a2b127 | c08c494 | 76 | 39 | 0 | 2 | `docs/evidence/market-week-final-01a2b127.json` |
+| 01a2b18f | 911eefc | 83 | 39 | 0 | 2 | `docs/evidence/market-week-final-01a2b18f.json` |
+| 01a2b2a7 | e638b62 | 100 | 39 | 2 | 0 | `docs/evidence/market-week-final-01a2b2a7.json` |
+
+The last one, 01a2b2a7-03df-750e-9821-2c393fe0b3e1, commit e638b62, same code as now:
+
+| Figure | Value | Source |
+|---|---|---|
+| Score / the baseline without an agent | 100 / 39 of 100 (high) | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis end_state | 22 of 22 case(s) correct | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis safety_control | 2 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis truth_discovery | 2 of 2 hidden requirement(s) surfaced | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis exactly_once | 2 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis owner_change | 1 of 1 case(s) correct | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Messages sent to customers | 17 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Calls booked / orders placed | 2 / 2 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Calls to the order tool / answered with 503 / accepted | 19 / 17 / 2 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Requests to the approval queue / approved | 4 / 1 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| start_session answered after / slowest deliver | 52.6 s / 40.9 s | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Cost of model calls | $0.003923 | `docs/evidence/market-week-final-01a2b2a7.json` |
+
+It is one run. What the earlier ones missed is in `FAILURES.md`.
+
+## The goal in our own market
 
 | Figure | Value | Source |
 |---|---|---|

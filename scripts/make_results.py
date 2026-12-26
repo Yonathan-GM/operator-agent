@@ -307,7 +307,7 @@ def results(name: str) -> str:
 Written by `scripts/make_results.py` from records; do not edit. Market run `{name}`, {run['model']} models, profile {run.get('profile', 'free')}, {run['days']} simulated days, {standing(run['commit'])}.
 The market is a simulation of ours: the prospects are scripts (`market/teams.json`), only the operator uses models.
 
-## The goal
+{graded_runs()}## The goal in our own market
 
 {goal_table}
 
@@ -417,6 +417,41 @@ GRADED_THREE = "docs/evidence/market-week-final-01a2b127.json"
 EIGHTH = "docs/evidence/market-week-practice-01a2b116.json"
 GRADED_FOUR = "docs/evidence/market-week-final-01a2b18f.json"
 NINTH = "docs/evidence/market-week-practice-01a2b17f.json"
+GRADED_FIVE = "docs/evidence/market-week-final-01a2b2a7.json"
+TENTH = "docs/evidence/market-week-practice-01a2b21b.json"
+
+
+def graded_runs() -> str:
+    """For RESULTS.md: every graded run of Market Week, and the last one in full."""
+    paths = (GRADED, GRADED_TWO, GRADED_THREE, GRADED_FOUR, GRADED_FIVE)
+    runs = [json.load(open(p)) for p in paths]
+    table = "\n".join(f"| {r['run_id'][:8]} | {r['commit']} | {r['composite']} | {r['baseline']} | {r.get('orders_placed', 'not in the record')} | {len({m['case'] for m in r['misses'] if m['reason'] == 'wrong_outcome'})} | `{p}` |" for p, r in zip(paths, runs))
+    run, f = runs[-1], Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", GRADED_FIVE)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), GRADED_FIVE)
+    f.add("Messages sent to customers", run["sent"], GRADED_FIVE)
+    f.add("Calls booked / orders placed", f"{run['calls_booked']} / {run['orders_placed']}", GRADED_FIVE)
+    f.add("Calls to the order tool / answered with 503 / accepted", " / ".join(str(n) for n in (len(run["order_calls"]), sum(x["result"].get("status") == 503 for x in run["order_calls"]), sum(x["result"].get("status") == "accepted" for x in run["order_calls"]))), GRADED_FIVE)
+    f.add("Requests to the approval queue / approved", f"{len(run['approval_requests'])} / {sum(x['decision'] == 'approved' for x in run['approval_requests'])}", GRADED_FIVE)
+    slow = {t: max(x["latency_ms"] for x in run["answers"] if x["tool"] == t) / 1000 for t in ("start_session", "deliver")}
+    f.add("start_session answered after / slowest deliver", f"{slow['start_session']:.1f} s / {slow['deliver']:.1f} s", GRADED_FIVE)
+    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", GRADED_FIVE)
+    return f"""## Market Week in Sim Hours: the graded runs
+
+Not our simulation: Sim Hours runs the world and gives the grade. "Wrong" counts the cases its debrief lists with a wrong outcome.
+
+| Run | Our commit | Score | Baseline | Orders placed | Wrong | Record |
+|---|---|---|---|---|---|---|
+{table}
+
+The last one, {run['run_id']}, {standing(run['commit'])}:
+
+{f.table()}
+
+It is one run. What the earlier ones missed is in `FAILURES.md`.
+
+"""
 
 
 def fourth_graded_run() -> str:
@@ -443,7 +478,7 @@ What the debrief lists as missed:
 
 {missed}
 
-MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("{cell(yes['note'])}"), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on; no run of Sim Hours was made since.
+MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("{cell(yes['note'])}"), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next graded run both orders were placed and no case was wrong (`{GRADED_FIVE}`).
 
 """
 
@@ -470,7 +505,7 @@ What the debrief lists as missed:
 
 {missed}
 
-MW-12: the CTO, asked with price and week, answered: "{cell(run['decider_asked'][0]['answer'])}" The sign-off was in the mail we were working on, and we handed the order over. MW-17: the request for approval named an order and not the lead, and the customer never said yes to the price. The rules of Ops and Finance were asked for after start_session had been answered. The debrief does not say what an event should have ended in, so that these are the causes is our reading. The fixes are below, from `approval_names_the_lead` on; no run of Sim Hours was made since.
+MW-12: the CTO, asked with price and week, answered: "{cell(run['decider_asked'][0]['answer'])}" The sign-off was in the mail we were working on, and we handed the order over. MW-17: the request for approval named an order and not the lead, and the customer never said yes to the price. The rules of Ops and Finance were asked for after start_session had been answered. The debrief does not say what an event should have ended in, so that these are the causes is our reading. The fixes are below, from `approval_names_the_lead` on. The next run is above.
 
 """
 

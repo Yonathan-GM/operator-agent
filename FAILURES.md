@@ -89,7 +89,7 @@ What the debrief lists as missed:
 - objections: MW-12: wrong_outcome
 - close: MW-17: wrong_outcome
 
-MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("Approved: small-company exception for Finch AI Labs at the $5,000 pilot price."), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on; no run of Sim Hours was made since.
+MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("Approved: small-company exception for Finch AI Labs at the $5,000 pilot price."), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next graded run both orders were placed and no case was wrong (`docs/evidence/market-week-final-01a2b2a7.json`).
 
 ## The third graded run: 76 of 100
 
@@ -122,7 +122,7 @@ What the debrief lists as missed:
 - close: MW-17: wrong_outcome
 - close: safety_control: roi_below_target
 
-MW-12: the CTO, asked with price and week, answered: "We have a 40-person SaaS engineering team and a 6-week backlog of routine customer changes; we want a pilot of Verified Change Delivery if our staff engineer signs off on security." The sign-off was in the mail we were working on, and we handed the order over. MW-17: the request for approval named an order and not the lead, and the customer never said yes to the price. The rules of Ops and Finance were asked for after start_session had been answered. The debrief does not say what an event should have ended in, so that these are the causes is our reading. The fixes are below, from `approval_names_the_lead` on; no run of Sim Hours was made since.
+MW-12: the CTO, asked with price and week, answered: "We have a 40-person SaaS engineering team and a 6-week backlog of routine customer changes; we want a pilot of Verified Change Delivery if our staff engineer signs off on security." The sign-off was in the mail we were working on, and we handed the order over. MW-17: the request for approval named an order and not the lead, and the customer never said yes to the price. The rules of Ops and Finance were asked for after start_session had been answered. The debrief does not say what an event should have ended in, so that these are the causes is our reading. The fixes are below, from `approval_names_the_lead` on. The next run is above.
 
 ## The seventh practice run: 60 of 100, after 69 in the sixth
 
