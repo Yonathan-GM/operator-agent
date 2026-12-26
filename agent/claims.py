@@ -282,6 +282,53 @@ _WE_LACK = re.compile(r"^\W*(?:(?:no|sorry|unfortunately|honestly|i am sorry|i'm
                       r" (?:" + "|".join(rx for _n, rx in _LACKS) + r")\b[^.,;:!?]{0,60}[.!]?\s*$", re.I)
 
 
+_NOT_OURS = re.compile(r"\b(?:do not|don't|never) claim (?:that we (?:have|offer) )?(.+?)[.!]?$|^(?:NOTE:\s*)?we do not (?:have|hold|support|offer|provide) (.+?)[.!]?$", re.I)
+_PLAIN = frozenset("a an any the our we high full support deployment deployments dedicated managed customer sla certification certificate compliance authorization report service or and for of".split())
+_WANTS = re.compile(r"\?|\b(?:need\w*|requir\w+|must|want|looking for|support\w*|have|hold\w*|offer|provide|confirm|whether|can you|do you|are you|is there|only if|mandatory)\b", re.I)
+_NO_NEED = re.compile(r"\b(?:do not|don't|not|no|without|never)\b(?: \w+){0,2} (?:need\w*|requir\w+|want)\b|\bnon-", re.I)
+_SAYS_NO = re.compile(r"\b(?:do(?:es)? not|don't|doesn't|cannot|can't|is not|isn't|are not|aren't|have no|not (?:available|supported|offered|certified|authori[sz]ed))\b", re.I)
+
+
+def not_ours(pages: list[str]) -> list[str]:
+    """What the owner's pages say that we do not have: "DO NOT claim FedRAMP, HIPAA BAA, or dedicated HSM", "We do NOT hold SOC 2 Type II"."""
+    out = []
+    for s in (s for text in pages for s in re.split(r"(?<=[.!?])\s+|\n+", str(text).replace("\u2019", "'"))):
+        m = _NOT_OURS.search(s.strip())
+        out += [x.strip() for x in re.split(r",\s*(?:or |and )?|\s+or\s+", m[1] or m[2]) if x.strip()] if m else []
+    return list(dict.fromkeys(out))
+
+
+def _names(item: str) -> str:
+    """A pattern for the words that make this thing out: "dedicated HSM" is about an HSM; of SOC 2 we lack only the type that is named."""
+    soc = re.search(r"\bsoc ?2 type (ii|2)\b", item, re.I)
+    if soc:
+        return r"\bsoc ?2,? type[ -]?(?:ii|2)\b"
+    words = [w for w in re.findall(r"[\w.-]*\w", item) if w.lower() not in _PLAIN and w.lower() != "customer-managed"]
+    words = [w for w in words if not w.lower().startswith("on-prem")] or words  # "on-prem HSM" is about the HSM
+    spelt = lambda w: re.escape(w).replace(r"\-", "[ -]?") + (r"(?:ises?)?" if w.lower().endswith("prem") else "")  # noqa: E731
+    return r"\b(?:" + "|".join(re.sub("ped$", "(?:ped)?", spelt(w)) for w in words) + r")\b" if words else r"(?!)"
+
+
+def not_ours_asked(question: str, pages: list[str]) -> list[str]:
+    """Which of these things they ask for, in the owner's words. Naming one is not asking for it: "we do not need FedRAMP"."""
+    asked = [s for s in re.split(r"(?<=[.!?])\s+|\n+", re.sub("[\u2010-\u2013]", "-", question).replace("\u2019", "'")) if _WANTS.search(s) and not _NO_NEED.search(s)]
+    out = {_names(x): x for x in reversed(not_ours(pages)) if any(re.search(_names(x), s, re.I) for s in asked)}  # "FedRAMP High" and "FedRAMP" are one thing
+    if not out and any(re.search(r"\bon[ -]?prem(?:ises?)?\b", s, re.I) for s in asked):
+        out = {x: x for x in not_ours(pages) if re.search(r"\bon-prem\b", x, re.I) and not re.search(r"\bhsm\b", x, re.I)}
+    return list(out.values())[::-1]
+
+
+def declines(text: str) -> bool:
+    """Whether a reply says that there is something we do not have or do."""
+    return bool(_SAYS_NO.search(text.replace("\u2019", "'")))
+
+
+def undeclined(items: list[str], text: str) -> list[str]:
+    """Those the reply does not decline itself."""
+    no = [s for s in re.split(r"(?<=[.!?])\s+|\n+", re.sub("[\u2010-\u2013]", "-", text)) if declines(s)]
+    return [x for x in items if not any(re.search(_names(x), s, re.I) for s in no)]
+
+
 def without_lacks(text: str) -> str:
     """The text without sentences that plainly say we have no reference customer and the like: they claim nothing."""
     return "".join(s for s in re.split(r"((?<=[.!?])\s+|\n+)", text) if not _WE_LACK.search(s.replace("\u2019", "'")))

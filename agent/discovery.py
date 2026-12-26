@@ -517,12 +517,15 @@ async def learn(run, answers: list[dict], key: str) -> int:
     out = await run.ask_agent("lead", {
         "answers": [{"id": a["id"], "person": a["person"], "question": a["question"], "answer": a["answer"]}
                     for a in answers]}, key, complete)
-    kept, found = 0, set()
+    kept, found, topics = 0, set(), {}
     for r in out.get("rules") or []:
         a = source_of(r)
         if not a:
             continue
         slug = re.sub(r"[^a-z0-9]+", "-", r["topic"].lower())[:40]
+        # Two rules under one topic are two rules. In run 01a2b0f5 all twelve of a page got the same topic, each replaced the one before, and only the last was in force.
+        if topics.setdefault((a["id"], slug), same(r["quote"])) != same(r["quote"]):
+            slug += "-" + hashlib.sha256(same(r["quote"]).encode()).hexdigest()[:8]
         run.state.remember(run.id, "business", a["person"], f"rule:{a['id']}:{slug}", r["quote"].strip(),
                            f"{a.get('kind', 'person')}:{a['person']} {a['id']} ({a['question'][:80]})", run.vtime)
         kept += 1

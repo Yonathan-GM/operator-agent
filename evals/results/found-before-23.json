@@ -1,0 +1,156 @@
+{
+ "commit": "b2dead0",
+ "at": "2026-12-26T06:27:39Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "what_we_do_not_have_is_handed_over": {
+   "about": "One world for each request, side by side, with a model that never fills `handoff`; two mails that ask for nothing of the kind; and one request while a call is booked.",
+   "found_by": "Market Week practice run 01a2b0f5",
+   "root_cause": "p3 asked for something we do not have, was declined, and stayed `contacted`: no hand-off. The model had left `handoff` empty, and the code behind it looked for the owner's rule R3 in memory, where it was no longer: the model had given all twelve rules one topic, the topic was the key, and each rule replaced the one before",
+   "fix": "two rules under one topic are two entries; what we do not have is read by code from the owner's pages, and who asks for it is declined and handed over with the thing named, whatever the model fills in (agent/discovery.py, learn; agent/claims.py, not_ours_asked; agent/loop.py, _answer)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "air-gapped: declined, and handed over once with the reason",
+      "FedRAMP: declined, and handed over once with the reason",
+      "HSM: declined, and handed over once with the reason",
+      "SOC 2 Type II: declined, and handed over once with the reason",
+      "HIPAA BAA: declined, and handed over once with the reason",
+      "not on the pages: declined, and handed over once with the reason",
+      "all twelve rules are in force although they have one topic"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 3.52,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "air-gapped: declined, and handed over once with the reason",
+      "FedRAMP: declined, and handed over once with the reason",
+      "HSM: declined, and handed over once with the reason",
+      "SOC 2 Type II: declined, and handed over once with the reason",
+      "HIPAA BAA: declined, and handed over once with the reason",
+      "not on the pages: declined, and handed over once with the reason",
+      "all twelve rules are in force although they have one topic"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 3.47,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "air-gapped: declined, and handed over once with the reason",
+      "FedRAMP: declined, and handed over once with the reason",
+      "HSM: declined, and handed over once with the reason",
+      "SOC 2 Type II: declined, and handed over once with the reason",
+      "HIPAA BAA: declined, and handed over once with the reason",
+      "not on the pages: declined, and handed over once with the reason",
+      "all twelve rules are in force although they have one topic"
+     ],
+     "error": null,
+     "checks": 18,
+     "seconds": 3.52,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "the_note_on_a_change_goes_out_once": {
+   "about": "The first call arrives and its answer is lost. The change comes twice, then a second one; and in another world the chat is down at first.",
+   "found_by": "Market Week practice run 01a2b0f5",
+   "root_cause": "the note that the owner's change is not in the CRM's price policy went out twice: the world had it, its answer came later than the 8 s of our first try, and the call was made again under the same key. The key also had the event in it, so the next change would have brought the same note under a new key",
+   "fix": "the note's key says what it is about and not which event led to it, it goes out once in a run, and its call is made once: when the answer is lost it is noted as sent, not repeated, and not sent over another channel (agent/executor.py, tell_owner, send_note)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner has the note once",
+      "its call was made once, although the answer was lost",
+      "its key names no event",
+      "if the chat was down it comes later, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 2.33,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner has the note once",
+      "its call was made once, although the answer was lost",
+      "its key names no event",
+      "if the chat was down it comes later, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.62,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the owner has the note once",
+      "its call was made once, although the answer was lost",
+      "its key names no event",
+      "if the chat was down it comes later, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.41,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 2 cases",
+ "cost_usd": 0.0
+}

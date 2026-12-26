@@ -301,6 +301,7 @@ class World:
         self.client = McpClient(url, token)
         self.overrides, self.attempts, self.base_delay = overrides, attempts, base_delay
         self.tools, self.bound, self.unbound = [], {}, {}
+        self.patient = False  # the first try waits as long as any other: for a call that is made only once
         self.seen: tuple | None = None  # (virtual day, what `view` answered)
         self.down: set[str] = set()  # services that said 503 to every try in this event ("crm"); emptied when the next event starts
 
@@ -340,7 +341,7 @@ class World:
             if stopped():
                 raise Stopped("stopped before the call")
             try:
-                return await asyncio.to_thread(fn, *args, *([QUICK_S] if quick and attempt == 0 else []))
+                return await asyncio.to_thread(fn, *args, *([QUICK_S] if quick and attempt == 0 and not self.patient else []))
             except WorldUnavailable:
                 if attempt == self.attempts - 1:
                     raise

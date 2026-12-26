@@ -747,21 +747,27 @@ class Run:
         except (Unbound, WorldRefused) as e:
             self.trace("executor", shown, policy.ACT, "R4", str(e), "failed")
 
-    async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False) -> None:
-        """A note to the owner, with its reason. If no tool can carry it, it is in our records."""
+    async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False, once: str | None = None) -> None:
+        """A note to the owner, with its reason. If no tool can carry it, it is in our records. once: what the note says; it goes out one time in a run under this name, whichever
+        event brings it up again, and its call is made one time (send_note)."""
+        if once:
+            if self.state.get(self.id, f"told_once:{once}"):
+                return
+            self.state.put(self.id, f"told_once:{once}", self.event_id)
         kind = "hand_off" if hand_off else "tell_owner"
-        shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{about}:{self.event_id}"[:200]
+        shown, key = {"type": kind, "about": about, "text": text}, f"{kind}:{once or f'{about}:{self.event_id}'}"[:200]
         self.state.remember(self.id, "work", about, key, text, self.trigger, self.vtime)
         self.done += ["hand_off"] if hand_off else []
         if not hand_off and not self.late:  # it goes out after the answer to the event
             self.done.append("note")
-            return self.state.put_later(self.id, {"do": "note", "key": key, "about": about, "text": text, "agent": agent})
+            return self.state.put_later(self.id, {"do": "note", "key": key, "about": about, "text": text, "agent": agent, "once": bool(once)})
         if not self.late and self.world.takes("tell_owner", "channel") and not (self.state.get(self.id, "chat_channel") or self.state.get(self.id, "approval_channel")) \
-                or not await self.send_note(shown, key, agent):  # no channel is known yet, or the chat is down
-            self.state.put_later(self.id, {"do": "note", "kind": kind, "key": key, "about": about, "text": text, "agent": agent})
+                or not await self.send_note(shown, key, agent, once=bool(once)):  # no channel is known yet, or the chat is down
+            self.state.put_later(self.id, {"do": "note", "kind": kind, "key": key, "about": about, "text": text, "agent": agent, "once": bool(once)})
 
-    async def send_note(self, shown: dict, key: str, agent: str) -> bool:
-        """Returns whether it is finished: False if the chat could not be reached and it should go out later."""
+    async def send_note(self, shown: dict, key: str, agent: str, once: bool = False) -> bool:
+        """Returns whether it is finished: False if the chat could not be reached and it should go out later. once: if the answer to the call is lost, the note may have arrived, and the
+        call is not made again (run 01a2b0f5 has the same note twice in its log, the second as a replay under the same key). Only a service that says it is down is tried later."""
         text, later = shown["text"], False
         owner = self.state.get(self.id, "owner_persona")
         # A team chat that works or was named comes first; else the owner's own channel, before any name is tried.
@@ -769,14 +775,23 @@ class Run:
         known = self.state.get(self.id, "approval_channel") or self.state.get(self.id, "chat_channel")
         for way in (*((team, own) if known else (own, team)),
                     lambda: self.world.write(self.ctx, "escalate", key, text=text[:1900], person=owner)):
+            attempts, self.world.attempts, self.world.patient = self.world.attempts, 1 if once else self.world.attempts, once
             try:
                 await way()
                 self.trace(agent, shown, policy.ACT, "-", text[:300], "done")
                 return True
-            except WorldUnavailable:
+            except WorldUnavailable as e:
+                if "unavailable" not in str(e) and "not tried" not in str(e):  # it may have arrived: another channel would make it two
+                    if once:
+                        self.trace(agent, shown, policy.ACT, "-", f"sent once; whether it arrived is not known ({e})", "recorded")
+                        return True
+                    later = True
+                    break
                 later = True
             except (Unbound, WorldRefused, WriteUncertain):
                 continue
+            finally:
+                self.world.attempts, self.world.patient = attempts, False
         self.trace(agent, shown, policy.ACT, "-", text[:300], "retry later" if later else "recorded")
         return not later
 

@@ -384,6 +384,31 @@ FOURTH, FOURTH_TRACE = "docs/evidence/market-week-practice-01a2ad6c.json", "trac
 
 
 FIFTH = "docs/evidence/market-week-practice-01a2adfb.json"
+SIXTH = "docs/evidence/market-week-practice-01a2af69.json"
+SEVENTH = "docs/evidence/market-week-practice-01a2b0f5.json"
+
+
+def seventh_practice() -> str:
+    before, run, f = json.load(open(SIXTH)), json.load(open(SEVENTH)), Figures()
+    for r, src in ((before, SIXTH), (run, SEVENTH)):
+        name = r["run_id"][:8]
+        f.add(f"{name}: score / the baseline without an agent", f"{r['composite']} / {r['baseline']} of 100 ({r['tier']}), on {r['commit']}", src)
+        f.add(f"{name}: p3 handed to the owner", "yes" if r["p3_handed_to_owner"] else "no", src)
+        f.add(f"{name}: written rules the model read / topics it gave them", f"{r['rules_of_the_page']['rules']} / {r['rules_of_the_page']['topics']}", src)
+        f.add(f"{name}: calls for the note on the change, of these replays", f"{len(r['calls_of_the_note_on_the_change'])}, {sum(c['replayed'] for c in r['calls_of_the_note_on_the_change'])}", src)
+        f.add(f"{name}: cost of model calls", f"${r['cost_usd']:.6f}", src)
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The seventh practice run: {run['composite']} of 100, after {before['composite']} in the sixth
+
+{f.table()}
+
+What the debrief of the seventh lists as missed:
+
+{missed}
+
+The code that hands over was the same in both runs. The model gave all written rules one topic this time, the topic was the key in memory, and each rule replaced the one before; the rule that a missing capability goes to the owner was lost with them, and the model had not asked for the hand-off itself. The note went out as one message: its second call was a repeat under the same key after the first answer came too late. The fixes are below, `what_we_do_not_have_is_handed_over` and `the_note_on_a_change_goes_out_once`; no run of Sim Hours was made since.
+
+"""
 
 
 GRADED = "docs/evidence/market-week-final-01a2ae2f.json"
@@ -417,7 +442,7 @@ What the debrief lists as missed:
 
 {missed}
 
-The duplicate was ours: the CRM record of one colleague was written for each of their mails, because the key named the mail. The debrief does not say what an event should have ended in; what we take as expected comes from the mails, the Owner Brief and the descriptions of the world's tools. The fixes are below, from `colleague_recorded_once` on; none has been in a run of Sim Hours yet.
+The duplicate was ours: the CRM record of one colleague was written for each of their mails, because the key named the mail. The debrief does not say what an event should have ended in; what we take as expected comes from the mails, the Owner Brief and the descriptions of the world's tools. The fixes are below, from `colleague_recorded_once` on; only a practice run was made with them.
 
 """
 
@@ -617,7 +642,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
+{seventh_practice()}{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

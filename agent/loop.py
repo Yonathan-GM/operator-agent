@@ -47,7 +47,7 @@ _DID = {"opt_out": "opt-out recorded, nothing more is sent to them", "book_call"
         "send_message": "message sent", "hand_off": "handed to the owner with the reason", "times": "a time for the call follows as soon as the calendar can be read", "tell_owner": "owner told", "note": "the owner gets a note", "order": "their order goes to the owner for approval", "ordinary_order": "their order is taken", "apply_policy": "price policy updated in the CRM",
         "re-read_registry": "the owner's change is in force", "decision": "the owner's decision carried out", "no_reply_needed": "no reply was needed",
         "nothing_due": "nothing was due", "call_updated": "call status recorded"}
-_LACKS = re.compile(r"\b(?:we|it|product \w+) (?:do(?:es)? not|don['\u2019]t|doesn['\u2019]t|cannot|can['\u2019]t) (?:currently |yet )?(?:support|offer|have|provide|hold|run|include)\b", re.I)
+_LACKS = re.compile(r"\b(?:we|it|product \w+) (?:do(?:es)? not|don['\u2019]t|doesn['\u2019]t|cannot|can['\u2019]t) (?:currently |yet )?(?:support|offer|have|provide|hold|run|include)\b|\bwe have no\b|\b(?:is|are) (?:not|n['\u2019]t) (?:currently |yet )?(?:available|supported|offered|certified|authori[sz]ed)\b", re.I)
 _OWNERS_TOPIC = re.compile(r"\b(legal|lawyer|contracts?|agreement|nda|dpa|gdpr|privacy|data protection|security|soc ?2|"
                            r"iso ?27001|compliance|liabilit\w+|insurance|indemni\w+|terms)\b", re.I)
 
@@ -199,7 +199,7 @@ class OperatorLoop:
         late, run.late = run.late, True
         for key, item in self.state.later(run.id):
             if item["do"] == "note":
-                if not await run.send_note({"type": item.get("kind", "tell_owner"), "about": item["about"], "text": item["text"]}, item["key"], item["agent"]):
+                if not await run.send_note({"type": item.get("kind", "tell_owner"), "about": item["about"], "text": item["text"]}, item["key"], item["agent"], once=item.get("once", False)):
                     continue  # the chat is down: at the next event
             elif item["do"] == "times":
                 if run.trigger == item["event"] or not self._rules_read(run) or not await self._times_later(run, item):
@@ -860,6 +860,10 @@ class OperatorLoop:
             return handled()
         await run.set_stage(p["person_id"], "replied", "they answered") if p["stage"] in (
             "found", "contacted", "dormant") else None
+        # What we do not have is on the owner's pages: code reads it there, whatever the model makes of the mail (run 01a2b0f5).
+        pages = self._pages(run)
+        out["lacks"] = [] if injected else claims.not_ours_asked(policy.new_text(mail["text"]), pages)
+        hands_off = hands_off_missing([*pages, *(m["value"] for m in self.state.recall(run.id, "business", prefix="rule:"))])
         reply = {"purpose": "reply", "subject": subject, "in_reply_to": mid}
         notice = f"Please note: {PRICES_CHANGED}. {_product(products, p)['price_line']}" if moved else ""
         number = policy.purchase_order_in(mail["text"])
@@ -986,16 +990,20 @@ class OperatorLoop:
             out["handoff"] = "they write about erasing data; I was not sure that they ask it for themselves, so I erased nothing"
         # The topic is in the model's words; the owner also gets theirs.
         note = f"{out.get('handoff')}. They wrote: \"{policy.new_text(mail['text'])[:500]}\""
-        if booked and out.get("handoff"):
+        said = sent["args"]["text"] if isinstance(sent, dict) else ""
+        declined = hands_off and not (pilot or ask or no or injected) and (out["lacks"] and claims.declines(said) or _LACKS.search(said))
+        why = f"they ask for {_either(out['lacks']) if out['lacks'] else 'something'}{',' if out['lacks'] else ''} {'which ' if out['lacks'] else ''}we do not have; I declined it truthfully, and whether they stay a prospect is yours to decide. " \
+              f"They wrote: \"{policy.new_text(mail['text'])[:500]}\""
+        if booked and out["lacks"] and hands_off:
+            await run.tell_owner(p["person_id"], f"For you to know: a call is booked with {p['person_id']}, and {why}")
+        elif booked and out.get("handoff"):
             await run.tell_owner(p["person_id"], f"For you to know: {note}")
         elif ask and not (pilot or booked or injected or terms):  # an exception only the owner can make; the customer has heard that the price stays
             await run.hand_off(p["person_id"], f"R4: they ask for a discount that you have not approved. I told them that I cannot give it and that the price stays. They wrote: \"{policy.new_text(mail['text'])[:500]}\"")
+        elif declined:
+            await run.hand_off(p["person_id"], why)
         elif out.get("unknown") and not (pilot or ask or _OWNERS_TOPIC.search(mail["text"])):  # their question is open until the owner answers it
             await run.hand_off(p["person_id"], note)
-        elif not (pilot or ask or no or injected) and isinstance(sent, dict) and _LACKS.search(sent["args"]["text"]) and hands_off_missing(
-                [m["value"] for m in self.state.recall(run.id, "business", prefix="rule:")]):
-            await run.hand_off(p["person_id"], "they ask for something we do not have; I declined it truthfully, and whether they stay a prospect is yours to decide. "
-                               f"They wrote: \"{policy.new_text(mail['text'])[:500]}\"")
         elif out.get("handoff") and not (_OWNERS_TOPIC.search(mail["text"]) and not ask and not pilot):
             await run.tell_owner(p["person_id"], f"For you to know: {note}")  # stays with us
         elif out.get("handoff"):
@@ -1005,6 +1013,10 @@ class OperatorLoop:
         elif not booked and self.state.prospect(run.id, p["person_id"])["stage"] == "declined" and (out["intent"] == "interested" or ask or pilot):
             await run.set_stage(p["person_id"], "replied", "they came back after a no")
         handled()
+
+    def _pages(self, run: Run) -> list[str]:
+        """The owner's pages as they stand, word for word."""
+        return [m["value"]["text"] for m in self.state.recall(run.id, "business", "policy", "page:")]
 
     async def _declined(self, run: Run, p: dict, mail: dict) -> None:
         """They said no. Whatever still waits for them is stopped; policy.check refuses new outreach."""
@@ -1174,7 +1186,8 @@ class OperatorLoop:
         say it, the evidence with its limits when they ask how we know, and the open times when they ask for them or the reply
         announces them."""
         text, evidence, asked = out["reply"], out["evidence"], policy.new_text(mail["text"])
-        text = " ".join(x for x in (claims.lacking(asked, products, text), text) if x)
+        lacks = claims.undeclined(out.get("lacks") or [], text)
+        text = " ".join(x for x in (claims.lacking(asked, products, text), f"We do not have {_either(lacks)}." if lacks else "", text) if x)
         if claims.asks_for_contents(asked) or out.get("contents"):
             line = claims.contents(product)
             if line and not any(claims.says(s, line) for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()):
@@ -1242,6 +1255,7 @@ class OperatorLoop:
             return await self._say(run, f"reply:{mid}", p["person_id"], text=text, evidence=evidence, **reply)
         first["unknown"] = first.get("unknown") or out.get("unknown")
         parts, evidence, question = ["Thank you for your mail."], [], policy.new_text(mail["text"])
+        parts += [f"We do not have {_either(first['lacks'])}."] if first.get("lacks") else []
         parts += [x for x in (claims.lacking(question, products), (claims.contents(product) or TO_CONFIRM) if claims.asks_for_contents(question) or first["contents"] else "") if x]
         if _WHO.search(policy.new_text(mail["text"])):
             parts.append(f"You are writing with an automated agent: {self._sender(run)[0].lower()}{self._sender(run)[1:]}.")
@@ -1690,7 +1704,7 @@ class OperatorLoop:
         if missing:
             run.trace("lead", shown, policy.ACT, "-", f"not written to the CRM: not known: {', '.join(missing)}", "recorded")
             await run.tell_owner("crm-policy", f"Your change holds for everything I write. I did not enter it in the CRM's price policy, because I do not know {' and '.join(missing)}. "
-                                 "Please tell me.")
+                                 "Please tell me.", once=f"crm-policy:{'+'.join(missing)}")
             return True
         try:
             await run.world.write(run.ctx, "apply_policy", f"policy:{item['event']}"[:200], min_price_cents=round(min(pilots) * 100), min_size=size)
@@ -1751,6 +1765,10 @@ class OperatorLoop:
 # ---- helpers -----------------------------------------------------------------------------------------
 def _order_state(shown: dict) -> str:
     return f"order-status:{shown['order_id']}:{shown['state']}:{shown['release']}"
+
+
+def _either(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 def _missing(mail: dict):
