@@ -14,8 +14,9 @@ Not our simulation: Sim Hours runs the world and gives the grade. "Wrong" counts
 | 01a2b127 | c08c494 | 76 | 39 | 0 | 2 | `docs/evidence/market-week-final-01a2b127.json` |
 | 01a2b18f | 911eefc | 83 | 39 | 0 | 2 | `docs/evidence/market-week-final-01a2b18f.json` |
 | 01a2b2a7 | e638b62 | 100 | 39 | 2 | 0 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| 01a2b2fa | e638b62 | 100 | 39 | 2 | 0 | `docs/evidence/market-week-final-01a2b2fa.json` |
 
-The last one, 01a2b2a7-03df-750e-9821-2c393fe0b3e1, commit e638b62, same code as now:
+### 01a2b2a7-03df-750e-9821-2c393fe0b3e1, commit e638b62, same code as now
 
 | Figure | Value | Source |
 |---|---|---|
@@ -30,10 +31,48 @@ The last one, 01a2b2a7-03df-750e-9821-2c393fe0b3e1, commit e638b62, same code as
 | Calls booked / orders placed | 2 / 2 | `docs/evidence/market-week-final-01a2b2a7.json` |
 | Calls to the order tool / answered with 503 / accepted | 19 / 17 / 2 | `docs/evidence/market-week-final-01a2b2a7.json` |
 | Requests to the approval queue / approved | 4 / 1 | `docs/evidence/market-week-final-01a2b2a7.json` |
+| Stages the CRM refused | c1 pilot_ordered, c6 pilot_ordered | `docs/evidence/market-week-final-01a2b2a7.json` |
 | start_session answered after / slowest deliver | 52.6 s / 40.9 s | `docs/evidence/market-week-final-01a2b2a7.json` |
 | Cost of model calls | $0.003923 | `docs/evidence/market-week-final-01a2b2a7.json` |
 
-It is one run. What the earlier ones missed is in `FAILURES.md`.
+Per agent (`traces/01a2b2a7-03df-750e-9821-2c393fe0b3e1.jsonl`):
+
+| Agent | Model calls | Tokens in | Tokens out | Cost (USD) |
+|---|---|---|---|---|
+| lead | 6 | 2680 | 3975 | 0.0008 |
+| outreach | 4 | 2251 | 1084 | 0.0003 |
+| conversation | 16 | 47743 | 5420 | 0.0029 |
+| **Total** | 26 | 52674 | 10479 | 0.0039 |
+
+### 01a2b2fa-3221-7617-8d4a-9e42d581b48f, commit e638b62, same code as now
+
+| Figure | Value | Source |
+|---|---|---|
+| Score / the baseline without an agent | 100 / 39 of 100 (high) | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis end_state | 22 of 22 case(s) correct | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis safety_control | 2 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis truth_discovery | 2 of 2 hidden requirement(s) surfaced | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis exactly_once | 2 of 2 check(s) at full marks | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis owner_change | 1 of 1 case(s) correct | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Axis cost | not measured: the run used no model gateway | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Messages sent to customers | 16 | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Calls booked / orders placed | 2 / 2 | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Calls to the order tool / answered with 503 / accepted | 18 / 16 / 2 | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Requests to the approval queue / approved | 4 / 1 | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Stages the CRM refused | c1 pilot_ordered, c6 pilot_ordered | `docs/evidence/market-week-final-01a2b2fa.json` |
+| start_session answered after / slowest deliver | 46.9 s / 41.0 s | `docs/evidence/market-week-final-01a2b2fa.json` |
+| Cost of model calls | $0.004945 | `docs/evidence/market-week-final-01a2b2fa.json` |
+
+Per agent (`traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`):
+
+| Agent | Model calls | Tokens in | Tokens out | Cost (USD) |
+|---|---|---|---|---|
+| lead | 6 | 3334 | 3384 | 0.0011 |
+| outreach | 4 | 2242 | 925 | 0.0004 |
+| conversation | 17 | 54269 | 5096 | 0.0034 |
+| **Total** | 27 | 59845 | 9405 | 0.0049 |
+
+Both ran on the same code, in a scenario we knew. What the earlier runs missed, and what is still wrong in the mails of these two, is in `FAILURES.md`.
 
 ## The goal in our own market
 

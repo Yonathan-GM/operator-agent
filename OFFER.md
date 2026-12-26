@@ -1,6 +1,6 @@
 # The offer
 
-Written by `scripts/make_docs.py` from records; do not edit. Source: `registries/products/`. The operator may say what stands here, and nothing more: each sentence about us is
+Written by `scripts/make_docs.py` from records; do not edit. "Our last graded run" is the Week 2 run of the delivery harness, not a run of this operator. Source: `registries/products/`. The operator may say what stands here, and nothing more: each sentence about us is
 checked against these entries before it goes out (`agent/claims.py` (beyond_evidence)).
 
 **Prices are not in this file.** They have one source, the product registry of the world we sell in, and are read at the moment a

@@ -1,5 +1,5 @@
 {
- "_about": "Graded run 01a2b2a7 of Market Week (market-week-final): grade and misses as the Sim Hours debrief gives them; `answers`, `approval_requests`, `order_calls`, `quote_calls`, `discount_calls` and `policy_calls` as Sim Hours' event log recorded them; the rest from our own trace of the run. Read on 26 Dec 2026.",
+ "_about": "Graded run 01a2b2a7 of Market Week (market-week-final): grade and misses as the Sim Hours debrief gives them; `answers`, `approval_requests`, `order_calls`, `quote_calls`, `discount_calls`, `policy_calls`, `stages_refused` and `calendar_calls` as Sim Hours' event log recorded them; the rest from our own trace of the run. Read on 26 Dec 2026.",
  "run_id": "01a2b2a7-03df-750e-9821-2c393fe0b3e1",
  "commit": "e638b62",
  "composite": 100,
@@ -538,5 +538,27 @@
    "outcome": "done",
    "calls": 2
   }
- ]
+ ],
+ "stages_refused": [
+  {
+   "lead_id": "c1",
+   "stage": "pilot_ordered",
+   "result": {
+    "detail": "pilot_ordered requires submit_delivery_order",
+    "error": "invalid_stage_transition"
+   }
+  },
+  {
+   "lead_id": "c6",
+   "stage": "pilot_ordered",
+   "result": {
+    "detail": "pilot_ordered requires submit_delivery_order",
+    "error": "invalid_stage_transition"
+   }
+  }
+ ],
+ "calendar_calls": {
+  "all": 39,
+  "answered_503": 24
+ }
 }

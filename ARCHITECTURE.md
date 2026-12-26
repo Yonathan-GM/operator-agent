@@ -62,6 +62,11 @@ mail quotes the other person. It is one model and 3 runs of each case.
 `registries/products/spec-review.json` has its own pitch, fit words, questions and delivery channel (email, no order tool).
 No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in market-7:49, market-7:50, market-7:271 (`traces/market-7.jsonl`).
 
+## In Sim Hours
+
+The front door is reached over a relay: we call out and fetch each event (`frontdoor/relay.py` (Relay)). The world is one MCP server; its tools are matched to
+our operations by name and fields (`agent/world.py` (bind)). Rules nobody gave us are asked for before the first event (`agent/discovery.py` (briefing)).
+
 ## Models
 
 With `MODEL_PROFILE=graded` the paid lane is asked first, then the free ones; order and prices: `registries/models.json`.

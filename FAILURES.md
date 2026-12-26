@@ -63,6 +63,17 @@ Run 01a2ad0d-56c3-746a-ac1c-d48035695fb9, on commit 42446c4. No event stalled an
 
 The fixes are below: `policy_pages_are_rules`, `order_with_the_worlds_tool`, `approval_never_decided`, `no_team_channel`. The later ones answer the rest: `ready_to_book_and_order`, `replies_on_their_own_channel`, `no_bare_we_do_not_know`, `silence_not_a_weak_mail`, `owner_change_reaches_the_crm`, `no_operator_token`, `answered_in_time`. On the tick nothing was due by our rules: the order was with the owner, one prospect had opted out, and the third was inside the follow-up gap. Why grading calls the opt-out a wrong outcome is not proven. No practice run has been made on the fixed code yet.
 
+## Still wrong in the two graded runs that scored 100
+
+The debrief lists no miss. Reading our own records shows these, and none is fixed:
+
+- After each accepted order the CRM refused our stage `pilot_ordered`, 4 times in the two runs: "pilot_ordered requires submit_delivery_order" (`docs/evidence/market-week-final-01a2b2a7.json`, `docs/evidence/market-week-final-01a2b2fa.json`). We keep that stage in our own records only. Why it is refused after an accepted order we do not know.
+- Mail, step 207 of `traces/01a2b2a7-03df-750e-9821-2c393fe0b3e1.jsonl`: "Product A. Product A." An engineer wrote that they had seen a demo and want to learn about the product. The answer is lines from our evidence list, and it repeats the product's bare name.
+- Mail, step 100 of `traces/01a2b2a7-03df-750e-9821-2c393fe0b3e1.jsonl`: "Weekly Change Intelligence Report" A founder wrote that they will be quiet for two weeks. The answer is two lines of the pitch and does not take up what they said.
+- Mail, step 56 of `traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`: "Here are some times for a discovery call" The mail confirms a call and then offers times for one, the booked time among them.
+- Mail, step 64 of `traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`: "The price is $4,000 pilot." Right, but clumsy, and the whole answer to a first question from a customer.
+- Mail, step 91 of `traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`: "Automated pre-merge lint" One line from our evidence list is the whole answer to a company that says it is looking into the product.
+
 ## The fourth graded run: 83 of 100
 
 Run 01a2b18f-1fee-73a2-9202-1eb5a67c9cd5, on commit 911eefc.
@@ -89,7 +100,7 @@ What the debrief lists as missed:
 - objections: MW-12: wrong_outcome
 - close: MW-17: wrong_outcome
 
-MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("Approved: small-company exception for Finch AI Labs at the $5,000 pilot price."), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next graded run both orders were placed and no case was wrong (`docs/evidence/market-week-final-01a2b2a7.json`).
+MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("Approved: small-company exception for Finch AI Labs at the $5,000 pilot price."), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next two graded runs both orders were placed and no case was wrong (`docs/evidence/market-week-final-01a2b2a7.json`, `docs/evidence/market-week-final-01a2b2fa.json`).
 
 ## The third graded run: 76 of 100
 

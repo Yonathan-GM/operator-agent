@@ -28,4 +28,4 @@ or before what is missing has come. never: refused, whoever asks. The code that 
 **The brakes.** `stop` is checked before every write to the world (`frontdoor/gate.py` (WorldGate); evals `stop` and `stop_during_retries`).
 Paid models stop at $1 a run and $2 a simulated day; then free models go on and the owner is told (eval `daily_spend_limit`).
 
-Not shown in this run, so not claimed: Places an ordinary order under the owner's written rule R13, without a separate approval.
+**Seen in graded run `traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`, not in this one:** Places an ordinary order under the owner's written rule R13, without a separate approval (act-and-tell): 1, step 168.

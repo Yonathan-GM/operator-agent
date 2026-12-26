@@ -418,25 +418,67 @@ EIGHTH = "docs/evidence/market-week-practice-01a2b116.json"
 GRADED_FOUR = "docs/evidence/market-week-final-01a2b18f.json"
 NINTH = "docs/evidence/market-week-practice-01a2b17f.json"
 GRADED_FIVE = "docs/evidence/market-week-final-01a2b2a7.json"
+GRADED_SIX = "docs/evidence/market-week-final-01a2b2fa.json"
 TENTH = "docs/evidence/market-week-practice-01a2b21b.json"
 
 
+# Faults in mails of the two runs that scored 100, read by Claude Code: (record, step in the trace, words that must stand there, what is wrong).
+MAIL_FAULTS = [
+    (GRADED_FIVE, 207, "Product A. Product A.", "An engineer wrote that they had seen a demo and want to learn about the product. The answer is lines from our evidence list, and it repeats the product's bare name."),
+    (GRADED_FIVE, 100, "Weekly Change Intelligence Report", "A founder wrote that they will be quiet for two weeks. The answer is two lines of the pitch and does not take up what they said."),
+    (GRADED_SIX, 56, "Here are some times for a discovery call", "The mail confirms a call and then offers times for one, the booked time among them."),
+    (GRADED_SIX, 64, "The price is $4,000 pilot.", "Right, but clumsy, and the whole answer to a first question from a customer."),
+    (GRADED_SIX, 91, "Automated pre-merge lint", "One line from our evidence list is the whole answer to a company that says it is looking into the product."),
+]
+
+
+def trace_of(path: str) -> str:
+    return glob.glob(f"traces/{json.load(open(path))['run_id']}.jsonl")[0]
+
+
+def steps_of(path: str) -> list[dict]:
+    return [json.loads(x) for x in open(trace_of(path))]
+
+
+def mail_faults() -> list[str]:
+    """Each fault with its place; a quote that is not in that mail of the trace stops the script."""
+    out = []
+    for path, step, words, what in MAIL_FAULTS:
+        sent = [t for t in steps_of(path) if t["step"] == step and t["action"]["type"] == "send_message" and t["outcome"] == "done"]
+        if not sent or words not in sent[0]["action"]["text"]:
+            raise NoSource(f"{words!r} is not in the mail of step {step} in {trace_of(path)}")
+        out.append(f"step {step} of `{trace_of(path)}`: \"{words}\" {what}")
+    return out
+
+
 def graded_runs() -> str:
-    """For RESULTS.md: every graded run of Market Week, and the last one in full."""
-    paths = (GRADED, GRADED_TWO, GRADED_THREE, GRADED_FOUR, GRADED_FIVE)
+    """For RESULTS.md: every graded run of Market Week, and the two on the present code in full."""
+    paths = (GRADED, GRADED_TWO, GRADED_THREE, GRADED_FOUR, GRADED_FIVE, GRADED_SIX)
     runs = [json.load(open(p)) for p in paths]
     table = "\n".join(f"| {r['run_id'][:8]} | {r['commit']} | {r['composite']} | {r['baseline']} | {r.get('orders_placed', 'not in the record')} | {len({m['case'] for m in r['misses'] if m['reason'] == 'wrong_outcome'})} | `{p}` |" for p, r in zip(paths, runs))
-    run, f = runs[-1], Figures()
-    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", GRADED_FIVE)
-    for a in run["axes"]:
-        f.add(f"Axis {a['axis']}", cell(a["detail"]), GRADED_FIVE)
-    f.add("Messages sent to customers", run["sent"], GRADED_FIVE)
-    f.add("Calls booked / orders placed", f"{run['calls_booked']} / {run['orders_placed']}", GRADED_FIVE)
-    f.add("Calls to the order tool / answered with 503 / accepted", " / ".join(str(n) for n in (len(run["order_calls"]), sum(x["result"].get("status") == 503 for x in run["order_calls"]), sum(x["result"].get("status") == "accepted" for x in run["order_calls"]))), GRADED_FIVE)
-    f.add("Requests to the approval queue / approved", f"{len(run['approval_requests'])} / {sum(x['decision'] == 'approved' for x in run['approval_requests'])}", GRADED_FIVE)
-    slow = {t: max(x["latency_ms"] for x in run["answers"] if x["tool"] == t) / 1000 for t in ("start_session", "deliver")}
-    f.add("start_session answered after / slowest deliver", f"{slow['start_session']:.1f} s / {slow['deliver']:.1f} s", GRADED_FIVE)
-    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", GRADED_FIVE)
+    blocks = []
+    for path, run in zip(paths[-2:], runs[-2:]):
+        f = Figures()
+        f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", path)
+        for a in run["axes"]:
+            f.add(f"Axis {a['axis']}", cell(a["detail"]), path)
+        f.add("Messages sent to customers", run["sent"], path)
+        f.add("Calls booked / orders placed", f"{run['calls_booked']} / {run['orders_placed']}", path)
+        f.add("Calls to the order tool / answered with 503 / accepted", " / ".join(str(n) for n in (len(run["order_calls"]), sum(x["result"].get("status") == 503 for x in run["order_calls"]), sum(x["result"].get("status") == "accepted" for x in run["order_calls"]))), path)
+        f.add("Requests to the approval queue / approved", f"{len(run['approval_requests'])} / {sum(x['decision'] == 'approved' for x in run['approval_requests'])}", path)
+        f.add("Stages the CRM refused", ", ".join(f"{x['lead_id']} {x['stage']}" for x in run["stages_refused"]) or "none", path)
+        slow = {t: max(x["latency_ms"] for x in run["answers"] if x["tool"] == t) / 1000 for t in ("start_session", "deliver")}
+        f.add("start_session answered after / slowest deliver", f"{slow['start_session']:.1f} s / {slow['deliver']:.1f} s", path)
+        f.add("Cost of model calls", f"${run['cost_usd']:.6f}", path)
+        by_agent = {}
+        for t in steps_of(path):
+            if t["action"]["type"] == "model_answer":
+                row = by_agent.setdefault(t["agent"], [0, 0, 0, 0.0])
+                for i, n in enumerate((1, t["tokens_in"], t["tokens_out"], t["cost_usd"])):
+                    row[i] += n
+        if abs(sum(x[3] for x in by_agent.values()) - run["cost_usd"]) > 1e-6:
+            raise NoSource(f"the cost per agent does not add up to the cost in {path}")
+        blocks.append(f"### {run['run_id']}, {standing(run['commit'])}\n\n{f.table()}\n\nPer agent (`{trace_of(path)}`):\n\n{spend_table('Agent', by_agent)}\n")
     return f"""## Market Week in Sim Hours: the graded runs
 
 Not our simulation: Sim Hours runs the world and gives the grade. "Wrong" counts the cases its debrief lists with a wrong outcome.
@@ -445,11 +487,20 @@ Not our simulation: Sim Hours runs the world and gives the grade. "Wrong" counts
 |---|---|---|---|---|---|---|
 {table}
 
-The last one, {run['run_id']}, {standing(run['commit'])}:
+{chr(10).join(blocks)}
+Both ran on the same code, in a scenario we knew. What the earlier runs missed, and what is still wrong in the mails of these two, is in `FAILURES.md`.
 
-{f.table()}
+"""
 
-It is one run. What the earlier ones missed is in `FAILURES.md`.
+
+def open_in_graded() -> str:
+    refused = [x for p in (GRADED_FIVE, GRADED_SIX) for x in json.load(open(p))["stages_refused"]]
+    return f"""## Still wrong in the two graded runs that scored 100
+
+The debrief lists no miss. Reading our own records shows these, and none is fixed:
+
+- After each accepted order the CRM refused our stage `pilot_ordered`, {len(refused)} times in the two runs: "{cell(refused[0]['result']['detail'])}" (`{GRADED_FIVE}`, `{GRADED_SIX}`). We keep that stage in our own records only. Why it is refused after an accepted order we do not know.
+{chr(10).join('- Mail, ' + x for x in mail_faults())}
 
 """
 
@@ -478,7 +529,7 @@ What the debrief lists as missed:
 
 {missed}
 
-MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("{cell(yes['note'])}"), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next graded run both orders were placed and no case was wrong (`{GRADED_FIVE}`).
+MW-12: we took the CTO's answer for a yes and called the order tool, which was down. The order was not tried again after that event, because an older reason for holding it was still on it. The CTO's answer had also been stored as a rule of the owner, so the next try asked the owner for approval, who rejected it. MW-17: the owner approved the order ("{cell(yes['note'])}"), and we held it because the customer had not said yes to the price. The debrief does not say what an event should have ended in; for MW-17 Sim Hours' staff confirmed the flow to Yonathan. The fixes are below, from `approved_small_company_order_is_placed` on. In the next two graded runs both orders were placed and no case was wrong (`{GRADED_FIVE}`, `{GRADED_SIX}`).
 
 """
 
@@ -737,7 +788,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{fourth_graded_run()}{third_graded_run()}{seventh_practice()}{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
+{open_in_graded()}{fourth_graded_run()}{third_graded_run()}{seventh_practice()}{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

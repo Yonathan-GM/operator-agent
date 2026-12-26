@@ -61,6 +61,16 @@ In the recipe, not needed in this run: facts, order.
 
 No model, so no context. Places an approved pilot order, tracks it, and tells the customer what the order status shows.
 
+## The same on the present code
+
+Graded run `traces/01a2b2fa-3221-7617-8d4a-9e42d581b48f.jsonl`, commit e638b62, same code as now:
+
+| Agent | Calls | Budget | Middle size | Largest | Calls in which something was cut to fit |
+|---|---|---|---|---|---|
+| lead | 6 | 4000 | 413 | 545 | 0 |
+| outreach | 4 | 3000 | 403 | 525 | 0 |
+| conversation | 17 | 3000 | 2947 | 2995 | 4 (slots, thread) |
+
 ## What is kept when a conversation gets long
 
 There is no summary written by a model. An agent sees the last mails of one thread; older ones are left out. What must not be

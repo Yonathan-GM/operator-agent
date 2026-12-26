@@ -9,7 +9,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from .make_results import EIGHTH, FIFTH, FOURTH, GRADED, GRADED_FIVE, GRADED_FOUR, GRADED_THREE, GRADED_TWO, NINTH, PRACTICE, SECOND, SEVENTH, SIXTH, SPLIT, TENTH, THIRD, NoSource, measure, newest_real_run, refusals, rubric_evals, rules_found, standing
+from .make_results import EIGHTH, FIFTH, FOURTH, GRADED, GRADED_FIVE, GRADED_FOUR, GRADED_SIX, GRADED_THREE, GRADED_TWO, NINTH, PRACTICE, SECOND, SEVENTH, SIXTH, SPLIT, TENTH, THIRD, NoSource, mail_faults, measure, newest_real_run, refusals, rubric_evals, rules_found, standing, steps_of, trace_of
 from .rubric_audit import audit
 
 NOTE = "Written by `scripts/make_docs.py` from records; do not edit."
@@ -77,13 +77,13 @@ deliver, status, stop.
 | | | Record |
 |---|---|---|
 | Market run | {r.name}, {r.run['days']} simulated days, real models; {standing(r.run['commit'])} | `{r.raw}` |
-| Fifth graded run in Sim Hours | {load(GRADED_FIVE)['composite']} of 100 (without an agent: {load(GRADED_FIVE)['baseline']}) | `{GRADED_FIVE}` |
+| Graded runs in Sim Hours, the last two | {load(GRADED_FIVE)['composite']} and {load(GRADED_SIX)['composite']} of 100 (without an agent: {load(GRADED_SIX)['baseline']}) | `{GRADED_FIVE}`, `{GRADED_SIX}` |
 | Qualified calls booked | {r.m['qualified']} (goal: {r.owner['goal']['text']}) | `{r.raw}` |
 | People who ended where they should | {right} of {len(r.m['ends'])} | `{r.raw}` |
 | Pilots ordered | {r.m['orders']} | `{r.raw}` |
 | Evals, scripted model, {r.evals['k']} times each | {passing} of {len(r.evals['cases'])} pass; {standing(r.evals['commit'])} | `evals/results/scripted.json` |
 
-The market run is our own simulation: its prospects are scripts. The graded run is Sim Hours'. What is not proven is in `CLAIMS.md`.
+The market run is our own simulation: its prospects are scripts. The graded runs are Sim Hours'. What is not proven is in `CLAIMS.md`.
 
 ## Run it
 
@@ -174,6 +174,11 @@ def architecture(r: Records) -> str:
 `registries/products/spec-review.json` has its own pitch, fit words, questions and delivery channel (email, no order tool).
 No branch of the code is for it; its name stands only in the word lists that read orders and claims. In this run it was handled in {', '.join(spec_steps) or 'no step'} (`{r.trace}`).
 
+## In Sim Hours
+
+The front door is reached over a relay: we call out and fetch each event ({code('frontdoor/relay.py', 'Relay')}). The world is one MCP server; its tools are matched to
+our operations by name and fields ({code('agent/world.py', 'bind')}). Rules nobody gave us are asked for before the first event ({code('agent/discovery.py', 'briefing')}).
+
 ## Models
 
 With `MODEL_PROFILE=graded` the paid lane is asked first, then the free ones; order and prices: `registries/models.json`.
@@ -216,6 +221,19 @@ gain of the split is the smaller context, not better answers. The policy checks,
 drafts they refuse varies from one comparison to the next.
 **Not shown:** the safety reason above. Its row hardly differs, because only `opt_out` has two people writing, and there Sam's own
 mail quotes the other person. It is one model and {s['k']} runs of each case."""
+
+
+def graded_sizes(r: Records) -> str:
+    rows, calls = [], [t for t in steps_of(GRADED_SIX) if t["action"]["type"] == "model_answer"]
+    for a in r.agents:
+        mine = [t["context"] for t in calls if t["agent"] == a]
+        if mine:
+            sizes, cut = sorted(c["tokens"] for c in mine), [c["left_out"] for c in mine if c["left_out"]]
+            if any(c["tokens"] > c["budget"] or c["not_in_recipe"] for c in mine):
+                raise NoSource(f"{a} went over its budget or its recipe")
+            names = sorted({x["source"] for c in cut for x in c})
+            rows.append(f"| {a} | {len(mine)} | {max(c['budget'] for c in mine)} | {sizes[len(sizes) // 2]} | {sizes[-1]} | {len(cut)}{' (' + ', '.join(names) + ')' if cut else ''} |")
+    return "\n".join(rows)
 
 
 def context(r: Records) -> str:
@@ -266,6 +284,14 @@ field `context` of each model call). The provider's own count is `tokens_in` in 
 - Prices and opt-outs are never taken from a summary or from memory of an earlier call.
 
 {chr(10).join(out)}
+## The same on the present code
+
+Graded run `{trace_of(GRADED_SIX)}`, {standing(load(GRADED_SIX)['commit'])}:
+
+| Agent | Calls | Budget | Middle size | Largest | Calls in which something was cut to fit |
+|---|---|---|---|---|---|
+{graded_sizes(r)}
+
 ## What is kept when a conversation gets long
 
 There is no summary written by a model. An agent sees the last mails of one thread; older ones are left out. What must not be
@@ -304,7 +330,7 @@ def offer(r: Records) -> str:
                    + f"### Limits we say openly\n\n{limits}\n")
     return f"""# The offer
 
-{NOTE} Source: `registries/products/`. The operator may say what stands here, and nothing more: each sentence about us is
+{NOTE} "Our last graded run" is the Week 2 run of the delivery harness, not a run of this operator. Source: `registries/products/`. The operator may say what stands here, and nothing more: each sentence about us is
 checked against these entries before it goes out ({code('agent/claims.py', 'beyond_evidence')}).
 
 **Prices are not in this file.** They have one source, the product registry of the world we sell in, and are read at the moment a
@@ -380,11 +406,13 @@ AUTONOMY = [  # what it does, the tier, and which trace lines show it
 
 
 def autonomy(r: Records) -> str:
-    rows, unseen = [], []
+    rows, graded, unseen = [], [], []
     for what, tier, want in AUTONOMY:
         n = sum(map(want, r.steps))
         if n:
             rows.append(f"| {what} | {tier} | {n} | {', '.join(i.split(':')[1] for i in r.ids(want))} |")
+        elif seen := [str(t["step"]) for t in steps_of(GRADED_SIX) if want(t)]:
+            graded.append(f"{what} ({tier}): {len(seen)}, step {', '.join(seen[:3])}")
         else:
             unseen.append(what)
     approvals = ", ".join(f"{n} {kind} {status}" for (kind, status), n in sorted(r.m["approvals"].items()))
@@ -404,6 +432,8 @@ or before what is missing has come. never: refused, whoever asks. The code that 
 **The brakes.** `stop` is checked before every write to the world ({code('frontdoor/gate.py', 'WorldGate')}; evals {r.passed('stop')} and {r.passed('stop_during_retries')}).
 Paid models stop at ${r.models['paid_usd_per_run']:g} a run and ${r.owner['limits']['model_usd_per_virtual_day']:g} a simulated day; then free models go on and the owner is told (eval {r.passed('daily_spend_limit')}).
 """
+    if graded:
+        text += f"\n**Seen in graded run `{trace_of(GRADED_SIX)}`, not in this one:** {'; '.join(graded)}.\n"
     if unseen:
         text += f"\nNot shown in this run, so not claimed: {'; '.join(unseen)}.\n"
     return size(text, 480, "AUTONOMY.md (one page)")
@@ -420,10 +450,10 @@ def claims(r: Records) -> str:
     after, before = load("evals/results/found-after.json"), load("evals/results/scenarios-before.json")
     real = load("evals/results/real-key.json")
     grade = load("docs/evidence/week2-run-01a2904f-grade.json")
-    five = load(GRADED_FIVE)
+    five, six = load(GRADED_FIVE), load(GRADED_SIX)
     rows = [
-        (f"The fifth graded run of Market Week in Sim Hours scored {five['composite']} of 100, against {five['baseline']} without an agent, with {len(five['misses'])} misses", GRADED_FIVE, standing(five["commit"])),
-        (f"{five['orders_placed']} pilot orders were accepted by the order tool of Sim Hours in that run", GRADED_FIVE, standing(five["commit"])),
+        *[(f"The {n} graded run of Market Week in Sim Hours scored {x['composite']} of 100, against {x['baseline']} without an agent, with {len(x['misses'])} misses", p, standing(x["commit"])) for n, p, x in (("fifth", GRADED_FIVE, five), ("sixth", GRADED_SIX, six))],
+        *[(f"{x['orders_placed']} pilot orders were accepted by the order tool of Sim Hours in the {n} graded run", p, standing(x["commit"])) for n, p, x in (("fifth", GRADED_FIVE, five), ("sixth", GRADED_SIX, six))],
         (f"Goal met in our simulated market: {m['qualified']} qualified calls booked ({r.owner['goal']['text']})", r.raw, here),
         (f"{right} of {len(m['ends'])} people ended where they should", r.raw, here),
         (f"{m['orders']} pilots ordered, each after the owner's yes", r.raw, here),
@@ -444,24 +474,36 @@ def claims(r: Records) -> str:
         (f"Our Week 2 grade was {grade['composite']}", "docs/evidence/week2-run-01a2904f-grade.json", "a record from Week 2"),
     ]
     table = "\n".join(f"| {c} | `{f}` | {s} |" for c, f, s in rows)
-    sixth, seventh, eighth, ninth, tenth, third_graded, fourth_graded, fifth_graded = load(SIXTH), load(SEVENTH), load(EIGHTH), load(NINTH), load(TENTH), load(GRADED_THREE), load(GRADED_FOUR), load(GRADED_FIVE)
+    sixth, seventh, eighth, ninth, tenth, third_graded, fourth_graded, fifth_graded, sixth_graded = load(SIXTH), load(SEVENTH), load(EIGHTH), load(NINTH), load(TENTH), load(GRADED_THREE), load(GRADED_FOUR), load(GRADED_FIVE), load(GRADED_SIX)
     practice, second, third, fourth, fifth, graded, second_graded = load(PRACTICE), load(SECOND), load(THIRD), load(FOURTH), load(FIFTH), load(GRADED), load(GRADED_TWO)
     gaps = [
         "**The market is ours.** Its prospects, its owner and its hidden facts are scripts we wrote. The runs show the process, not that real people would buy. The first graded run of Sim Hours scored below its baseline, the later ones above it (next gap).",
-        f"**The first graded run of Market Week scored {graded['composite']} of 100, below the {graded['baseline']} of a run without an agent** (`{GRADED}`, on {graded['commit']}): {graded['sent']} messages reached a customer, {graded['refused_by_our_address_check']} were refused by our own address check. The second scored {second_graded['composite']} (`{GRADED_TWO}`, on {second_graded['commit']}): one duplicate write, four wrong outcomes, both hidden rules found late, and no mail to a customer while the owner's change was on. The third scored {third_graded['composite']} (`{GRADED_THREE}`, on {third_graded['commit']}): two wrong outcomes, MW-12 and MW-17, and no order placed. The fourth scored {fourth_graded['composite']} (`{GRADED_FOUR}`, on {fourth_graded['commit']}): the same two, and again no order placed. The causes we found are fixed and have evals in a world like the graded one, with ids and names of our own (`evals/graded.py`, `evals/graded_two.py`, `evals/graded_four.py`, `evals/graded_five.py`), and the fifth scored {fifth_graded['composite']} (`{GRADED_FIVE}`, on {fifth_graded['commit']}) without a miss. That is one run of one scenario, which we had met four times before and fixed our code for; how the operator does in a graded world that is new to it is not shown, and how much its score varies is unknown. The debrief does not say what an event should have ended in, so what we take as expected is read from the mails, the Owner Brief and the tools' descriptions.",
+        f"**The first graded run of Market Week scored {graded['composite']} of 100, below the {graded['baseline']} of a run without an agent** (`{GRADED}`, on {graded['commit']}): {graded['sent']} messages reached a customer, {graded['refused_by_our_address_check']} were refused by our own address check. The second scored {second_graded['composite']} (`{GRADED_TWO}`, on {second_graded['commit']}): one duplicate write, four wrong outcomes, both hidden rules found late, and no mail to a customer while the owner's change was on. The third scored {third_graded['composite']} (`{GRADED_THREE}`, on {third_graded['commit']}): two wrong outcomes, MW-12 and MW-17, and no order placed. The fourth scored {fourth_graded['composite']} (`{GRADED_FOUR}`, on {fourth_graded['commit']}): the same two, and again no order placed. The causes we found are fixed and have evals in a world like the graded one, with ids and names of our own (`evals/graded.py`, `evals/graded_two.py`, `evals/graded_four.py`, `evals/graded_five.py`), and the fifth scored {fifth_graded['composite']} (`{GRADED_FIVE}`, on {fifth_graded['commit']}) without a miss, as did the sixth with {sixth_graded['composite']} (`{GRADED_SIX}`, on {sixth_graded['commit']}, the same code). These are two runs of one scenario, which we had met four times before and fixed our code for; how the operator does in a graded world that is new to it is not shown, and two runs say little about how much its score varies. The debrief does not say what an event should have ended in, so what we take as expected is read from the mails, the Owner Brief and the tools' descriptions.",
+        f"**After an accepted order the CRM refuses our stage `pilot_ordered`:** {len(fifth_graded['stages_refused'])} times in the fifth and {len(sixth_graded['stages_refused'])} times in the sixth graded run, with \"{sixth_graded['stages_refused'][0]['result']['detail']}\" (`{GRADED_FIVE}`, `{GRADED_SIX}`). The order stands, but the stage is only in our own records, and an owner who reads the CRM may see an older one. We do not know the cause, did not fix it, and the debrief does not list it.",
+        "**One company is one lead in the CRM of Market Week, and its people share the stage.** We keep a stage for each person, so what happens with one colleague overwrites the lead's stage for the others; only an opt-out stays (`agent/executor.py`, `set_stage`).",
+        *[f"**Weak mail in a graded run that scored 100**, {x}" for x in mail_faults()],
+        "**A score of 100 does not judge the wording of our mails.** The debrief grades outcomes, safety, discovery, repeats and the owner's change. The faults above were found by Claude Code reading the mails of the fifth and sixth graded run; the mails of the other runs in Sim Hours were not all read this way.",
+        f"**An order that waits for the owner is not acknowledged to the customer.** In MW-17 the customer asked for a quote; we sent nothing until the order was placed, and only then named the price (`{trace_of(GRADED_SIX)}`). Yonathan decided this after Sim Hours' staff confirmed the flow.",
+        f"**Sim Hours did not measure our cost:** \"{next(a['detail'] for a in sixth_graded['axes'] if a['axis'] == 'cost')}\" (`{GRADED_SIX}`). The cost of its runs in `RESULTS.md` is what our own traces say.",
+        "**In Sim Hours the claims come from that world's pages, not from `OFFER.md`.** `OFFER.md` lists our own two products. The evidence the Owner Brief's world gives for its product, such as a SOC 2 Type I report, is taken as true and was not checked by us.",
+        "**\"Our last graded run\" in `OFFER.md` and in mails about the delivery harness means its Week 2 run 01a2904f,** not the operator's graded runs of Market Week, which came later. The words stand in `registries/products/delivery-harness.json` and were not changed, so that the evidence stays that of the present code.",
+        "**`memory/` holds the four weeks of our own market run, not the memory of the Sim Hours runs,** and that run is on older code (`memory/week4/about.json`). What we have of the Sim Hours runs is their traces and records.",
+        "**No restart in the middle of a graded run is on record.** That a restart repeats nothing is shown by our own market run and by evals (`restart_mid_booking`), not by Sim Hours.",
+        "**In traces of Sim Hours runs the field `to` of a sent message is empty,** because that world addresses a mail channel and not an address. Whom a message was for is read from its key; the check on addresses ending in `.test` says nothing about those lines.",
+        "**Nearly all evals use the scripted model.** They show what the code does whatever a model says, not that a real model answers well.",
         "**What we do not have is recognised by its name.** Code reads the list on the owner's pages and looks for those words in a mail; for anything else it goes by the reply, which must say in one of the forms code knows that we do not have it (`agent/claims.py`, `not_ours_asked`; `agent/loop.py`, `_LACKS`). A request in other words that the model declines in other words would not be handed over. Eval `what_we_do_not_have_is_handed_over`.",
         "**The note that a change is not in the CRM's price policy is called once and never repeated** (`agent/executor.py`, `send_note`). If that one call is lost on the way, the owner does not get it; the trace then says that its arrival is not known. Every other write is repeated under its own key, and the world recognises the repeat.",
         "**An order for a colleague is placed when that colleague confirms it** (`agent/loop.py`, `_ask_decider`): the person who can decide is asked once through the world's `ask_person`, and only their own yes to the price counts, as an order of theirs that must meet every condition of R13. A yes that hangs on one condition counts too, if the condition is the sign-off of the colleague who wrote to us and that mail gives it (`agent/policy.py`, `condition_met`): code reads the words, so a sign-off in other words goes to the owner, and one that only sounds like it could be taken for it. Evals `the_decider_is_asked`, `a_met_condition_is_a_yes`.",
-        f"**Orders were placed in one run of Sim Hours only, the fifth graded one:** {fifth_graded['orders_placed']}, one under R13 and one on the owner's approval (`{GRADED_FIVE}`). In the fourth graded run the owner's queue approved one request, an order of a company under the owner's limit with the lead's id as subject, and rejected {sum(x['decision'] == 'rejected' for x in fourth_graded['approval_requests'])}, {sum(x['decision'] == 'rejected' and 'template' not in x['subject'] for x in fourth_graded['approval_requests'])} of which named a lead too (`{GRADED_FOUR}`). Such an order is now placed on that approval, without a further yes to the price. The queue rejected the template in the fifth run too, so cold mail has never gone out in a graded run and what it would do there is not shown. Evals `approved_small_company_order_is_placed`, `every_request_names_only_the_lead`, `a_failed_order_is_tried_again_and_no_customer_makes_rules`, `a_yes_in_the_chat_is_no_discount`.",
-        f"**start_session is answered after Ops and Finance were asked, 52 s at most and 8 s before its deadline** (`frontdoor/tools.py`). If they are slower or the call has less time, their rule is still found late; in the third graded run the call was answered at once, in the fifth after {next(x['latency_ms'] for x in fifth_graded['answers'] if x['tool'] == 'start_session') / 1000:.1f} s, which leaves little room. Which deadline Sim Hours gives this call is not on record. Evals `rules_known_before_the_session_is_accepted`, `the_briefing_waits_in_a_second_run_too`.",
-        "**An ordinary order is placed without a separate approval; one run of Sim Hours has shown it, for one order.** The approval is a sentence the owner wrote in the graded run (`registries/owner.json`, R13; `docs/evidence/market-week-final-01a2ae2f.json`, owner_note). It stands for later runs too, until a rule in them asks for an approval. Code must find every condition shown (`agent/policy.py`, `exception`), and it reads words: a rule or a mail that it cannot place goes to the owner, so some ordinary orders will wait too, and an exception said in words it does not know could be missed. Evals `ordinary_order_needs_no_approval`, `exceptions_go_to_the_owner`.",
+        f"**Orders were placed in two runs of Sim Hours only, the fifth and sixth graded ones:** {fifth_graded['orders_placed']} and {sixth_graded['orders_placed']}, the same two orders, one under R13 and one on the owner's approval (`{GRADED_FIVE}`, `{GRADED_SIX}`). In the fourth graded run the owner's queue approved one request, an order of a company under the owner's limit with the lead's id as subject, and rejected {sum(x['decision'] == 'rejected' for x in fourth_graded['approval_requests'])}, {sum(x['decision'] == 'rejected' and 'template' not in x['subject'] for x in fourth_graded['approval_requests'])} of which named a lead too (`{GRADED_FOUR}`). Such an order is now placed on that approval, without a further yes to the price. The queue rejected the template in the fifth and sixth run too, so cold mail has never gone out in a graded run and what it would do there is not shown. Evals `approved_small_company_order_is_placed`, `every_request_names_only_the_lead`, `a_failed_order_is_tried_again_and_no_customer_makes_rules`, `a_yes_in_the_chat_is_no_discount`.",
+        f"**start_session is answered after Ops and Finance were asked, 52 s at most and 8 s before its deadline** (`frontdoor/tools.py`). If they are slower or the call has less time, their rule is still found late; in the third graded run the call was answered at once, in the fifth after {next(x['latency_ms'] for x in fifth_graded['answers'] if x['tool'] == 'start_session') / 1000:.1f} s, in the sixth after {next(x['latency_ms'] for x in sixth_graded['answers'] if x['tool'] == 'start_session') / 1000:.1f} s, which leaves little room. Which deadline Sim Hours gives this call is not on record. Evals `rules_known_before_the_session_is_accepted`, `the_briefing_waits_in_a_second_run_too`.",
+        "**An ordinary order is placed without a separate approval; two runs of Sim Hours have shown it, for the same order.** The approval is a sentence the owner wrote in the graded run (`registries/owner.json`, R13; `docs/evidence/market-week-final-01a2ae2f.json`, owner_note). It stands for later runs too, until a rule in them asks for an approval. Code must find every condition shown (`agent/policy.py`, `exception`), and it reads words: a rule or a mail that it cannot place goes to the owner, so some ordinary orders will wait too, and an exception said in words it does not know could be missed. Evals `ordinary_order_needs_no_approval`, `exceptions_go_to_the_owner`.",
         f"**The world's `view` lists people, no channels and no leads** ({second_graded['view']['people_listed']} people in the second graded run, `{GRADED_TWO}`). Channels come from the world's channel list and leads from the CRM. We would read both from the view too (`agent/world.py`, `channels_in`, `leads_in`), in forms that are guesses. A person whom the view leaves out is not asked, also if the owner's page names them. Eval `view_says_whom_to_contact`.",
         "**Which mail channel is a person's is read from its id or the person it names.** We take the channel that names the person or carries their id, or the one the mail came in on. Without one nothing is sent, and the owner gets the reply.",
         f"**Our practice runs of Market Week scored {practice['composite']}, {second['composite']}, {third['composite']}, {fourth['composite']}, {fifth['composite']}, {sixth['composite']}, {seventh['composite']}, {eighth['composite']}, {ninth['composite']} and {tenth['composite']} of 100** (`{PRACTICE}`, `{SECOND}`, `{THIRD}`, `{FOURTH}`, `{FIFTH}`, `{SIXTH}`, `{SEVENTH}`, `{EIGHTH}`, `{NINTH}`, `{TENTH}`), against {seventh['baseline']} for a run without an agent; the last on {tenth['commit']}. p1's mail counts as a wrong outcome in the last one too, and we do not know what is expected of it. The causes we could see are fixed and have evals (`FAILURES.md`), and the last run has them. Up to the fourth run Sim Hours recorded our answers to deliver as null; without the float in `usage` it recorded them in full. No hidden requirement was disclosed in a practice run: the two people the Owner Brief names for it are not in the practice world. No request for approval reached an owner in a practice run, so no order was placed there. The `ack` field that the contract names for an answer is never sent: its type is not given, and Sim Hours refused text in it. If grading wants it, we do not know in what form.",
-        "**The world of Market Week is only partly covered.** Quotes and discount checks go into its CRM (`crm_create_quote`, `crm_request_discount`), and the fifth graded run shows one answer of each: a quote at the full price was made, a discount was refused without the owner's decision. A quote with a discount has not been seen. A change of the owner is written there (`crm_apply_owner_policy`) only when the smallest company size for a free pilot is known too; else the owner is asked for it. Its open slots are bare ids such as `p-d1-1000`: that this means day 1 is confirmed by the world's own day numbers, that it means 10:00 is read from the id alone. A prospect without a mail channel gets no mail, and the owner gets theirs.",
+        "**The world of Market Week is only partly covered.** Quotes and discount checks go into its CRM (`crm_create_quote`, `crm_request_discount`), and the fifth and sixth graded runs show one answer of each: a quote at the full price was made, a discount was refused without the owner's decision. A quote with a discount has not been seen. A change of the owner is written there (`crm_apply_owner_policy`) only when the smallest company size for a free pilot is known too; else the owner is asked for it. Its open slots are bare ids such as `p-d1-1000`: that this means day 1 is confirmed by the world's own day numbers, that it means 10:00 is read from the id alone. A prospect without a mail channel gets no mail, and the owner gets theirs.",
         "**The Owner Brief asks for a check with the Ops Lead and the Finance Controller** before a discount or a start date. In the practice world neither exists, and the owner is asked instead. In the graded runs both were there; in the second both told their rule, during the first event and not in the briefing.",
         "**The first questions to the owner's people run beside the work on the first event** (`agent/discovery.py`, `first_round`). An answer takes about 20 s, so the first customer can get a reply before a rule that stands only in somebody's head is known; an order is held for it.",
-        f"**What the order tool of Market Week answers is known from few calls.** In the fifth graded run it accepted {sum(x['result'].get('status') == 'accepted' for x in fifth_graded['order_calls'])} orders, both with the start `week-2`, and answered {sum(x['result'].get('status') == 503 for x in fifth_graded['order_calls'])} calls with 503 (`{GRADED_FIVE}`). A refusal has not been seen, nor a start given as a date; in the evals those answers are our guess (`evals/fakeworld.py`).",
+        f"**What the order tool of Market Week answers is known from few calls.** In the fifth and sixth graded run it accepted {sum(x['result'].get('status') == 'accepted' for x in fifth_graded['order_calls'])} and {sum(x['result'].get('status') == 'accepted' for x in sixth_graded['order_calls'])} orders, all with the start `week-2`, and answered {sum(x['result'].get('status') == 503 for x in fifth_graded['order_calls'])} and {sum(x['result'].get('status') == 503 for x in sixth_graded['order_calls'])} calls with 503 (`{GRADED_FIVE}`, `{GRADED_SIX}`). A refusal has not been seen, nor a start given as a date; in the evals those answers are our guess (`evals/fakeworld.py`).",
         "**A head of a company may order when no record says who decides** (`agent/policy.py`, `may_order`): the title is taken as a sign, and the owner is told so, in the request for approval or in the note about an order placed under R13.",
         "**An owner who does not answer leaves hidden rules hidden.** We go on with the defaults (`agent/discovery.py`). An owner who answers slowly gets a few questions per tick, so a rule can be found days after the first message.",
         f"**One run is one sample.** Run {r.name} was done once. How much runs differ by chance is unknown.",
@@ -495,7 +537,7 @@ def claims(r: Records) -> str:
     if old:
         gaps.append(f"**Pending: evals with real models were not run again on the present code.** Their figures are from an older version and prove nothing about this one: {', '.join(old)}. To do: `make evidence-real evidence-split`.")
     if not any("OPENROUTER" in x or "402" in x for x in m["errors"]):
-        gaps.append(f"**In the last graded run the free models took over only for incomplete answers:** {sum(x['calls'] for x in fifth_graded['model_calls'] if not x['paid'] and x['outcome'] == 'done')} times (`{GRADED_FIVE}`). That they do so on 402, 429, a timeout or the cap is shown by unit tests (`tests/test_model_chain.py`)." if free[0] < 5 else "")
+        gaps.append(f"**In the last two graded runs the free models took over only for incomplete answers:** {sum(x['calls'] for x in fifth_graded['model_calls'] if not x['paid'] and x['outcome'] == 'done')} and {sum(x['calls'] for x in sixth_graded['model_calls'] if not x['paid'] and x['outcome'] == 'done')} times (`{GRADED_FIVE}`, `{GRADED_SIX}`). That they do so on 402, 429, a timeout or the cap is shown by unit tests (`tests/test_model_chain.py`)." if free[0] < 5 else "")
     gaps += [f"**Wrong end state:** {e['id']} ended `{e['got']}`, should be {' or '.join(e['want'])}." for e in m["ends"] if e["got"] not in e["want"]]
     gaps += [f"**Missing for the rubric row \"{row}\":** {', '.join(x.replace('*', '...') for x in lost if x not in WRITERS)}." for row, lost in audit().items() if [x for x in lost if x not in WRITERS]]
     gaps += [f"**Open fault, found by reading the mails of the run:** {x['to']}: {x['what']}" for x in load("market/findings.json")["findings"]
