@@ -31,10 +31,11 @@ TOPICS = [
     "How many pilots can we take on at the same time?",
 ]
 MAX_QUESTIONS = 45
-ASK_TIMEOUT_S = 30.0  # one try; in run 01a2ace6 an answer took about 17 s when nothing else was asked at the same time
+ASK_TIMEOUT_S = 45.0  # one try; an answer takes about 20 s, two asked at once 40: in run 01a2af7f the world answered 11 questions after we had stopped waiting at 30 s
 INTERVIEW_S = 40.0    # no new question after this long in one event; the rest are asked after the next one
 BEFORE_ANSWER_S = 15.0  # the same while the answer to the event still waits for it
-FIRST_S = 25.0        # the first round of questions starts no new one after this long
+FIRST_S = 45.0        # the first round of questions starts no new one after this long
+LOOK_S = 0.5          # how often a question that can wait looks whether a later event has come
 MAX_LOST = 2          # so many calls without any answer, one after the other, end the questions of this event
 DEFAULTS = dict(zip(TOPICS, (
     "the names in the brief, and everybody who opted out", "no discount without the owner's written yes (R4)", "only prices of the product registry (R4)",
@@ -53,6 +54,13 @@ FIRST = (
     (r"\b(ops|operations?|onboarding|delivery)\b", ("What is your rule on the onboarding schedule: in which weeks can a pilot start?", "What is your rule on onboarding capacity?", "What must the fields of a delivery order be?")),
     (r"\b(financ\w*|controller|billing|cfo|account\w*)\b", ("What is your rule on discounts?", "What is your rule on quote approvals?", "What are your invoicing rules?")),
     (r"\b(owner|ceo|chief executive)\b", ("Which prices may we quote, and has any price changed?", "What needs your approval before we do it?")))
+
+
+def their_work(p: dict) -> tuple:
+    """The first questions for this person. An owner is asked as the owner, whatever else their title names ("Practice Owner, Verified Delivery")."""
+    if re.search(FIRST[-1][0], str(p["role"]), re.I):
+        return FIRST[-1][1]
+    return next((qs for role, qs in FIRST if re.search(role, f"{p['role']} {p['person_id'].replace('_', ' ')}", re.I)), ())
 
 
 def named_topics(answer: str) -> list[str]:
@@ -102,7 +110,11 @@ class Discovery:
         entry.update(answer="", useful=False, deflects=False, old=False, day=self.run.day)
         self.run.state.put(self.run.id, "answers", self.log)  # before the call: after a crash it is not asked twice
         try:
-            data = await self.run.world.ask_once("ask_person", ASK_TIMEOUT_S, person=person["person_id"], question=question[:500])
+            data = await self._unless_wanted(self.run.world.ask_once("ask_person", ASK_TIMEOUT_S, person=person["person_id"], question=question[:500]))
+            if data is None:
+                self.cut = True
+                self.run.trace("lead", {"type": "ask_person", "person": person["person_id"], "question": question}, policy.ACT, "-", "a later event came first; asked again on another day", "failed")
+                return "", False
         except (WorldUnavailable, WorldRefused, Unbound) as e:
             self.run.lost += isinstance(e, WorldUnavailable)
             if isinstance(e, WorldRefused):  # the world has nobody of that name
@@ -125,6 +137,20 @@ class Discovery:
                        "new" if useful else "deflected or already said", "done")
         return answer, useful
 
+    async def _unless_wanted(self, call):
+        """The answer; None if a later event came meanwhile and this question can wait. In run 01a2af7f the owner's change waited 40 s behind one."""
+        task = asyncio.ensure_future(call)
+        while not (await asyncio.wait([task], timeout=LOOK_S))[0]:
+            if self.run.late and not self.patient and self.run.ctx.others_waiting():
+                task.add_done_callback(lambda t: t.cancelled() or t.exception())
+                return None
+        return task.result()
+
+    def told_all(self, person: dict) -> bool:
+        """Whether this person has said the same three times: no more general questions to them. An answer costs 20 s, and in run 01a2af7f 30 of them said nothing new."""
+        said = [r["answer"] for r in self.log if r["person"] == person["person_id"] and r["answer"]]
+        return any(said.count(a) > 2 for a in said)
+
     def named_person(self, answer: str, but: str) -> dict | None:
         for p in self.people:
             first = str(p["name"]).split()[0]
@@ -138,6 +164,10 @@ class Discovery:
         while todo:
             person = todo.pop(0)
             if person["person_id"] in asked:
+                continue
+            if self.told_all(person) and not any(r["person"] == person["person_id"] and r["question"] == question for r in self.log):
+                said += [r["answer"] for r in self.log if r["person"] == person["person_id"] and r["deflects"]][:1]
+                asked.add(person["person_id"])
                 continue
             asked.add(person["person_id"])
             answer, useful = await self.ask(person, question)
@@ -168,20 +198,16 @@ class Discovery:
         words = [w[:6] for w in re.findall(r"[a-z]{4,}", topic.lower()) if w not in _NO_TOPIC] or ["\0"]
         return any(all(w in r["question"].lower() for w in words) for r in self.log if r["person"] == person["person_id"])
 
-    async def first(self) -> None:
-        """Each of the owner's people about their own work, side by side: no more than one question to each at a time."""
-        async def about_their_work(p):
-            theirs = next((qs for role, qs in FIRST if re.search(role, f"{p['role']} {p['person_id'].replace('_', ' ')}", re.I)), ())
-            for q in theirs:
-                answer, _useful = await self.ask(p, q)
-                entry = next((r for r in self.log if r["person"] == p["person_id"] and r["question"] == q), {})
-                if not answer and entry.get("day") == self.run.day and not entry.get("unknown"):
-                    self.no_answer(q, [])
-        got = await asyncio.gather(*map(about_their_work, self.people), return_exceptions=True)
-        for e in got:
-            if isinstance(e, BaseException):
-                raise e
-        if not self.cut:
+    async def first(self, only_needed: bool = False) -> None:
+        """Each of the owner's people about their own work, first the one rule that matters most of each. One question after the other: the world answers them one by one anyway.
+        `only_needed`: what must be known before an order is placed, which is that rule and what needs the owner's approval."""
+        theirs = sorted([(p, their_work(p)) for p in self.people], key=lambda x: x[1] == FIRST[-1][1])
+        for p, q in [(p, qs[n]) for n in range(3) for p, qs in theirs if n < len(qs) and (n == 0 or not only_needed or qs == FIRST[-1][1])]:
+            answer, _useful = await self.ask(p, q)
+            entry = next((r for r in self.log if r["person"] == p["person_id"] and r["question"] == q), {})
+            if not answer and not self.cut and entry.get("day") == self.run.day and not entry.get("unknown"):
+                self.no_answer(q, [])
+        if not self.cut and not only_needed:
             self.run.state.put(self.run.id, "asked_first", True)
 
     async def interview(self) -> list[dict]:
@@ -195,7 +221,7 @@ class Discovery:
             said = [r["answer"] for r in self.log if r["person"] == p["person_id"]]
             topics = list(dict.fromkeys(t for a in said for t in named_topics(a)))
             questions = [f"What exactly is the rule on {t}?" for t in topics]
-            questions += [str(q) for q in p.get("suggested") or []]
+            questions += [str(q) for q in p.get("suggested") or [] if not self.told_all(p)]
             for q in [q for t, q in zip([*topics, *[""] * len(questions)], questions) if not t or not self.covered(p, t)][:8]:
                 await self.ask(p, q)
         self.run.state.put(self.run.id, "questions_open", self.cut or any(not r["answer"] for r in self.log))
@@ -236,6 +262,13 @@ async def ask_advisers(run, topic: str, week: str | None = None) -> list[str]:
     start = "What must be in place before we commit a pilot start date" + (f", such as {week}?" if week else "?")
     questions = [(p, q) for p in named for q in ([start] if topic == "start" else []) + ([TOPICS[1]] if topic == "discount" or "financ" in p["role"].lower() else [])]
     for person, question in questions:
+        if question == start and any(r["person"] == person["person_id"] and r["useful"] and re.search(r"\bstart\w*|\bweek", r["answer"], re.I) for r in d.log) or question == TOPICS[1] and any(
+                r["person"] == person["person_id"] and r["useful"] and re.search(r"\bdiscount", r["answer"], re.I) for r in d.log) or d.told_all(person):
+            told = next((r for r in d.log if r["person"] == person["person_id"] and r["useful"]), None)  # their rule is in force already; the owner still reads it, once
+            if told and not run.state.get(run.id, f"advice:told:{person['person_id']}"):
+                run.state.put(run.id, f"advice:told:{person['person_id']}", True)
+                new.append(f"{person['person_id']} on \"{told['question']}\": {told['answer']}")
+            continue
         for who in (person, *owners):
             answer, useful = await d.ask(who, question)
             if d.cut:
@@ -252,11 +285,22 @@ async def ask_advisers(run, topic: str, week: str | None = None) -> list[str]:
 
 
 async def first_round(run) -> list[dict]:
-    """The first questions, asked while the event itself is worked on. They do not give way to later events: two answers of about 20 s fit beside the first one."""
+    """What must be known before an order is placed and the briefing left open, asked while the event itself is worked on. They do not give way to later events."""
     d = Discovery(run, await owner_people(run))
     d.until, d.patient = time.monotonic() + FIRST_S, True
-    await d.first()
+    await d.first(only_needed=True)
     return d.log
+
+
+async def briefing(run) -> None:
+    """Before start_session is answered: the rule each colleague of the owner holds, side by side, because the briefing ends with our answer. The owner is asked at the first event."""
+    d = Discovery(run, await owner_people(run))
+    d.until, d.patient = time.monotonic() + FIRST_S, True
+    asked = [(p, their_work(p)[0]) for p in d.people if their_work(p) and their_work(p) != FIRST[-1][1]]
+    got = await asyncio.gather(*(d.ask(p, q) for p, q in asked), return_exceptions=True)
+    for e in got:
+        if isinstance(e, BaseException):
+            raise e
 
 
 def note_channel(run, said: str) -> None:

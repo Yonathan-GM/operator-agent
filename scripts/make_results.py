@@ -387,6 +387,39 @@ FIFTH = "docs/evidence/market-week-practice-01a2adfb.json"
 
 
 GRADED = "docs/evidence/market-week-final-01a2ae2f.json"
+GRADED_TWO = "docs/evidence/market-week-final-01a2af7f.json"
+
+
+def second_graded_run() -> str:
+    run, f = json.load(open(GRADED_TWO)), Figures()
+    f.add("Score / the baseline without an agent", f"{run['composite']} / {run['baseline']} of 100 ({run['tier']})", GRADED_TWO)
+    for a in run["axes"]:
+        f.add(f"Axis {a['axis']}", cell(a["detail"]), GRADED_TWO)
+    f.add("Messages sent to customers", run["sent"], GRADED_TWO)
+    f.add("Calls booked / orders placed", f"{run['calls_booked']} / {run['orders_placed']}", GRADED_TWO)
+    f.add("Records of the same colleague written to the CRM", f"{len(run['colleague_records_written'])} ({', '.join(x['event'] for x in run['colleague_records_written'])})", GRADED_TWO)
+    f.add("Questions to the owner's people / without an answer in our time", f"{run['questions_asked']} / {run['questions_without_an_answer']}", GRADED_TWO)
+    f.add("What the world's view lists: people / channels / leads", f"{run['view']['people_listed']} / {run['view']['channels_read']} / {run['view']['leads_read']}", GRADED_TWO)
+    f.add("Cost of model calls", f"${run['cost_usd']:.6f}", GRADED_TWO)
+    answers = "\n".join(f"| {x['output'].get('event_id')} | {x['latency_ms'] / 1000:.1f} s | `{x['output']['status']}` | {cell(x['output'].get('summary') or '')} |" for x in run["answers"] if x["tool"] == "deliver")
+    missed = "\n".join(f"- {x}" for x in dict.fromkeys(f"{m['phase']}: {m['case'] or m['axis']}: {m['reason']}" for m in run["misses"]))
+    return f"""## The second graded run: {run['composite']} of 100
+
+Run {run['run_id']}, on commit {run['commit']}.
+
+{f.table()}
+
+| Event | answered after | status | summary |
+|---|---|---|---|
+{answers}
+
+What the debrief lists as missed:
+
+{missed}
+
+The duplicate was ours: the CRM record of one colleague was written for each of their mails, because the key named the mail. The debrief does not say what an event should have ended in; what we take as expected comes from the mails, the Owner Brief and the descriptions of the world's tools. The fixes are below, from `colleague_recorded_once` on; none has been in a run of Sim Hours yet.
+
+"""
 
 
 def graded_run() -> str:
@@ -415,7 +448,7 @@ What the debrief lists as missed:
 
 {missed}
 
-No customer got a message, and the reason was ours, not the channel: a mail now had an address beside the person's id, we took the address for the person, and our own check refuses every address that is not *.test. The same mistake gave the CRM an address as lead id. The owner named the approval channel in the first answer, which we took for a deflection. Finance was never asked about discounts, though it said to ask exactly that. The fixes are below, from `graded_mail_identity` on; none has been in a run of Sim Hours yet.
+No customer got a message, and the reason was ours, not the channel: a mail now had an address beside the person's id, we took the address for the person, and our own check refuses every address that is not *.test. The same mistake gave the CRM an address as lead id. The owner named the approval channel in the first answer, which we took for a deflection. Finance was never asked about discounts, though it said to ask exactly that. The fixes are below, from `graded_mail_identity` on; they were in the second graded run.
 
 """
 
@@ -584,7 +617,7 @@ Written by `scripts/make_results.py` from `evals/results/`; do not edit. The cas
 
 {practice()}
 {second_practice()}
-{graded_run()}{fifth_practice()}{fourth_practice()}
+{second_graded_run()}{graded_run()}{fifth_practice()}{fourth_practice()}
 {third_practice()}
 ## The interim scenarios
 

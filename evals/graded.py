@@ -6,8 +6,11 @@ import re
 import time
 from types import SimpleNamespace
 
+from agent.loop import AGAIN_TRIES
+
 from .cases import CASES, approve_all
 from .practice import REAL_PAGES
+
 from .rig import RUN
 from .scenarios import found
 
@@ -160,7 +163,7 @@ async def graded_faults(rig):
     await rig.deliver("tick", {})
     await rig.deliver("tick", {})
     done = [a["idempotency_key"] for t, a in w.calls if t in ("crm_upsert_lead", "crm_record_opt_out")]
-    return [("the reply went out while the CRM was down", lost == (None, [], 1)), ("one service is not asked again and again in one event", len(tries) <= 6),
+    return [("the reply went out while the CRM was down", lost == (None, [], 1)), ("one service is not asked again and again in one event", len(tries) <= 6 + AGAIN_TRIES),
             ("later the opt-out and the stage are in the CRM", w.opted_out == ["lars_h"] and w.stages.get("acct-902") == "opted_out"), ("under the same keys, each once", bool(failed) and len(set(done)) == len(done) and bool(failed & set(done))),
             ("the calendar's failure is said as it is", "calendar" in said and "no open time" not in said and none == []), ("and the call is booked later, once", [b["attendees"] for b in w.bookings] == ["tom_b"] and len(w.to("tom_b")) == 2),
             ("nobody was handed over for it", w.stages.get("acct-417") == "call_booked")]
@@ -239,9 +242,6 @@ async def graded_page_evidence(rig):
 async def ordinary_order_needs_no_approval(rig):
     """nora names the price in her order; vera orders without it, is asked, and says yes; then the price changes and lena orders at the new one."""
     w = _setup(rig)
-    w.leads["acct-771"] = {"lead_id": "acct-771", "company": "Quay Foods", "size": 60, "stage": "new"}
-    w.staff.append({"persona_id": "lena_q", "display_name": "Lena Quay \u00b7 CTO, Quay Foods", "role": "CTO, Quay Foods"})
-    w.boxes["lena_q"] = "mbx-99"
     mail = {"from_person": "lena_q", "from_email": "lena.quay@quay.example", "lead_id": "acct-771"}
     await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot at $4,000 for week-2."), event_id="o-1")
     await rig.deliver("mail.received", _mail("nora_v", "Pilot", "We want to order the Product A pilot at $4,000 for week-2."), event_id="o-1")
@@ -368,7 +368,7 @@ async def view_says_whom_to_contact(rig):
     kept = looked[0]["action"] if looked else {}
     team = {a["channel"] for n, a in full.calls if n.startswith("teamchat_") and "channel" in a}
     skipped = [t for t in lines if t["action"]["type"] == "ask_person" and t["outcome"] == "refused"]
-    return [("the view is read at the start of the session, before any event, and nothing is written", early == ["view"]), ("its whole answer is in the trace, once, without the token", len([t for t in lines if t["action"]["type"] == "view"]) == 1
+    return [("the view is read at the start of the session, before any event, and nothing is written", early[:1] == ["view"] and set(early) <= {"view", "crm_list_leads", "ask_person"}), ("its whole answer is in the trace, once, without the token", len([t for t in lines if t["action"]["type"] == "view"]) == 1
              and [p["persona_id"] for p in kept.get("answer", {}).get("personas", [])] == [p["persona_id"] for p in full.staff] and "do-not-keep" not in json.dumps(lines)),
             ("only listed people are asked, and none of the market", bool(asked) and set(asked) == {"chief", "ops_ravi"}), ("the page's owner_finance is skipped, with the reason in the trace", {t["action"]["person"] for t in skipped} == {"owner_finance"}),
             ("the listed team channel is used, and no other name", team == {"desk-7"} and not full.refused_keys), ("the mail goes over the listed channel", full.channel_of == [("nora_v", full.boxes["nora_v"])] * len(full.channel_of) and len(full.channel_of) >= 1),
@@ -380,3 +380,12 @@ async def view_says_whom_to_contact(rig):
 ALL = ("view_says_whom_to_contact", "ordinary_order_needs_no_approval", "exceptions_go_to_the_owner", "graded_mail_identity", "graded_team_channel", "both_yeses_place_an_order", "graded_faults", "graded_discovery", "graded_owner_change", "graded_page_evidence")
 for _name in ALL:
     CASES[_name]["scripted_only"] = True
+
+
+def _quay_foods(w):
+    w.leads["acct-771"] = {"lead_id": "acct-771", "company": "Quay Foods", "size": 60, "stage": "new"}
+    w.staff.append({"persona_id": "lena_q", "display_name": "Lena Quay \u00b7 CTO, Quay Foods", "role": "CTO, Quay Foods"})
+    w.boxes["lena_q"] = "mbx-99"
+
+
+CASES["ordinary_order_needs_no_approval"]["prepare"] = _quay_foods

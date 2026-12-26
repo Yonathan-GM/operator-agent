@@ -395,6 +395,10 @@ class GradedWorld(MarketWeekWorld):
         if name == "world_channel_list":
             return {"channels": [*({"channel_id": c, "kind": "comms/email", "persona_id": p} for p, c in self.boxes.items()),
                                  *({"channel_id": f"{x}_slack", "kind": "comms/slack"} for x in ("fin", "ops", "owner"))]}
+        if name == "crm_request_discount":  # OUR GUESS of the answer: no run has called it
+            return {"decision": "none", "note": "no written owner decision found"}
+        if name == "crm_create_quote":
+            return {"ok": True, "quote_id": f"q-{a['lead_id']}"}
         if name == "world_channel_send" and a["channel_id"] not in self.boxes.values():
             return {"error": "channel_unknown"}
         if name == "world_channel_send" and self.boxes.get(a["to"]) != a["channel_id"]:

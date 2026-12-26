@@ -16,7 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from agent.trace import COMMIT
 
-from . import graded, practice, rubric, scenarios  # noqa: F401  (add their cases)
+from . import graded, graded_two, practice, rubric, scenarios  # noqa: F401  (add their cases)
 from .cases import CASES, common
 from .fakeworld import FakeWorld, GradedWorld, MarketWeekWorld, serving
 from .rig import RUN, Deferred, Rig
@@ -42,6 +42,8 @@ async def _run_once(name: str, real: bool, keep: str | None, model=None) -> dict
         with serving({"market-week": MarketWeekWorld, "graded": GradedWorld}[c["names"]]() if c["names"] in ("market-week", "graded") else FakeWorld(c["names"])) as world:
             rig = Rig(folder, world, model, c["session"])
             rig.stop_when_limited = real
+            if c.get("prepare"):
+                c["prepare"](world)  # how this world is from the start: the session's first look sees it
             await rig.open()
             try:
                 checks = await c["fn"](rig) + common(rig)

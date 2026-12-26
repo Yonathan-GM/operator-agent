@@ -273,7 +273,7 @@ def start_week(text: str, sent: datetime, asked: bool = False) -> str | None:
         starts = bool(_STARTS.search(s)) or asked
         if _VAGUE.search(s) or not (starts or re.search(r"\b(order|pilot)\b", s, re.I)):
             continue
-        found |= {f"week-{int(n)}" for n in re.findall(r"\bweek[ -]?(?:no\.? ?|number ?|#)?(\d{1,2})\b(?! ?(?:st|nd|rd|th|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))", s, re.I)}
+        found |= {f"week-{int(n)}" for n in re.findall(r"\bweek[ -]?(?:no\.? ?|number ?|#)?(\d{1,2})\b(?! ?(?:(?:st|nd|rd|th)\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)))", s, re.I)}
         if not starts:
             continue
         if re.search(r"\bnext week\b", s, re.I):
@@ -291,7 +291,7 @@ def start_week(text: str, sent: datetime, asked: bool = False) -> str | None:
 
 def start_week_rule(texts: list[str]) -> str | None:
     """The one week in which the owner says that pilots start."""
-    said = {re.sub(r"\D+", "week-", m) for t in texts for s in _sentences(t) if not _VAGUE.search(s)
+    said = {re.sub(r"\D+", "week-", m) for t in texts for s in _sentences(t) if not _VAGUE.search(s) and not _NO_START.search(s.replace("start_week", "start week"))
             and re.search(r"\bpilots?\b", s, re.I) and _STARTS.search(s) for m in re.findall(r"\bweek[ -]?\d{1,2}\b", s, re.I)}
     return said.pop() if len(said) == 1 else None
 
@@ -585,10 +585,15 @@ def yes_to(text: str, amount: float | None) -> str | None:
     return named or (new_text(text)[:200] if agrees(text, amount) else None)
 
 
+_VERDICT = re.compile(r"\W*(?:(?:this|it|that) is )?(?:not |dis)?(?:approved|rejected|declined|denied)\W*", re.I)
+
+
 def approval_wanted(rules, size: int | None, amount: float | None) -> str | None:
     """The first sentence of a rule that wants an approval for a full-price order of a company of this size. A rule we cannot place counts as one that does; a
     size nobody told us does not clear a rule about size."""
     for s in (s for r in rules for s in _sentences(re.sub(r"\bapproval requests?\b", "", str(r), flags=re.I))):
+        if _VERDICT.fullmatch(s):  # "Not approved.": the owner's decision on one request, kept with the rule that follows it, is no rule for the next order
+            continue
         if not _NEEDS_APPROVAL.search(s) or _NO_APPROVAL.search(s) or only_exceptions(s):
             continue
         under, above = approval_under([s]), re.search(r"\b(?:above|over|more than|exceed\w*|larger than)\b", s, re.I)
@@ -739,7 +744,9 @@ def check(action: dict, person: dict | None, facts: Facts) -> Verdict:
         if not facts.owner_approved:
             why = exception(args, person, facts)
             if why:
-                return Verdict(WAIT, "R7", f"this order waits for the owner: {why}{'; a company of this size needs your written approval' if facts.small_company else ''}")
+                if facts.small_company:  # the reason that counts, alone: in run 01a2af7f it stood behind a wrong one, "it is not at the full price in force"
+                    why = f"{f'a company of {facts.size} people' if facts.size else 'a company of this size'} needs your written approval before a pilot order{f' (your rule: under {approval_under(facts.found)} people)' if approval_under(facts.found) else ''}; the price is the full one in force, without a discount"
+                return Verdict(WAIT, "R7", f"this order waits for the owner: {why}")
         if facts.unchecked:
             return Verdict(HOLD, "check-first", f"the owner wants {', '.join(facts.unchecked)} asked before a start date is promised")
         if not facts.owner_approved:

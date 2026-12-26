@@ -61,13 +61,15 @@ class EventContext:
 EventHandler = Callable[[EventContext], Awaitable[dict | None]]
 
 
-FIRST_LOOK_S = 10  # so that a world that does not answer does not hold up the first event
+FIRST_LOOK_S = 60.0   # so that a world that does not answer does not hold up the first event
+START_WAIT_S = 45.0  # what start_session waits at most for it: the contract gives the call 60 s
 
 
 class Tools:
     def __init__(self, store: Store, on_event: EventHandler | None = None, *,
                  deliver_wait_s: float | None = None, stop_wait_s: float | None = None,
-                 on_session: Callable[[EventContext], Awaitable[None]] | None = None):
+                 on_session: Callable[[EventContext], Awaitable[None]] | None = None, start_wait_s: float = START_WAIT_S):
+        self.start_wait_s = start_wait_s
         self.store, self.on_event, self.on_session = store, on_event, on_session
         self._opening: set[asyncio.Task] = set()
         self.deliver_wait_s = settings.deliver_wait_s if deliver_wait_s is None else deliver_wait_s
@@ -93,9 +95,8 @@ class Tools:
         return out
 
     async def start_session(self, args: dict) -> dict:
-        """Records the session and accepts it. Nothing in it is refused, and the answer does not wait
-        for the world: the operator loop looks at it right afterwards (on_session), and a missing token
-        or a bad URL shows up there."""
+        """Records the session and accepts it. Nothing in it is refused, whatever the first look at the world (on_session) finds. The answer waits for
+        that look, START_WAIT_S at most: with our answer the briefing is over (run 01a2af7f), and a rule asked for later counts as found late."""
         world = args.get("world") if isinstance(args.get("world"), dict) else {}
         missing = [k for k in ("mcp_url", "operator_token", "expires_at") if not world.get(k)]
         others = [k for k in world if k.endswith("_token") and k != "operator_token" and world[k]]
@@ -116,6 +117,7 @@ class Tools:
             task = asyncio.create_task(self._look_around(self.store.get_session(args["run_id"]), args.get("virtual_now")))
             self._opening.add(task)
             task.add_done_callback(self._opening.discard)
+            await asyncio.wait([task], timeout=max(0.0, min(self.start_wait_s, START_WAIT_S - LATE_S.get())))
         return answer
 
     async def _look_around(self, session: dict, now) -> None:

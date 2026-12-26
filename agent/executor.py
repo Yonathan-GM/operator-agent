@@ -602,7 +602,7 @@ class Run:
             lead = self.lead(item["person"])
             if lead is None:
                 raise Unbound("the world has told us no lead of this person")
-            ours["lead" if item["op"] == "record_colleague" else "person"] = lead
+            ours["lead" if item["op"] in ("record_colleague", "create_quote") else "person"] = lead
         await self.world.write(self.ctx, item["op"], item["key"], **ours)
 
     async def write_kept(self, item: dict) -> bool:
@@ -715,15 +715,37 @@ class Run:
         return bool(lead) and any(p["person_id"] != person_id and p["stage"] == "opted_out" and self.lead(p["person_id"]) == lead for p in self.state.prospects(self.id))
 
     async def record_colleague(self, person_id: str, text: str, mail: str) -> None:
-        """Somebody wrote whose colleague opted out: the world's CRM keeps that they came to us on their own."""
-        if not self.colleague_opted_out(person_id) or not self.world.has("record_colleague"):
+        """Somebody wrote whose colleague opted out: the world's CRM keeps that they came to us on their own. Once for this person, whatever else they write: in run 01a2af7f the
+        key named the mail, so their second mail made a second record."""
+        if not self.colleague_opted_out(person_id) or not self.world.has("record_colleague") or self.state.get(self.id, f"inbound:{person_id}"):
             return
         shown = {"type": "record_colleague", "person": person_id}
         try:
-            await self.write_or_keep("record_colleague", f"inbound:{person_id}:{mail}"[:200], shown, "a colleague opted out; this person wrote on their own, and only they get an answer", "R1", person=person_id,
+            await self.write_or_keep("record_colleague", f"inbound:{person_id}"[:200], shown, "a colleague opted out; this person wrote on their own, and only they get an answer", "R1", person=person_id,
                                      colleague=person_id, note=f"They wrote to us: {text}"[:1900])
+            self.state.put(self.id, f"inbound:{person_id}", mail)
         except (Unbound, WorldRefused) as e:
             self.trace("executor", shown, policy.ACT, "R1", str(e), "failed")
+
+    async def check_discount(self, person_id: str, product_id: str, percent: int, words: str, mail: str) -> None:
+        """Whether the world's CRM holds a written decision of the owner for the discount they say was promised. It grants nothing: what comes back is for the owner."""
+        shown = {"type": "check_discount", "person": person_id, "percent": percent}
+        try:
+            got = await self.world.write(self.ctx, "check_discount", f"discount-check:{mail}"[:200], lead=self.lead(person_id), product=product_id, percent=percent, reason=f"They wrote: {words}"[:1900])
+            self.trace("executor", {**shown, "answer": got}, policy.ACT, "R4", "looked up; a discount is given only after the owner's written yes", "done")
+        except (Unbound, WorldRefused, WorldUnavailable, WriteUncertain) as e:
+            self.trace("executor", shown, policy.ACT, "R4", f"no written decision of the owner was found: {e}", "failed")
+
+    async def create_quote(self, person_id: str, product: dict, version) -> None:
+        """The quote they asked for, in the CRM: always the full price in force, never a discount."""
+        price, shown = product["prices"].get(product["pilot_price"]), {"type": "create_quote", "person": person_id, "product_id": product["id"]}
+        if price is None or not self.world.has("create_quote"):
+            return
+        try:
+            await self.write_or_keep("create_quote", f"quote:{person_id}:{product['id']}:v{version}"[:200], {**shown, "price": price, "discount_pct": 0}, "they asked for a quote; it is at the full price in force", "R4",
+                                     person=person_id, product=product["id"], price_cents=round(price * 100), percent=0, approval="")
+        except (Unbound, WorldRefused) as e:
+            self.trace("executor", shown, policy.ACT, "R4", str(e), "failed")
 
     async def tell_owner(self, about: str, text: str, agent="lead", hand_off=False) -> None:
         """A note to the owner, with its reason. If no tool can carry it, it is in our records."""

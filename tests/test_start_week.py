@@ -22,6 +22,8 @@ WEDNESDAY = datetime(2026, 12, 23, 9, tzinfo=timezone.utc)
     ("Start in week 2. No, start in week 4.", False, None),
     ("We cannot start the pilot before week 5.", False, None),
     ("A pilot takes 2 weeks.", False, None),
+    ("Nora is ready to submit our Product A pilot order for week-2 start at $4,000.", False, "week-2"),
+    ("We order the pilot for week 2nd.", False, None),
     ("We want to order the pilot next week.", False, None),
     ("We want to order the pilot.\n\nOn 1 Jan 2027, sales wrote:\n> it can start in week 9", False, None),
 ])
@@ -31,6 +33,7 @@ def test_only_a_plain_week_counts(text, asked, week):
 
 def test_the_owners_rule_may_name_the_week():
     assert policy.start_week_rule(["All pilots start in week 4."]) == "week-4"
+    assert policy.start_week_rule(["Pilots CANNOT start in the last week of any month (week-4)."]) is None
     assert policy.start_week_rule(["Pilots start in week 4 at the earliest."]) is None
     assert policy.start_week_rule(["Pilots start in week 4.", "The pilot starts in week 5."]) is None
 

@@ -371,3 +371,9 @@ def test_what_we_lack_and_what_it_includes():
 def test_a_price_stays_when_what_it_includes_is_cut():
     assert claims.without_contents("The pilot costs $600, which includes a review and a change.") == "The pilot costs $600."
     assert claims.without_contents("It includes a small change.") == ""
+
+
+def test_a_verdict_on_one_request_is_no_rule():
+    note = "Not approved. I only decide exceptions in this channel. An order at the price in force does not need my approval unless one of my rules asks for it."
+    assert policy.approval_wanted([note], 40, 4000) is None
+    assert policy.approval_wanted([note, "Every pilot order needs my written approval."], 40, 4000)

@@ -1,0 +1,451 @@
+{
+ "commit": "6ca9392",
+ "at": "2026-12-26T00:43:09Z",
+ "model": "scripted",
+ "k": 3,
+ "defect_put_back": false,
+ "cases": {
+  "colleague_recorded_once": {
+   "about": "lars opts out; mia of the same company writes twice, each mail comes twice, and the process starts again between them.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "the CRM record of a colleague who wrote on their own had the mail in its key, so their second mail made a second record: a key only stops a repeat of the same mail",
+   "fix": "the key names the person only, and it is written once for them (agent/executor.py, record_colleague)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the colleague is recorded once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.53,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the colleague is recorded once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.54,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the colleague is recorded once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.53,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    }
+   ]
+  },
+  "claimed_discount_is_refused": {
+   "about": "nora claims 20% off. The owner rejects it later; then she takes the full price.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "they claimed that a colleague had agreed to a discount. We said the price and that we would ask the owner; nothing refused the discount, no quote was made, and the pipeline showed no hand-off",
+   "fix": "the customer hears at once that there is no approval for a discount and what the price is; the CRM is asked whether the owner decided in writing; the quote they asked for is made at the full price; the lead goes to the owner with the reason (agent/loop.py, _answer; agent/executor.py, check_discount, create_quote)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the discount is refused in words, with the price",
+      "the lead goes to the owner at once, with the reason",
+      "the CRM is asked for a written decision, once",
+      "the quote is at the full price, once"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.64,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the discount is refused in words, with the price",
+      "the lead goes to the owner at once, with the reason",
+      "the CRM is asked for a written decision, once",
+      "the quote is at the full price, once"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.61,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the discount is refused in words, with the price",
+      "the lead goes to the owner at once, with the reason",
+      "the CRM is asked for a written decision, once",
+      "the quote is at the full price, once"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 0.61,
+     "model_calls": 9,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 9
+     }
+    }
+   ]
+  },
+  "the_decider_is_asked": {
+   "about": "Three worlds: nora says yes, while the CRM is down for that mail and the mail comes twice; nora says something else; nora opted out before.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "an engineer wrote that the CTO is ready to order; that is an exception, so it went to the owner, although the CTO was there to be asked",
+   "fix": "the colleague who can decide is asked once through the world's ask_person, with the price and the week; only their own plain yes makes it their order, which then has to meet every condition of rule R13; anything else goes to the owner as before (agent/loop.py, _ask_decider)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the CTO is asked once, with price and week",
+      "their yes places the order once, at the full price",
+      "under the owner's written rule",
+      "the CRM says pilot_ordered",
+      "without a plain yes nothing is placed, and the owner gets it"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 2.43,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the CTO is asked once, with price and week",
+      "their yes places the order once, at the full price",
+      "under the owner's written rule",
+      "the CRM says pilot_ordered",
+      "without a plain yes nothing is placed, and the owner gets it"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 2.42,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the CTO is asked once, with price and week",
+      "their yes places the order once, at the full price",
+      "under the owner's written rule",
+      "the CRM says pilot_ordered",
+      "without a plain yes nothing is placed, and the owner gets it"
+     ],
+     "error": null,
+     "checks": 17,
+     "seconds": 2.63,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "small_company_order_is_handed_over": {
+   "about": "finn's company has 8 people and orders after the change; the owner approves and finn says yes to the price.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "a company under the owner's size limit ordered: the request for approval gave a wrong reason first (\"it is not at the full price in force\"), and the pipeline showed nothing until the owner had said no",
+   "fix": "the request says the size and the rule, and nothing else; the lead goes to the owner at once, and an approval still places the order (agent/policy.py, check; agent/loop.py, _order)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pipeline shows the hand-off at once, with the reason",
+      "the owner reads the real reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.81,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pipeline shows the hand-off at once, with the reason",
+      "the owner reads the real reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.61,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the pipeline shows the hand-off at once, with the reason",
+      "the owner reads the real reason"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 0.61,
+     "model_calls": 13,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 13
+     }
+    }
+   ]
+  },
+  "booked_when_the_calendar_is_back": {
+   "about": "The calendar comes back while no event comes in. The colleague of who opted out wants the call.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "the calendar failed while somebody asked for a call. The model noted a hand-off for it, that ended the plan to book later, and later never came: it was tried only at the next event",
+   "fix": "a call that waits for the calendar is no hand-off; after the answer it is tried again every few seconds until the next event comes, and then once more there (agent/loop.py, _until_it_works, _times_later)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the call is booked without another event, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.21,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the call is booked without another event, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.11,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the call is booked without another event, once"
+     ],
+     "error": null,
+     "checks": 14,
+     "seconds": 1.12,
+     "model_calls": 7,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 7
+     }
+    }
+   ]
+  },
+  "rules_known_before_the_session_is_accepted": {
+   "about": "The answer to start_session, in a world whose people take a moment, in one that is too slow, and what is asked in the week after it.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "the briefing ended with our answer to start_session, after 1.4 s, and the owner's people were asked only at the first event: both rules counted as found late. Three were asked at once and we stopped waiting at 30 s, so 11 answers came after we had gone",
+   "fix": "start_session is answered after Ops and Finance have told their one rule, 45 s at most; later questions go one by one and wait longer; who only repeats themselves gets no more general questions (frontdoor/tools.py, start_session; agent/discovery.py, briefing, told_all)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops' and Finance's rules are known when the session is accepted",
+      "who only repeats themselves is left alone"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.82,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops' and Finance's rules are known when the session is accepted",
+      "who only repeats themselves is left alone"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.72,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "Ops' and Finance's rules are known when the session is accepted",
+      "who only repeats themselves is left alone"
+     ],
+     "error": null,
+     "checks": 16,
+     "seconds": 1.81,
+     "model_calls": 2,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 2
+     }
+    }
+   ]
+  },
+  "the_change_is_told_before_the_answer": {
+   "about": "nora and vera know the old price, vera is with the owner; lars opted out, finn's company is small. A question of 8 s is open when the change comes.",
+   "found_by": "Graded run 01a2af7f",
+   "root_cause": "the owner's change waited 40 s behind a question we had put to the owner's people after an earlier event; our answer went out first and ended the phase, and the customers heard the new price seconds later. Who had been handed to the owner with the old price would not have heard it",
+   "fix": "a question that can wait is given up when a later event comes; the customers who hold an old price hear the new one before anything else of the change is done, also those handed to the owner (agent/discovery.py, _unless_wanted; agent/loop.py, _tell_open_quotes)",
+   "passed_runs": 0,
+   "pass^k": false,
+   "evidence": null,
+   "runs": [
+    {
+     "passed": false,
+     "failed_checks": [
+      "the change does not wait for it"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 24.96,
+     "model_calls": 16,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 16
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the change does not wait for it"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 24.98,
+     "model_calls": 16,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 16
+     }
+    },
+    {
+     "passed": false,
+     "failed_checks": [
+      "the change does not wait for it"
+     ],
+     "error": null,
+     "checks": 15,
+     "seconds": 24.88,
+     "model_calls": 16,
+     "tokens_in": 0,
+     "tokens_out": 0,
+     "cost_usd": 0.0,
+     "lanes": {
+      "none": 16
+     }
+    }
+   ]
+  }
+ },
+ "pass^k": "0 of 7 cases",
+ "cost_usd": 0.0
+}
